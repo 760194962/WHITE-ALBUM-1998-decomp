@@ -76,6 +76,7 @@ int      wa_save_screenshot_bmp(const char *path);
 void     wa_bgm_play(int track, int loop);
 void     wa_bgm_stop(void);
 void     wa_bgm_fadeout(int ms);
+int      wa_bgm_pos_ms(void);
 void     wa_se_play_id(int pcm_id);
 
 /* Phase 2 scenes (src/title_op.c) */

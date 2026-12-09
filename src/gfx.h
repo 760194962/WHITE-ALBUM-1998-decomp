@@ -33,6 +33,12 @@ void wa_gfx_blit_grp_dissolve(const uint8_t *grp, size_t grp_size, int step_0_7)
 /* Horizontal curtain fill helper (for x in [x0..x1], fills full screen height). */
 void wa_gfx_curtain_x(int x0, int x1, uint8_t col_idx);
 
+/* Blend previous ARGB image with current framebuffer during wa_gfx_render_argb():
+ * mode 0 = off, mode 1 = full cross-fade (param=alpha 0..255),
+ * mode 2 = left-to-right 64px feathered sweep (param=edge_x 0..704). */
+void wa_gfx_blend_start(const uint32_t *from_argb, int mode, int param);
+void wa_gfx_blend_stop(void);
+
 /* Blit a specific frame from a decompressed GAD container. */
 void wa_gfx_blit_gad(const uint8_t *gad, size_t gad_size, uint32_t frame,
                      int dst_x, int dst_y, int trans_idx);

@@ -13,6 +13,7 @@ typedef struct {
     float vx, vy;
     int   frame;
     float phase;
+    int   active;
 } WaParticle;
 
 static WaWeatherType g_weather = WA_WEATHER_NONE;
@@ -20,6 +21,9 @@ static WaParticle    g_parts[WA_MAX_PARTICLES];
 static uint8_t      *g_sno_gad = NULL;
 static size_t        g_sno_sz  = 0;
 static uint32_t      g_rng     = 0x19980501u;
+static uint32_t      g_last_ms = 0;
+static int           g_snow_spawn_ms = 640;
+static uint32_t      g_spawn_accum_ms = 0;
 
 static uint32_t lcg_next(void) {
     g_rng = g_rng * 1664525u + 1013904223u;
@@ -30,29 +34,48 @@ static float rand_f(float lo, float hi) {
     return lo + (float)(lcg_next() & 0xFFFFu) / 65535.0f * (hi - lo);
 }
 
+static void init_particle(WaParticle *p, WaWeatherType type, float y_pos) {
+    p->active = 1;
+    p->x = rand_f(0.0f, (float)WA_SCREEN_W);
+    p->y = y_pos;
+    p->phase = rand_f(0.0f, 6.28318f);
+    p->frame = (int)(lcg_next() % 6u);
+    if (type == WA_WEATHER_RAIN) {
+        p->vx = -150.0f;
+        p->vy = rand_f(660.0f, 960.0f);
+    } else if (type == WA_WEATHER_SNOWEX) {
+        p->vx = rand_f(-35.0f, -10.0f);
+        p->vy = rand_f(75.0f, 125.0f);
+    } else {
+        /* Original 0x4290a0 / 0x4290cc / 0x429117 fall speeds: ~38..72 px/s */
+        p->vx = rand_f(-10.0f, 10.0f);
+        p->vy = rand_f(38.0f, 72.0f);
+    }
+}
+
 static void reset_particles(WaWeatherType type) {
     int count = (type == WA_WEATHER_SNOWEX) ? WA_MAX_PARTICLES : 48;
-    for (int i = 0; i < WA_MAX_PARTICLES; i++) {
-        g_parts[i].x = rand_f(0.0f, (float)WA_SCREEN_W);
-        g_parts[i].y = rand_f(0.0f, (float)WA_SCREEN_H);
-        g_parts[i].phase = rand_f(0.0f, 6.28318f);
-        g_parts[i].frame = (int)(lcg_next() % 6u);
-        if (type == WA_WEATHER_RAIN) {
-            g_parts[i].vx = -2.5f;
-            g_parts[i].vy = rand_f(11.0f, 16.0f);
-        } else if (type == WA_WEATHER_SNOWEX) {
-            g_parts[i].vx = rand_f(-1.8f, -0.4f);
-            g_parts[i].vy = rand_f(2.0f, 4.5f);
-        } else {
-            g_parts[i].vx = rand_f(-0.4f, 0.4f);
-            g_parts[i].vy = rand_f(1.0f, 2.4f);
-        }
-        if (i >= count) g_parts[i].y = -9999.0f;
+    memset(g_parts, 0, sizeof(g_parts));
+    g_last_ms = wa_ticks_ms();
+    g_spawn_accum_ms = 0;
+    g_snow_spawn_ms = (type == WA_WEATHER_SNOWEX) ? 100 : 640;
+
+    if (type == WA_WEATHER_SNOW) {
+        /* Original 0x428e60(0, 640) starts with 0 active flakes and spawns from y = -16 */
+        return;
+    }
+
+    for (int i = 0; i < count; i++) {
+        init_particle(&g_parts[i], type, rand_f(0.0f, (float)WA_SCREEN_H));
     }
 }
 
 void wa_fx_init(void) {
     g_weather = WA_WEATHER_NONE;
+    g_last_ms = 0;
+    g_snow_spawn_ms = 640;
+    g_spawn_accum_ms = 0;
+    memset(g_parts, 0, sizeof(g_parts));
     if (!g_sno_gad) {
         g_sno_gad = wa_pak_load("WASYS1.pak", "n2sno000.gad", &g_sno_sz);
     }
@@ -70,6 +93,11 @@ void wa_fx_set_weather(WaWeatherType type) {
     if (type != WA_WEATHER_NONE) {
         reset_particles(type);
     }
+}
+
+void wa_fx_set_snow_rate(int spawn_interval_ms) {
+    if (spawn_interval_ms < 16) spawn_interval_ms = 16;
+    g_snow_spawn_ms = spawn_interval_ms;
 }
 
 WaWeatherType wa_fx_get_weather(void) {
@@ -119,12 +147,38 @@ void wa_fx_draw_weather(uint32_t *argb) {
     if (g_weather == WA_WEATHER_NONE || !argb) return;
     int count = (g_weather == WA_WEATHER_SNOWEX) ? WA_MAX_PARTICLES : 48;
 
+    uint32_t now = wa_ticks_ms();
+    uint32_t dt_ms = 0;
+    if (g_last_ms == 0) {
+        g_last_ms = now;
+    } else if (now > g_last_ms) {
+        dt_ms = now - g_last_ms;
+        if (dt_ms > 100u) dt_ms = 100u;
+        g_last_ms = now;
+    }
+    float dt = (float)dt_ms * 0.001f;
+
+    if (g_weather == WA_WEATHER_SNOW) {
+        g_spawn_accum_ms += dt_ms;
+        while (g_spawn_accum_ms >= (uint32_t)g_snow_spawn_ms) {
+            g_spawn_accum_ms -= (uint32_t)g_snow_spawn_ms;
+            for (int i = 0; i < count; i++) {
+                if (!g_parts[i].active) {
+                    init_particle(&g_parts[i], WA_WEATHER_SNOW, -16.0f);
+                    break;
+                }
+            }
+        }
+    }
+
     for (int i = 0; i < count; i++) {
         WaParticle *p = &g_parts[i];
-        p->phase += 0.06f;
+        if (!p->active) continue;
+
+        p->phase += 2.2f * dt;
         if (g_weather == WA_WEATHER_RAIN) {
-            p->x += p->vx;
-            p->y += p->vy;
+            p->x += p->vx * dt;
+            p->y += p->vy * dt;
             int x0 = (int)p->x, y0 = (int)p->y;
             for (int k = 0; k < 10; k++) {
                 int rx = x0 - k / 4;
@@ -134,14 +188,14 @@ void wa_fx_draw_weather(uint32_t *argb) {
                 }
             }
         } else {
-            p->x += p->vx + sinf(p->phase) * 0.6f;
-            p->y += p->vy;
+            float sway = (g_weather == WA_WEATHER_SNOWEX) ? 18.0f : 12.0f;
+            p->x += (p->vx + sinf(p->phase) * sway) * dt;
+            p->y += p->vy * dt;
             draw_snow_sprite(argb, (int)p->x, (int)p->y, p->frame);
         }
 
-        if (p->y >= WA_SCREEN_H + 8) {
-            p->y = -8.0f;
-            p->x = rand_f(0.0f, (float)WA_SCREEN_W);
+        if (p->y >= WA_SCREEN_H + 16) {
+            init_particle(p, g_weather, -16.0f);
         }
         if (p->x < -8) p->x += WA_SCREEN_W + 16;
         if (p->x >= WA_SCREEN_W + 8) p->x -= WA_SCREEN_W + 16;

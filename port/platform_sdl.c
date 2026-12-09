@@ -31,6 +31,9 @@ static int           g_mouse_l = 0, g_mouse_r = 0;
 static int           g_audio_ready = 0;
 static Disc          g_disc;
 static int           g_has_disc = 0;
+#ifdef __SWITCH__
+static SDL_GameController *g_pad = NULL;
+#endif
 
 static uint8_t *read_whole_file(const char *path, size_t *out_len) {
     FILE *fp = fopen(path, "rb");
@@ -163,14 +166,16 @@ void wa_poll_input(WaInput *in) {
     int skip = ks[SDL_SCANCODE_LCTRL] || ks[SDL_SCANCODE_RCTRL];
 #ifdef __SWITCH__
     static int prev_zlzr = 0;
-    SDL_GameController *pad = SDL_GameControllerOpen(0);
-    if (pad) {
-        int zl = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
-        int zr = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
+    if (!g_pad && SDL_NumJoysticks() > 0 && SDL_IsGameController(0)) {
+        g_pad = SDL_GameControllerOpen(0);
+    }
+    if (g_pad) {
+        int zl = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
+        int zr = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
         if (zl && zr && !prev_zlzr) debug_menu_toggle();
         prev_zlzr = (zl && zr);
-        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) ||
-            SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) {
+        if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) ||
+            SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) {
             skip = 1;
         }
     }
@@ -253,6 +258,10 @@ void wa_bgm_stop(void) {
 
 void wa_bgm_fadeout(int ms) {
     if (g_audio_ready) audio_music_fadeout(ms);
+}
+
+int wa_bgm_pos_ms(void) {
+    return g_audio_ready ? audio_music_pos_ms() : -1;
 }
 
 void wa_se_play_id(int pcm_id) {
@@ -498,6 +507,12 @@ int main(int argc, char **argv) {
     SDL_DestroyTexture(g_tex);
     SDL_DestroyRenderer(g_ren);
     SDL_DestroyWindow(g_win);
+#ifdef __SWITCH__
+    if (g_pad) {
+        SDL_GameControllerClose(g_pad);
+        g_pad = NULL;
+    }
+#endif
     SDL_Quit();
     return 0;
 }

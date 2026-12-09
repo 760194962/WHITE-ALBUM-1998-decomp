@@ -295,6 +295,17 @@ int audio_music_remaining_ms(void) {
     return rem;
 }
 
+int audio_music_pos_ms(void) {
+    int pos = -1;
+    if (!dev) return -1;
+    SDL_LockAudioDevice(dev);
+    if (mu.playing && mu.track >= 0) {
+        pos = (int)((mu.pos * 1000u) / RATE);
+    }
+    SDL_UnlockAudioDevice(dev);
+    return pos;
+}
+
 void audio_se_load(const int16_t *pcm, size_t n) {
     if (!dev) return;
     int16_t *copy = malloc(n * 2 + 2);

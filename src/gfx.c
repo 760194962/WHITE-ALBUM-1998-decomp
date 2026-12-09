@@ -7,6 +7,10 @@ uint8_t    g_wa_fb[WA_SCREEN_W * WA_SCREEN_H];
 WaPalEntry g_wa_pal[256];
 WaPalEntry g_wa_pal_cur[256];
 
+static const uint32_t *g_blend_from  = NULL;
+static int             g_blend_mode  = 0;
+static int             g_blend_param = 0;
+
 static uint16_t rd_u16(const uint8_t *p) {
     return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
 }
@@ -15,6 +19,9 @@ void wa_gfx_init(void) {
     memset(g_wa_fb, 0, sizeof(g_wa_fb));
     memset(g_wa_pal, 0, sizeof(g_wa_pal));
     memset(g_wa_pal_cur, 0, sizeof(g_wa_pal_cur));
+    g_blend_from = NULL;
+    g_blend_mode = 0;
+    g_blend_param = 0;
 }
 
 void wa_gfx_clear(uint8_t color_idx) {
@@ -180,6 +187,24 @@ void wa_gfx_curtain_x(int x0, int x1, uint8_t col_idx) {
     }
 }
 
+void wa_gfx_blend_start(const uint32_t *from_argb, int mode, int param) {
+    if (!from_argb || mode == 0) {
+        g_blend_from = NULL;
+        g_blend_mode = 0;
+        g_blend_param = 0;
+        return;
+    }
+    g_blend_from = from_argb;
+    g_blend_mode = mode;
+    g_blend_param = param;
+}
+
+void wa_gfx_blend_stop(void) {
+    g_blend_from = NULL;
+    g_blend_mode = 0;
+    g_blend_param = 0;
+}
+
 void wa_gfx_render_argb(uint32_t *argb) {
     uint32_t lut[256];
     for (int i = 0; i < 256; i++) {
@@ -190,5 +215,51 @@ void wa_gfx_render_argb(uint32_t *argb) {
     }
     for (int i = 0; i < WA_SCREEN_W * WA_SCREEN_H; i++) {
         argb[i] = lut[g_wa_fb[i]];
+    }
+    if (g_blend_mode == 1 && g_blend_from) {
+        int a = g_blend_param;
+        if (a < 0) a = 0;
+        if (a > 255) a = 255;
+        if (a == 0) {
+            memcpy(argb, g_blend_from, (size_t)(WA_SCREEN_W * WA_SCREEN_H) * sizeof(uint32_t));
+        } else if (a < 255) {
+            uint32_t ua = (uint32_t)a;
+            uint32_t inv = 255u - ua;
+            for (int i = 0; i < WA_SCREEN_W * WA_SCREEN_H; i++) {
+                uint32_t s0 = g_blend_from[i];
+                uint32_t s1 = argb[i];
+                uint32_t r = (((s0 >> 16) & 0xFFu) * inv + ((s1 >> 16) & 0xFFu) * ua) / 255u;
+                uint32_t g = (((s0 >> 8)  & 0xFFu) * inv + ((s1 >> 8)  & 0xFFu) * ua) / 255u;
+                uint32_t b = ((s0         & 0xFFu) * inv + (s1         & 0xFFu) * ua) / 255u;
+                argb[i] = 0xFF000000u | (r << 16) | (g << 8) | b;
+            }
+        }
+    } else if (g_blend_mode == 2 && g_blend_from) {
+        int edge = g_blend_param;
+        int col_alpha[WA_SCREEN_W];
+        for (int x = 0; x < WA_SCREEN_W; x++) {
+            int d = edge - x;
+            if (d <= 0) col_alpha[x] = 0;
+            else if (d >= 64) col_alpha[x] = 255;
+            else col_alpha[x] = (d * 255) / 64;
+        }
+        for (int y = 0; y < WA_SCREEN_H; y++) {
+            int row = y * WA_SCREEN_W;
+            for (int x = 0; x < WA_SCREEN_W; x++) {
+                int a = col_alpha[x];
+                if (a == 0) {
+                    argb[row + x] = g_blend_from[row + x];
+                } else if (a < 255) {
+                    uint32_t ua = (uint32_t)a;
+                    uint32_t inv = 255u - ua;
+                    uint32_t s0 = g_blend_from[row + x];
+                    uint32_t s1 = argb[row + x];
+                    uint32_t r = (((s0 >> 16) & 0xFFu) * inv + ((s1 >> 16) & 0xFFu) * ua) / 255u;
+                    uint32_t g = (((s0 >> 8)  & 0xFFu) * inv + ((s1 >> 8)  & 0xFFu) * ua) / 255u;
+                    uint32_t b = ((s0         & 0xFFu) * inv + (s1         & 0xFFu) * ua) / 255u;
+                    argb[row + x] = 0xFF000000u | (r << 16) | (g << 8) | b;
+                }
+            }
+        }
     }
 }

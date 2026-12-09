@@ -18,6 +18,7 @@ int  audio_music_fade_then_play(int ms, int track, int loop); /* fade out (or wa
 void audio_music_set_loop(int loop);          /* 0: finish at the loop point; 1: loop again (restarts if it ended) */
 int  audio_music_track(void);                 /* -1 = none */
 int  audio_music_remaining_ms(void);          /* until the end; -1 when looping, 0 when stopped */
+int  audio_music_pos_ms(void);                /* elapsed ms in current track, or -1 if stopped */
 
 void audio_se_load(const int16_t *pcm, size_t samples);   /* copies */
 void audio_se_unload(void);

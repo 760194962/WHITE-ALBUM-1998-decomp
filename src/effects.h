@@ -14,6 +14,7 @@ void          wa_fx_init(void);
 void          wa_fx_shutdown(void);
 
 void          wa_fx_set_weather(WaWeatherType type);
+void          wa_fx_set_snow_rate(int spawn_interval_ms);
 WaWeatherType wa_fx_get_weather(void);
 
 /* Update and draw weather particles onto the 640x480 ARGB8888 framebuffer. */
