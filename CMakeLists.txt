@@ -1,0 +1,46 @@
+cmake_minimum_required(VERSION 3.16)
+project(white-album-port C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+# Locate SDL2 (works with MSYS2, Linux apt, and local MinGW SDL2 dev packages)
+if(DEFINED SDL2_ROOT)
+    set(SDL2_INCLUDE_DIRS "${SDL2_ROOT}/include/SDL2")
+    set(SDL2_LIBRARIES    "${SDL2_ROOT}/lib/libSDL2.dll.a")
+else()
+    find_package(SDL2 REQUIRED)
+    if(TARGET SDL2::SDL2)
+        set(SDL2_LIBRARIES SDL2::SDL2)
+    endif()
+endif()
+
+set(WA_GAME_SOURCES
+    src/pak.c
+)
+
+set(WA_PORT_SOURCES
+    port/exe_data.c
+    port/disc.c
+    port/audio.c
+    port/debug_menu.c
+    port/platform_sdl.c
+)
+
+add_executable(white-album-port ${WA_GAME_SOURCES} ${WA_PORT_SOURCES})
+
+target_compile_definitions(white-album-port PRIVATE WA_PORT)
+target_include_directories(white-album-port PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/port"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    ${SDL2_INCLUDE_DIRS}
+)
+
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(white-album-port PRIVATE -Wall -Wextra -Wno-unused-parameter)
+endif()
+
+target_link_libraries(white-album-port PRIVATE ${SDL2_LIBRARIES})
+if(NOT WIN32)
+    target_link_libraries(white-album-port PRIVATE m)
+endif()
