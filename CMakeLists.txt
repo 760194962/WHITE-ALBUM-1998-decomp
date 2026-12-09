@@ -18,8 +18,11 @@ endif()
 set(WA_GAME_SOURCES
     src/pak.c
     src/gfx.c
+    src/effects.c
+    src/game_state.c
     src/title_op.c
     src/script.c
+    src/extras.c
 )
 
 set(WA_PORT_SOURCES

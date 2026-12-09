@@ -11,8 +11,11 @@
 #include "audio.h"
 #include "debug_menu.h"
 #include "disc.h"
+#include "effects.h"
 #include "exe_data.h"
+#include "extras.h"
 #include "font.h"
+#include "game_state.h"
 #include "gfx.h"
 #include "script.h"
 #include "wa.h"
@@ -115,7 +118,12 @@ void wa_poll_input(WaInput *in) {
             } else if (debug_menu_is_open()) {
                 if (sym == SDLK_UP) debug_menu_input(0);
                 else if (sym == SDLK_DOWN) debug_menu_input(1);
-                else if (sym == SDLK_ESCAPE) debug_menu_input(5);
+                else if (sym == SDLK_LEFT) debug_menu_input(2);
+                else if (sym == SDLK_RIGHT) debug_menu_input(3);
+                else if (sym == SDLK_RETURN || sym == SDLK_SPACE || sym == SDLK_z) debug_menu_input(4);
+                else if (sym == SDLK_ESCAPE || sym == SDLK_x) debug_menu_input(5);
+                else if (sym == SDLK_PAGEDOWN) debug_menu_input(6);
+                else if (sym == SDLK_PAGEUP) debug_menu_input(7);
             } else {
                 if (sym == SDLK_ESCAPE) { g_quit = 1; in->quit = 1; }
                 else if (sym == SDLK_UP) in->key_up = 1;
@@ -127,22 +135,50 @@ void wa_poll_input(WaInput *in) {
             }
         } else if (ev.type == SDL_CONTROLLERBUTTONDOWN) {
             Uint8 btn = ev.cbutton.button;
-            if (btn == SDL_CONTROLLER_BUTTON_DPAD_UP) in->key_up = 1;
-            else if (btn == SDL_CONTROLLER_BUTTON_DPAD_DOWN) in->key_down = 1;
-            else if (btn == SDL_CONTROLLER_BUTTON_A) in->key_ok = 1;
-            else if (btn == SDL_CONTROLLER_BUTTON_B) in->key_cancel = 1;
+            if (debug_menu_is_open()) {
+                if (btn == SDL_CONTROLLER_BUTTON_DPAD_UP) debug_menu_input(0);
+                else if (btn == SDL_CONTROLLER_BUTTON_DPAD_DOWN) debug_menu_input(1);
+                else if (btn == SDL_CONTROLLER_BUTTON_DPAD_LEFT) debug_menu_input(2);
+                else if (btn == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) debug_menu_input(3);
+                else if (btn == SDL_CONTROLLER_BUTTON_A) debug_menu_input(4);
+                else if (btn == SDL_CONTROLLER_BUTTON_B) debug_menu_input(5);
+                else if (btn == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) debug_menu_input(6);
+                else if (btn == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) debug_menu_input(7);
+            } else {
+                if (btn == SDL_CONTROLLER_BUTTON_DPAD_UP) in->key_up = 1;
+                else if (btn == SDL_CONTROLLER_BUTTON_DPAD_DOWN) in->key_down = 1;
+                else if (btn == SDL_CONTROLLER_BUTTON_DPAD_LEFT) in->key_left = 1;
+                else if (btn == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) in->key_right = 1;
+                else if (btn == SDL_CONTROLLER_BUTTON_A) in->key_ok = 1;
+                else if (btn == SDL_CONTROLLER_BUTTON_B) in->key_cancel = 1;
+            }
         }
     }
 
     const Uint8 *ks = SDL_GetKeyboardState(NULL);
     int skip = ks[SDL_SCANCODE_LCTRL] || ks[SDL_SCANCODE_RCTRL];
+#ifdef __SWITCH__
+    static int prev_zlzr = 0;
+    SDL_GameController *pad = SDL_GameControllerOpen(0);
+    if (pad) {
+        int zl = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
+        int zr = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
+        if (zl && zr && !prev_zlzr) debug_menu_toggle();
+        prev_zlzr = (zl && zr);
+        if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) ||
+            SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) {
+            skip = 1;
+        }
+    }
+#endif
     debug_set_force_skip(skip);
-    in->key_skip = skip;
+    in->key_skip = debug_force_skip_enabled();
 }
 
 void wa_present(void) {
     if (!g_argb) return;
     wa_gfx_render_argb(g_argb);
+    wa_fx_draw_weather(g_argb);
     wa_script_draw_overlay(g_argb);
     debug_menu_draw(g_argb, WA_SCREEN_W, WA_SCREEN_H);
     if (!g_headless && g_tex && g_ren) {
@@ -169,7 +205,9 @@ int wa_wait_ms_skippable(uint32_t ms) {
 int wa_save_screenshot_bmp(const char *path) {
     if (!g_argb || !path) return -1;
     wa_gfx_render_argb(g_argb);
+    wa_fx_draw_weather(g_argb);
     wa_script_draw_overlay(g_argb);
+    debug_menu_draw(g_argb, WA_SCREEN_W, WA_SCREEN_H);
     FILE *fp = fopen(path, "wb");
     if (!fp) return -1;
     uint32_t row_bytes = WA_SCREEN_W * 3u;
@@ -274,7 +312,9 @@ int main(int argc, char **argv) {
 
     g_wa_game_dir = game_dir;
     g_argb = (uint32_t *)calloc(WA_SCREEN_W * WA_SCREEN_H, sizeof(uint32_t));
+    wa_state_reset();
     wa_gfx_init();
+    wa_fx_init();
     wa_font_init(font_path);
     wa_script_init();
 
@@ -355,22 +395,51 @@ int main(int argc, char **argv) {
                               SDL_TEXTUREACCESS_STREAMING,
                               WA_SCREEN_W, WA_SCREEN_H);
 
-    /* Phase 2 interactive loop: Leaf Logo -> Title Screen -> Opening */
+    /* Main interactive loop: Leaf Logo -> Title Screen -> Game / Album / Extras / Debug */
     wa_run_leaf_logo();
     while (!g_quit) {
+        int dbg_mes = 10, dbg_blk = 1;
+        WaDebugCmd cmd = debug_menu_take_cmd(&dbg_mes, &dbg_blk);
+        if (cmd == WA_DBG_CMD_JUMP_SCRIPT) {
+            wa_script_run_mes(dbg_mes, dbg_blk, 0);
+            continue;
+        } else if (cmd == WA_DBG_CMD_OPENING) {
+            wa_run_opening();
+            continue;
+        } else if (cmd == WA_DBG_CMD_ALBUM) {
+            wa_run_album();
+            continue;
+        } else if (cmd == WA_DBG_CMD_SOUND_MODE) {
+            wa_run_sound_mode();
+            continue;
+        } else if (cmd == WA_DBG_CMD_STAFF_ROLL) {
+            wa_run_staff_roll();
+            continue;
+        }
+
         int sel = wa_run_title();
         if (sel < 0 || sel == 4) break; /* Exit */
         if (sel == 0) {
+            wa_state_reset();
             wa_script_run_mes(10, 0, 0);
             wa_script_run_mes(10, 1, 0);
+        } else if (sel == 1) {
+            if (wa_load_slot(game_dir, 0) == 0) {
+                wa_script_run_mes(g_wa_state.cur_mes, g_wa_state.cur_block, 0);
+            } else {
+                wa_script_run_mes(10, 1, 0);
+            }
+        } else if (sel == 2) {
+            wa_run_sound_mode();
+        } else if (sel == 3) {
+            wa_run_album();
         } else if (sel == 5) {
-            wa_run_opening();
-        } else {
             wa_run_opening();
         }
     }
 
     wa_script_shutdown();
+    wa_fx_shutdown();
     wa_font_quit();
 
     if (g_has_disc) disc_close(&g_disc);

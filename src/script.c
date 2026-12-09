@@ -1,5 +1,7 @@
 #include "script.h"
+#include "effects.h"
 #include "font.h"
+#include "game_state.h"
 #include "gfx.h"
 #include "wa.h"
 
@@ -258,8 +260,33 @@ static void handle_command(const char **pp, int *quit_flag) {
     } else if (strcmp(cmd, "wait") == 0 || strcmp(cmd, "kwait") == 0) {
         int t = parse_int_arg(&p);
         if (t > 0) wa_wait_ms_skippable((uint32_t)t * 16u);
+    } else if (strcmp(cmd, "snow_start") == 0 || strcmp(cmd, "snow") == 0) {
+        wa_fx_set_weather(WA_WEATHER_SNOW);
+    } else if (strcmp(cmd, "rain_start") == 0 || strcmp(cmd, "rain") == 0) {
+        wa_fx_set_weather(WA_WEATHER_RAIN);
+    } else if (strcmp(cmd, "snowex_start") == 0 || strcmp(cmd, "snowex") == 0) {
+        wa_fx_set_weather(WA_WEATHER_SNOWEX);
+    } else if (strcmp(cmd, "snow_stop") == 0 || strcmp(cmd, "rain_stop") == 0 ||
+               strcmp(cmd, "snowex_stop") == 0) {
+        wa_fx_set_weather(WA_WEATHER_NONE);
+    } else if (strcmp(cmd, "doki") == 0) {
+        wa_fx_shake(6, 280);
+    } else if (strcmp(cmd, "ev_day_add") == 0 || strcmp(cmd, "ev_day_add_set") == 0) {
+        int d = parse_int_arg(&p);
+        if (d > 0) g_wa_state.game_day += d;
+    } else if (strcmp(cmd, "ev_hp_add") == 0) {
+        int v = parse_int_arg(&p);
+        if (v > 0) { g_wa_state.hp += v; if (g_wa_state.hp > 100) g_wa_state.hp = 100; }
+    } else if (strcmp(cmd, "ev_hp_sub") == 0) {
+        int v = parse_int_arg(&p);
+        if (v > 0) { g_wa_state.hp -= v; if (g_wa_state.hp < 0) g_wa_state.hp = 0; }
+    } else if (strcmp(cmd, "ev_hp_set") == 0) {
+        int v = parse_int_arg(&p);
+        if (v >= 0) g_wa_state.hp = v;
+    } else if (strcmp(cmd, "ev_hp_half") == 0) {
+        g_wa_state.hp /= 2;
     } else {
-        /* Consume numeric args for remaining SLG/effect commands (#ev_*, #pon, #ton, #snow_*, etc.) */
+        /* Consume numeric args for remaining SLG/effect commands (#ev_*, #pon, #ton, etc.) */
         while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
     }
 
