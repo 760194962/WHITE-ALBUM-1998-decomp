@@ -12,7 +12,9 @@
 #include "debug_menu.h"
 #include "disc.h"
 #include "exe_data.h"
+#include "font.h"
 #include "gfx.h"
+#include "script.h"
 #include "wa.h"
 
 static SDL_Window   *g_win = NULL;
@@ -141,6 +143,7 @@ void wa_poll_input(WaInput *in) {
 void wa_present(void) {
     if (!g_argb) return;
     wa_gfx_render_argb(g_argb);
+    wa_script_draw_overlay(g_argb);
     debug_menu_draw(g_argb, WA_SCREEN_W, WA_SCREEN_H);
     if (!g_headless && g_tex && g_ren) {
         SDL_UpdateTexture(g_tex, NULL, g_argb, WA_SCREEN_W * (int)sizeof(uint32_t));
@@ -166,6 +169,7 @@ int wa_wait_ms_skippable(uint32_t ms) {
 int wa_save_screenshot_bmp(const char *path) {
     if (!g_argb || !path) return -1;
     wa_gfx_render_argb(g_argb);
+    wa_script_draw_overlay(g_argb);
     FILE *fp = fopen(path, "wb");
     if (!fp) return -1;
     uint32_t row_bytes = WA_SCREEN_W * 3u;
@@ -234,8 +238,11 @@ void wa_se_play_id(int pcm_id) {
 int main(int argc, char **argv) {
     const char *game_dir = ".";
     const char *cue_path = NULL;
+    const char *font_path = NULL;
     const char *dump_title_bmp = NULL;
     const char *dump_logo_bmp = NULL;
+    const char *dump_scene_bmp = NULL;
+    int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
 
 #ifdef __SWITCH__
     game_dir = "sdmc:/switch/white-album";
@@ -246,6 +253,14 @@ int main(int argc, char **argv) {
             game_dir = argv[++i];
         } else if (strcmp(argv[i], "--cue") == 0 && i + 1 < argc) {
             cue_path = argv[++i];
+        } else if (strcmp(argv[i], "--font") == 0 && i + 1 < argc) {
+            font_path = argv[++i];
+        } else if (strcmp(argv[i], "--dump-scene") == 0 && i + 4 < argc) {
+            dump_scene_mes   = atoi(argv[++i]);
+            dump_scene_blk   = atoi(argv[++i]);
+            dump_scene_waits = atoi(argv[++i]);
+            dump_scene_bmp   = argv[++i];
+            g_headless = 1;
         } else if (strcmp(argv[i], "--headless") == 0) {
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-title") == 0 && i + 1 < argc) {
@@ -260,6 +275,8 @@ int main(int argc, char **argv) {
     g_wa_game_dir = game_dir;
     g_argb = (uint32_t *)calloc(WA_SCREEN_W * WA_SCREEN_H, sizeof(uint32_t));
     wa_gfx_init();
+    wa_font_init(font_path);
+    wa_script_init();
 
     char err[256] = { 0 };
     if (try_load_exe_from_dir(game_dir, err, sizeof(err)) != 0) {
@@ -302,7 +319,14 @@ int main(int argc, char **argv) {
         free(btn);
     }
 
+    if (dump_scene_bmp) {
+        wa_script_run_mes(dump_scene_mes, dump_scene_blk, dump_scene_waits);
+        wa_save_screenshot_bmp(dump_scene_bmp);
+    }
+
     if (g_headless) {
+        wa_script_shutdown();
+        wa_font_quit();
         free(g_argb);
         return g_wa_exe_version != WA_VER_NONE ? 0 : 1;
     }
@@ -336,13 +360,18 @@ int main(int argc, char **argv) {
     while (!g_quit) {
         int sel = wa_run_title();
         if (sel < 0 || sel == 4) break; /* Exit */
-        if (sel == 5) {
+        if (sel == 0) {
+            wa_script_run_mes(10, 0, 0);
+            wa_script_run_mes(10, 1, 0);
+        } else if (sel == 5) {
             wa_run_opening();
         } else {
-            /* Phase 3 will hook Start / Load / Album / Sound Mode here */
             wa_run_opening();
         }
     }
+
+    wa_script_shutdown();
+    wa_font_quit();
 
     if (g_has_disc) disc_close(&g_disc);
     if (g_audio_ready) audio_quit();

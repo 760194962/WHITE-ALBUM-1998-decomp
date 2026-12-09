@@ -19,12 +19,14 @@ set(WA_GAME_SOURCES
     src/pak.c
     src/gfx.c
     src/title_op.c
+    src/script.c
 )
 
 set(WA_PORT_SOURCES
     port/exe_data.c
     port/disc.c
     port/audio.c
+    port/font.c
     port/debug_menu.c
     port/platform_sdl.c
 )

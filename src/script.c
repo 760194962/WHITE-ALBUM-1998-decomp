@@ -1,0 +1,429 @@
+#include "script.h"
+#include "font.h"
+#include "gfx.h"
+#include "wa.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define WA_MAX_CHARS   3
+#define WA_MAX_LINES   4
+#define WA_LINE_BYTES  256
+
+typedef struct {
+    uint8_t *grp;
+    size_t   grp_sz;
+    int      id;
+    int      pos;   /* 0=center, 1=left, 2=right */
+} WaCharSlot;
+
+static uint8_t   *g_bg_grp = NULL;
+static size_t     g_bg_sz  = 0;
+static WaCharSlot g_chars[WA_MAX_CHARS];
+
+static uint8_t   *g_mw_gad = NULL;
+static size_t     g_mw_sz  = 0;
+
+static int        g_msg_visible = 0;
+static char       g_speaker_sjis[64];
+static char       g_lines[WA_MAX_LINES][WA_LINE_BYTES];
+static int        g_cur_line = 0;
+static int        g_visible_chars = -1; /* -1 = all */
+
+/* Protagonist default name (Shift-JIS: 冬弥 = 0x93 0x7E 0x96 0xED) */
+static char       g_protag_name[32] = "\x93\x7e\x96\xed";
+
+/* Speaker name table (Shift-JIS, matches WhiteAlb.exe .data):
+ *   0=由綺, 1=理奈, 2=美咲, 3=はるか, 4=マナ, 5=弥生, 6=彰, 7=英二, 8=冬弥 */
+static const char *k_speaker_names[9] = {
+    "\x97\x52\x8b\x5d",             /* 0: 由綺 */
+    "\x97\x9d\x93\xde",             /* 1: 理奈 */
+    "\x94\xfc\x8d\xe7",             /* 2: 美咲 */
+    "\x82\xcd\x82\xe9\x82\xa9",     /* 3: はるか */
+    "\x83\x7d\x83\x69",             /* 4: マナ */
+    "\x96\xed\x90\xb6",             /* 5: 弥生 */
+    "\x8f\xb2",                     /* 6: 彰 */
+    "\x89\x70\x93\xf1",             /* 7: 英二 */
+    "\x93\x7e\x96\xed"              /* 8: 冬弥 (protagonist) */
+};
+
+static uint32_t rd_u32(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static uint16_t rd_u16(const uint8_t *p) {
+    return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
+}
+
+static void clear_chars(void) {
+    for (int i = 0; i < WA_MAX_CHARS; i++) {
+        free(g_chars[i].grp);
+        g_chars[i].grp = NULL;
+        g_chars[i].grp_sz = 0;
+        g_chars[i].id = -1;
+        g_chars[i].pos = 0;
+    }
+}
+
+static void clear_text(void) {
+    memset(g_lines, 0, sizeof(g_lines));
+    g_cur_line = 0;
+    g_visible_chars = -1;
+}
+
+static void compose_scene(void) {
+    wa_gfx_clear(0);
+    if (g_bg_grp) {
+        wa_gfx_blit_grp(g_bg_grp, g_bg_sz, 0, 0, -1);
+    }
+    for (int i = 0; i < WA_MAX_CHARS; i++) {
+        if (!g_chars[i].grp || g_chars[i].grp_sz < 4) continue;
+        int w = (int)rd_u16(g_chars[i].grp + 0);
+        int h = (int)rd_u16(g_chars[i].grp + 2);
+        int cx = WA_SCREEN_W / 2;
+        if (g_chars[i].pos == 1) cx = WA_SCREEN_W / 4 + 20;
+        else if (g_chars[i].pos == 2) cx = (WA_SCREEN_W * 3) / 4 - 20;
+        int dx = cx - w / 2;
+        int dy = WA_SCREEN_H - h;
+        wa_gfx_blit_grp(g_chars[i].grp, g_chars[i].grp_sz, dx, dy, 0);
+    }
+}
+
+void wa_script_init(void) {
+    memset(g_chars, 0, sizeof(g_chars));
+    for (int i = 0; i < WA_MAX_CHARS; i++) g_chars[i].id = -1;
+    clear_text();
+    g_speaker_sjis[0] = '\0';
+    g_msg_visible = 0;
+
+    /* Load system palette + message window graphics (WASYS1.pak) */
+    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+    wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
+    if (!g_mw_gad) {
+        g_mw_gad = wa_pak_load("WASYS1.pak", "n2mw000.gad", &g_mw_sz);
+    }
+}
+
+void wa_script_shutdown(void) {
+    free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0;
+    clear_chars();
+    free(g_mw_gad); g_mw_gad = NULL; g_mw_sz = 0;
+    g_msg_visible = 0;
+}
+
+static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_c16, int id, int fade) {
+    char grp_name[32], c16_name[32];
+    snprintf(grp_name, sizeof(grp_name), fmt_grp, id);
+    snprintf(c16_name, sizeof(c16_name), fmt_c16, id);
+    size_t sz = 0;
+    uint8_t *buf = wa_pak_load(pak, grp_name, &sz);
+    if (!buf) {
+        /* Try fallback mod 1000 for time-of-day prefixed IDs (e.g. 2021 -> 0021 if absent) */
+        snprintf(grp_name, sizeof(grp_name), fmt_grp, id % 1000);
+        snprintf(c16_name, sizeof(c16_name), fmt_c16, id % 1000);
+        buf = wa_pak_load(pak, grp_name, &sz);
+    }
+    if (!buf) return;
+
+    free(g_bg_grp);
+    g_bg_grp = buf;
+    g_bg_sz  = sz;
+
+    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+    wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
+    wa_gfx_load_c16(pak, c16_name, 0);
+    compose_scene();
+    if (fade > 0) wa_gfx_fade_from_black(10);
+    else { wa_gfx_pal_commit(); wa_present(); }
+}
+
+static void load_char_asset(int id, int pos) {
+    char grp_name[32], c16_name[32];
+    snprintf(grp_name, sizeof(grp_name), "n2ch%04d.grp", id);
+    snprintf(c16_name, sizeof(c16_name), "n2ch%04d.c16", id);
+    size_t sz = 0;
+    uint8_t *buf = wa_pak_load("WACH.pak", grp_name, &sz);
+    if (!buf) return;
+
+    int slot = (pos >= 0 && pos < WA_MAX_CHARS) ? pos : 0;
+    free(g_chars[slot].grp);
+    g_chars[slot].grp = buf;
+    g_chars[slot].grp_sz = sz;
+    g_chars[slot].id = id;
+    g_chars[slot].pos = pos;
+
+    wa_gfx_load_c16("WACH.pak", c16_name, 1);
+    compose_scene();
+    wa_present();
+}
+
+static void append_sjis_bytes(const char *s, size_t len) {
+    char *dst = g_lines[g_cur_line];
+    size_t cur = strlen(dst);
+    if (cur + len >= WA_LINE_BYTES - 1) return;
+    memcpy(dst + cur, s, len);
+    dst[cur + len] = '\0';
+}
+
+static int parse_int_arg(const char **pp) {
+    const char *p = *pp;
+    while (*p == ' ' || *p == '\t') p++;
+    int neg = 0, val = 0, any = 0;
+    if (*p == '-') { neg = 1; p++; }
+    while (*p >= '0' && *p <= '9') { val = val * 10 + (*p - '0'); p++; any = 1; }
+    *pp = p;
+    return any ? (neg ? -val : val) : -1;
+}
+
+static void handle_command(const char **pp, int *quit_flag) {
+    const char *p = *pp;
+    char cmd[32];
+    int ci = 0;
+    while (*p && ci < 31 && (isalnum((unsigned char)*p) || *p == '_')) {
+        cmd[ci++] = *p++;
+    }
+    cmd[ci] = '\0';
+
+    if (strcmp(cmd, "bg") == 0 || strcmp(cmd, "bgex") == 0 || strcmp(cmd, "mbg") == 0) {
+        int id = parse_int_arg(&p);
+        int t1 = parse_int_arg(&p);
+        int t2 = parse_int_arg(&p);
+        (void)t1;
+        if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, t2 > 0 ? 1 : 0);
+    } else if (strcmp(cmd, "eg") == 0 || strcmp(cmd, "egex") == 0 || strcmp(cmd, "meg") == 0) {
+        int id = parse_int_arg(&p);
+        int t1 = parse_int_arg(&p);
+        int t2 = parse_int_arg(&p);
+        (void)t1;
+        clear_chars();
+        if (id >= 0) load_bg_asset("WAEG.pak", "n2eg%03d.grp", "n2eg%03d.c16", id, t2 > 0 ? 1 : 0);
+    } else if (strcmp(cmd, "hg") == 0 || strcmp(cmd, "hgex") == 0 || strcmp(cmd, "mhg") == 0) {
+        int id = parse_int_arg(&p);
+        int t1 = parse_int_arg(&p);
+        int t2 = parse_int_arg(&p);
+        (void)t1;
+        clear_chars();
+        if (id >= 0) load_bg_asset("WAHG.pak", "n2hg%03d.grp", "n2hg%03d.c16", id, t2 > 0 ? 1 : 0);
+    } else if (strcmp(cmd, "kg") == 0 || strcmp(cmd, "mkg") == 0) {
+        int id = parse_int_arg(&p);
+        int pos = parse_int_arg(&p);
+        if (pos < 0) pos = 0;
+        if (id >= 0) load_char_asset(id, pos);
+    } else if (strcmp(cmd, "kgc") == 0 || strcmp(cmd, "mkgc") == 0) {
+        int pos = parse_int_arg(&p);
+        (void)pos;
+        clear_chars();
+        compose_scene();
+        wa_present();
+    } else if (strcmp(cmd, "mon") == 0) {
+        g_msg_visible = 1;
+        wa_present();
+    } else if (strcmp(cmd, "moff") == 0) {
+        g_msg_visible = 0;
+        clear_text();
+        g_speaker_sjis[0] = '\0';
+        wa_present();
+    } else if (strcmp(cmd, "name") == 0) {
+        const char *q = p;
+        while (*q == ' ') q++;
+        if (*q >= '0' && *q <= '9') {
+            int nid = parse_int_arg(&p);
+            if (nid >= 0 && nid < 9) {
+                snprintf(g_speaker_sjis, sizeof(g_speaker_sjis), "%s",
+                         (nid == 8) ? g_protag_name : k_speaker_names[nid]);
+            } else {
+                g_speaker_sjis[0] = '\0';
+            }
+        } else {
+            g_speaker_sjis[0] = '\0';
+        }
+    } else if (strcmp(cmd, "mus") == 0) {
+        int trk = parse_int_arg(&p);
+        int lp  = parse_int_arg(&p);
+        if (trk > 0) wa_bgm_play(trk, lp != 0 ? 1 : 0);
+    } else if (strcmp(cmd, "muss") == 0) {
+        int ms = parse_int_arg(&p);
+        if (ms > 0) wa_bgm_fadeout(ms * 100);
+        else wa_bgm_stop();
+    } else if (strcmp(cmd, "pcm") == 0 || strcmp(cmd, "pmus") == 0) {
+        int id = parse_int_arg(&p);
+        if (id >= 0) wa_se_play_id(id);
+    } else if (strcmp(cmd, "pcml") == 0 || strcmp(cmd, "pcmf") == 0 || strcmp(cmd, "pcms") == 0 ||
+               strcmp(cmd, "pmuss") == 0 || strcmp(cmd, "pwait") == 0 || strcmp(cmd, "twait") == 0) {
+        /* Consume optional numeric args */
+        while (*p == ' ' || (*p >= '0' && *p <= '9')) p++;
+    } else if (strcmp(cmd, "wait") == 0 || strcmp(cmd, "kwait") == 0) {
+        int t = parse_int_arg(&p);
+        if (t > 0) wa_wait_ms_skippable((uint32_t)t * 16u);
+    } else {
+        /* Consume numeric args for remaining SLG/effect commands (#ev_*, #pon, #ton, #snow_*, etc.) */
+        while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
+    }
+
+    (void)quit_flag;
+    *pp = p;
+}
+
+static int wait_for_click(void) {
+    while (1) {
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) return -1;
+        if (in.key_skip || in.mouse_left_click || in.key_ok) return 0;
+        wa_present();
+        wa_sleep_ms(16);
+    }
+}
+
+int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
+    char mes_name[32];
+    snprintf(mes_name, sizeof(mes_name), "n2mes%03d.mes", mes_id);
+    size_t sz = 0;
+    uint8_t *mes = wa_pak_load("WAMES.pak", mes_name, &sz);
+    if (!mes || sz < 8) {
+        free(mes);
+        return -1;
+    }
+
+    uint32_t count = rd_u32(mes + 0);
+    if ((uint32_t)block_id >= count || 4u + (size_t)count * 4u > sz) {
+        free(mes);
+        return -1;
+    }
+
+    uint32_t base = 4u + count * 4u;
+    uint32_t off0 = rd_u32(mes + 4u + (uint32_t)block_id * 4u);
+    uint32_t off1 = ((uint32_t)block_id + 1u < count)
+                        ? rd_u32(mes + 4u + ((uint32_t)block_id + 1u) * 4u)
+                        : (uint32_t)(sz - base);
+    if (base + off0 >= sz) { free(mes); return -1; }
+    if (base + off1 > sz) off1 = (uint32_t)(sz - base);
+
+    const char *p = (const char *)(mes + base + off0);
+    const char *end = (const char *)(mes + base + off1);
+
+    clear_text();
+    g_speaker_sjis[0] = '\0';
+    int waits_hit = 0;
+    int quit_flag = 0;
+
+    while (p < end && *p && !quit_flag) {
+        uint8_t c = (uint8_t)*p;
+        if (c == '{') {
+            p++;
+        } else if (c == '}') {
+            break;
+        } else if (c == '#') {
+            p++;
+            handle_command(&p, &quit_flag);
+        } else if (c == '%' && p + 5 < end && p[1] == 'N') {
+            /* %N0000 -> protagonist name */
+            append_sjis_bytes(g_protag_name, strlen(g_protag_name));
+            p += 6;
+        } else if (c == 'k') {
+            p++;
+            wa_present();
+            waits_hit++;
+            if (stop_after_waits > 0) {
+                if (waits_hit >= stop_after_waits) break;
+            } else {
+                if (wait_for_click() < 0) { quit_flag = 1; break; }
+            }
+        } else if (c == 'o') {
+            p++;
+            clear_text();
+        } else if (c == 'r') {
+            p++;
+            if (g_cur_line + 1 < WA_MAX_LINES) g_cur_line++;
+        } else if (c == 's' || c == 'v' || c == 'e' || c == '\r' || c == '\n') {
+            p++;
+        } else if (c >= 0x81 && p + 1 < end) {
+            /* 2-byte Shift-JIS character */
+            append_sjis_bytes(p, 2);
+            p += 2;
+            if (stop_after_waits <= 0) {
+                WaInput in;
+                wa_poll_input(&in);
+                if (in.quit) { quit_flag = 1; break; }
+                if (!in.key_skip) {
+                    wa_present();
+                    wa_sleep_ms(18);
+                }
+            }
+        } else {
+            /* Single-byte ASCII or half-width katakana */
+            if (c >= 0x20) append_sjis_bytes(p, 1);
+            p++;
+        }
+    }
+
+    wa_present();
+    free(mes);
+    return quit_flag ? -1 : 0;
+}
+
+static void blend_rect(uint32_t *argb, int x0, int y0, int w, int h,
+                       uint8_t r, uint8_t g, uint8_t b, uint8_t alpha) {
+    uint32_t inv = 255u - alpha;
+    for (int y = y0; y < y0 + h; y++) {
+        if (y < 0 || y >= WA_SCREEN_H) continue;
+        for (int x = x0; x < x0 + w; x++) {
+            if (x < 0 || x >= WA_SCREEN_W) continue;
+            uint32_t dst = argb[y * WA_SCREEN_W + x];
+            uint32_t dr = ((dst >> 16) & 0xFFu);
+            uint32_t dg = ((dst >> 8)  & 0xFFu);
+            uint32_t db = (dst & 0xFFu);
+            uint32_t nr = (r * alpha + dr * inv) / 255u;
+            uint32_t ng = (g * alpha + dg * inv) / 255u;
+            uint32_t nb = (b * alpha + db * inv) / 255u;
+            argb[y * WA_SCREEN_W + x] = 0xFF000000u | (nr << 16) | (ng << 8) | nb;
+        }
+    }
+}
+
+static void draw_border(uint32_t *argb, int x0, int y0, int w, int h, uint32_t col) {
+    for (int x = x0; x < x0 + w; x++) {
+        if (x >= 0 && x < WA_SCREEN_W) {
+            if (y0 >= 0 && y0 < WA_SCREEN_H) argb[y0 * WA_SCREEN_W + x] = col;
+            if (y0 + h - 1 >= 0 && y0 + h - 1 < WA_SCREEN_H) argb[(y0 + h - 1) * WA_SCREEN_W + x] = col;
+        }
+    }
+    for (int y = y0; y < y0 + h; y++) {
+        if (y >= 0 && y < WA_SCREEN_H) {
+            if (x0 >= 0 && x0 < WA_SCREEN_W) argb[y * WA_SCREEN_W + x0] = col;
+            if (x0 + w - 1 >= 0 && x0 + w - 1 < WA_SCREEN_W) argb[y * WA_SCREEN_W + x0 + w - 1] = col;
+        }
+    }
+}
+
+void wa_script_draw_overlay(uint32_t *argb) {
+    if (!g_msg_visible || !argb) return;
+
+    /* Translucent icy-navy message window matching WHITE ALBUM's classic layout */
+    int bx = 24, by = 352, bw = 592, bh = 114;
+    blend_rect(argb, bx, by, bw, bh, 12, 24, 52, 185);
+    draw_border(argb, bx, by, bw, bh, 0xFFB8DCFFu);
+    draw_border(argb, bx + 2, by + 2, bw - 4, bh - 4, 0xFF4A78B0u);
+
+    /* Speaker name plate */
+    if (g_speaker_sjis[0] != '\0') {
+        int nx = bx + 12, ny = by - 28, nw = 136, nh = 26;
+        blend_rect(argb, nx, ny, nw, nh, 18, 38, 78, 210);
+        draw_border(argb, nx, ny, nw, nh, 0xFFB8DCFFu);
+        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                          nx + 14, ny + 4, 18, 0xFFFFE088u, 0xFF000000u,
+                          g_speaker_sjis, -1);
+    }
+
+    /* Dialogue lines (20px Japanese TrueType with 1px shadow) */
+    for (int i = 0; i < WA_MAX_LINES; i++) {
+        if (g_lines[i][0] == '\0') continue;
+        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                          bx + 20, by + 12 + i * 25, 20,
+                          0xFFFFFFFFu, 0xFF000000u,
+                          g_lines[i], g_visible_chars);
+    }
+}
