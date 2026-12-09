@@ -30,7 +30,7 @@
 <body>
 <div class="wrap">
   <h1>WHITE ALBUM (1998) — Switch 在线打包工具</h1>
-  <p class="sub">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，自动提取资源与原版图标并注入 <code>white-album-port.nro</code>，一键生成 <code>white-album-switch.zip</code>。</p>
+  <p class="sub">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，自动提取资源与原版图标并注入 <code>white-album-port.nro</code>，一键生成 <code>white-album-nx.zip</code>。</p>
 
   <div class="card">
     <div id="dropZone" class="drop">
@@ -50,10 +50,10 @@
         <div id="statusText" style="font-weight:600;margin-bottom:6px;">等待选择正版游戏资源…</div>
         <div class="hint">
           • 自动从 <code>WhiteAlb.exe</code> / <code>WhiteAlb.org</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（仓库本身不含任何版权图像）。<br>
-          • 解压生成的 <code>white-album-switch.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/white-album/</code>）。
+          • 解压生成的 <code>white-album-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/white-album/</code>）。
         </div>
         <div class="btns" style="justify-content:flex-start;margin-top:10px;">
-          <button type="button" id="btnBuild" class="primary" disabled>生成 white-album-switch.zip</button>
+          <button type="button" id="btnBuild" class="primary" disabled>生成 white-album-nx.zip</button>
           <label class="hint" style="display:flex;align-items:center;gap:6px;">
             <input type="checkbox" id="chkIncludeAudio" checked> 打包音频（.cue+.bin 或 music/*.mp3）
           </label>
@@ -456,11 +456,11 @@ btnBuild.addEventListener('click', async () => {
       }
     }
 
-    log(`正在打包 ${entries.length} 个文件为 white-album-switch.zip…`);
+    log(`正在打包 ${entries.length} 个文件为 white-album-nx.zip…`);
     const blob = await buildZipBlob(entries);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'white-album-switch.zip';
+    a.download = 'white-album-nx.zip';
     a.click();
     log(`打包完成！大小 ${(blob.size / (1024 * 1024)).toFixed(1)} MB，解压到 Switch SD 卡根目录即可运行。`, 'ok');
   } catch (err) {
