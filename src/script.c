@@ -190,14 +190,53 @@ static int parse_int_arg(const char **pp) {
     return any ? (neg ? -val : val) : -1;
 }
 
+/* Ordered longest-first so prefix matching mirrors WhiteAlb.exe's parser
+ * (handles glue forms like #pcmfko, #monw50, #name8, #ev_krm_add1 cleanly!). */
+static const char *k_known_cmds[] = {
+    "ev_love_add_type", "ev_love_sub_type", "ev_day_add_set",
+    "snowex_start", "snowex_stop", "snowex_wait",
+    "ev_love_add", "ev_love_sub", "ev_exp_add", "ev_krm_add", "ev_krm_sub",
+    "ev_krm_set", "ev_krm_lie", "ev_lie_add", "ev_lie_sub",
+    "ev_day_add", "ev_day_set", "ev_hp_half", "ev_hp_add", "ev_hp_sub", "ev_hp_set",
+    "rain_start", "rain_stop", "rain_wait", "snow_start", "snow_stop", "snow_wait",
+    "selmessex", "selmess", "bgplace", "settime", "movebg", "moveeg", "movehg",
+    "snowex", "posbg", "poseg", "poshg", "mbgex", "megex", "mhgex",
+    "pmuss", "setkg", "kwait", "pwait", "twait", "event",
+    "bgex", "egex", "hgex", "mkgc", "moff", "toff", "poff", "muss", "pmus",
+    "pcml", "pcmf", "pcms", "wait", "doki", "snow", "rain", "name", "setp", "damy", "STOP",
+    "mbg", "meg", "mhg", "mkg", "kgc", "mon", "ton", "pon", "mus", "pcm", "bgy", "bgx",
+    "bg", "eg", "hg", "kg",
+    "p", "q", "f", "m", "d",
+    NULL
+};
+
+static int match_cmd_prefix(const char **pp, char *out_cmd, size_t out_sz) {
+    const char *p = *pp;
+    for (int i = 0; k_known_cmds[i]; i++) {
+        size_t len = strlen(k_known_cmds[i]);
+        if (strncmp(p, k_known_cmds[i], len) == 0) {
+            if (len < out_sz) {
+                memcpy(out_cmd, k_known_cmds[i], len);
+                out_cmd[len] = '\0';
+            }
+            *pp = p + len;
+            return 1;
+        }
+    }
+    /* Fallback: read alphanumeric identifier */
+    size_t ci = 0;
+    while (*p && ci + 1 < out_sz && (isalnum((unsigned char)*p) || *p == '_')) {
+        out_cmd[ci++] = *p++;
+    }
+    out_cmd[ci] = '\0';
+    *pp = p;
+    return 0;
+}
+
 static void handle_command(const char **pp, int *quit_flag) {
     const char *p = *pp;
     char cmd[32];
-    int ci = 0;
-    while (*p && ci < 31 && (isalnum((unsigned char)*p) || *p == '_')) {
-        cmd[ci++] = *p++;
-    }
-    cmd[ci] = '\0';
+    match_cmd_prefix(&p, cmd, sizeof(cmd));
 
     if (strcmp(cmd, "bg") == 0 || strcmp(cmd, "bgex") == 0 || strcmp(cmd, "mbg") == 0) {
         int id = parse_int_arg(&p);
@@ -320,6 +359,14 @@ static void handle_command(const char **pp, int *quit_flag) {
     } else if (strcmp(cmd, "ev_day_add") == 0 || strcmp(cmd, "ev_day_add_set") == 0) {
         int d = parse_int_arg(&p);
         if (d > 0) g_wa_state.game_day += d;
+    } else if (strcmp(cmd, "ev_day_set") == 0) {
+        int m = parse_int_arg(&p);
+        int d = parse_int_arg(&p);
+        if (m > 0) g_wa_state.game_month = m;
+        if (d > 0) g_wa_state.game_day = d;
+    } else if (strcmp(cmd, "settime") == 0) {
+        int t = parse_int_arg(&p);
+        if (t >= 0) g_wa_state.time_slot = t & 3;
     } else if (strcmp(cmd, "ev_hp_add") == 0) {
         int v = parse_int_arg(&p);
         if (v > 0) { g_wa_state.hp += v; if (g_wa_state.hp > 100) g_wa_state.hp = 100; }
@@ -331,8 +378,39 @@ static void handle_command(const char **pp, int *quit_flag) {
         if (v >= 0) g_wa_state.hp = v;
     } else if (strcmp(cmd, "ev_hp_half") == 0) {
         g_wa_state.hp /= 2;
+    } else if (strcmp(cmd, "ev_krm_add") == 0) {
+        int v = parse_int_arg(&p);
+        g_wa_state.karma += (v >= 0 ? v : 1);
+    } else if (strcmp(cmd, "ev_krm_sub") == 0) {
+        int v = parse_int_arg(&p);
+        g_wa_state.karma -= (v >= 0 ? v : 1);
+    } else if (strcmp(cmd, "ev_krm_set") == 0) {
+        int v = parse_int_arg(&p);
+        if (v >= 0) g_wa_state.karma = v;
+    } else if (strcmp(cmd, "ev_lie_add") == 0 || strcmp(cmd, "ev_krm_lie") == 0) {
+        int v = parse_int_arg(&p);
+        g_wa_state.lie_count += (v >= 0 ? v : 1);
+    } else if (strcmp(cmd, "ev_lie_sub") == 0) {
+        int v = parse_int_arg(&p);
+        g_wa_state.lie_count -= (v >= 0 ? v : 1);
+        if (g_wa_state.lie_count < 0) g_wa_state.lie_count = 0;
+    } else if (strcmp(cmd, "ev_love_add") == 0 || strcmp(cmd, "ev_love_add_type") == 0) {
+        int id = parse_int_arg(&p);
+        int v  = parse_int_arg(&p);
+        if (id >= 0 && id < 8) g_wa_state.love[id] += (v >= 0 ? v : 1);
+        while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
+    } else if (strcmp(cmd, "ev_love_sub") == 0 || strcmp(cmd, "ev_love_sub_type") == 0) {
+        int id = parse_int_arg(&p);
+        int v  = parse_int_arg(&p);
+        if (id >= 0 && id < 8) g_wa_state.love[id] -= (v >= 0 ? v : 1);
+        while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
+    } else if (strcmp(cmd, "ev_exp_add") == 0) {
+        int id = parse_int_arg(&p);
+        int v  = parse_int_arg(&p);
+        if (id >= 0 && id < 8) g_wa_state.exp[id] += (v >= 0 ? v : 1);
+        while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
     } else {
-        /* Consume numeric args for remaining SLG/effect commands (#ev_*, #pon, #ton, etc.) */
+        /* Consume numeric args for remaining SLG/effect commands */
         while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
     }
 
@@ -416,7 +494,15 @@ int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
         } else if (c == 'r') {
             p++;
             if (g_cur_line + 1 < WA_MAX_LINES) g_cur_line++;
-        } else if (c == 's' || c == 'v' || c == 'e' || c == '\r' || c == '\n') {
+        } else if (c == 'w' && p + 1 < end && p[1] >= '0' && p[1] <= '9') {
+            /* Inline w<N> wait (e.g., #monw50 -> #mon + w50) */
+            p++;
+            int ms = parse_int_arg(&p);
+            if (ms > 0 && stop_after_waits <= 0) {
+                wa_present();
+                wa_wait_ms_skippable((uint32_t)ms * 10u);
+            }
+        } else if (c == 's' || c == 'v' || c == 'e' || c == 'h' || c == '\r' || c == '\n') {
             p++;
         } else if (c >= 0x81 && p + 1 < end) {
             /* 2-byte Shift-JIS character */
