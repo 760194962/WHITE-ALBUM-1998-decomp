@@ -29,10 +29,20 @@ static uint8_t   *g_mw_gad = NULL;
 static size_t     g_mw_sz  = 0;
 
 static int        g_msg_visible = 0;
+static int        g_time_panel  = 0;
+static int        g_param_panel = 0;
 static char       g_speaker_sjis[64];
 static char       g_lines[WA_MAX_LINES][WA_LINE_BYTES];
 static int        g_cur_line = 0;
 static int        g_visible_chars = -1; /* -1 = all */
+
+/* Interactive #selmess / #selmessex choice state */
+#define WA_MAX_CHOICES 6
+static int        g_choice_active = 0;
+static int        g_choice_count  = 0;
+static int        g_choice_sel    = 0;
+static char       g_choice_prompt[128];
+static char       g_choice_text[WA_MAX_CHOICES][128];
 
 /* Protagonist default name (Shift-JIS: 冬弥 = 0x93 0x7E 0x96 0xED) */
 static char       g_protag_name[32] = "\x93\x7e\x96\xed";
@@ -257,6 +267,42 @@ static void handle_command(const char **pp, int *quit_flag) {
                strcmp(cmd, "pmuss") == 0 || strcmp(cmd, "pwait") == 0 || strcmp(cmd, "twait") == 0) {
         /* Consume optional numeric args */
         while (*p == ' ' || (*p >= '0' && *p <= '9')) p++;
+    } else if (strcmp(cmd, "selmess") == 0 || strcmp(cmd, "selmessex") == 0) {
+        int idx = parse_int_arg(&p);
+        while (*p == ' ') p++;
+        if (*p == '{') {
+            p++;
+            char tmp[128];
+            int ti = 0;
+            while (*p && *p != '}' && ti < 126) {
+                uint8_t ch = (uint8_t)*p;
+                if (ch >= 0x81 && p[1] && p[1] != '}') {
+                    tmp[ti++] = *p++;
+                    tmp[ti++] = *p++;
+                } else {
+                    if (ch != 's' && ch != 'e' && ch != 'v' && ch != 'r' && ch != '\r' && ch != '\n') {
+                        tmp[ti++] = *p;
+                    }
+                    p++;
+                }
+            }
+            tmp[ti] = '\0';
+            if (*p == '}') p++;
+            if (idx == 0) {
+                snprintf(g_choice_prompt, sizeof(g_choice_prompt), "%s", tmp);
+            } else if (idx >= 1 && idx <= WA_MAX_CHOICES) {
+                snprintf(g_choice_text[idx - 1], sizeof(g_choice_text[0]), "%s", tmp);
+                if (idx > g_choice_count) g_choice_count = idx;
+            }
+        }
+    } else if (strcmp(cmd, "ton") == 0) {
+        g_time_panel = 1;
+    } else if (strcmp(cmd, "toff") == 0) {
+        g_time_panel = 0;
+    } else if (strcmp(cmd, "pon") == 0) {
+        g_param_panel = 1;
+    } else if (strcmp(cmd, "poff") == 0) {
+        g_param_panel = 0;
     } else if (strcmp(cmd, "wait") == 0 || strcmp(cmd, "kwait") == 0) {
         int t = parse_int_arg(&p);
         if (t > 0) wa_wait_ms_skippable((uint32_t)t * 16u);
@@ -334,8 +380,13 @@ int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
 
     clear_text();
     g_speaker_sjis[0] = '\0';
+    g_choice_active = 0;
+    g_choice_count  = 0;
+    g_choice_sel    = 0;
+    g_choice_prompt[0] = '\0';
     int waits_hit = 0;
     int quit_flag = 0;
+    int chosen_result = 0;
 
     while (p < end && *p && !quit_flag) {
         uint8_t c = (uint8_t)*p;
@@ -387,9 +438,52 @@ int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
         }
     }
 
+    /* If the block ended with #selmess choices, run interactive selection */
+    if (!quit_flag && g_choice_count > 0 && stop_after_waits <= 0) {
+        g_choice_active = 1;
+        g_choice_sel = 0;
+        while (!quit_flag) {
+            WaInput in;
+            wa_poll_input(&in);
+            if (in.quit) { quit_flag = 1; break; }
+            if (in.key_up) {
+                g_choice_sel = (g_choice_sel + g_choice_count - 1) % g_choice_count;
+                wa_se_play_id(3);
+            } else if (in.key_down) {
+                g_choice_sel = (g_choice_sel + 1) % g_choice_count;
+                wa_se_play_id(3);
+            }
+            /* Mouse hover/click on choices */
+            int cx = 120, cy0 = 160, cw = 400, ch = 36;
+            for (int i = 0; i < g_choice_count; i++) {
+                int ry = cy0 + i * 44;
+                if (in.mouse_x >= cx && in.mouse_x <= cx + cw &&
+                    in.mouse_y >= ry && in.mouse_y <= ry + ch) {
+                    g_choice_sel = i;
+                    if (in.mouse_left_click) {
+                        wa_se_play_id(0);
+                        chosen_result = i;
+                        g_choice_active = 0;
+                        break;
+                    }
+                }
+            }
+            if (!g_choice_active) break;
+            if (in.key_ok) {
+                wa_se_play_id(0);
+                chosen_result = g_choice_sel;
+                g_choice_active = 0;
+                break;
+            }
+            wa_present();
+            wa_sleep_ms(16);
+        }
+        g_choice_active = 0;
+    }
+
     wa_present();
     free(mes);
-    return quit_flag ? -1 : 0;
+    return quit_flag ? -1 : chosen_result;
 }
 
 static void blend_rect(uint32_t *argb, int x0, int y0, int w, int h,
@@ -427,7 +521,55 @@ static void draw_border(uint32_t *argb, int x0, int y0, int w, int h, uint32_t c
 }
 
 void wa_script_draw_overlay(uint32_t *argb) {
-    if (!g_msg_visible || !argb) return;
+    if (!argb) return;
+
+    /* Optional SLG Date / Time panel (#ton) */
+    if (g_time_panel) {
+        static const char *slot_lbl[4] = { "AM", "NOON", "EVE", "NIGHT" };
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%02d/%02d [%s]",
+                 g_wa_state.game_month, g_wa_state.game_day,
+                 slot_lbl[g_wa_state.time_slot & 3]);
+        blend_rect(argb, 16, 14, 150, 28, 12, 24, 52, 190);
+        draw_border(argb, 16, 14, 150, 28, 0xFFB8DCFFu);
+        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                          26, 20, 16, 0xFFFFFFFFu, 0xFF000000u, buf, -1);
+    }
+
+    /* Optional SLG Parameter panel (#pon) */
+    if (g_param_panel) {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "HP:%3d  KRM:%2d", g_wa_state.hp, g_wa_state.karma);
+        blend_rect(argb, WA_SCREEN_W - 180, 14, 164, 28, 12, 24, 52, 190);
+        draw_border(argb, WA_SCREEN_W - 180, 14, 164, 28, 0xFFB8DCFFu);
+        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                          WA_SCREEN_W - 170, 20, 16, 0xFFFFE088u, 0xFF000000u, buf, -1);
+    }
+
+    /* Interactive #selmess choice overlay */
+    if (g_choice_active && g_choice_count > 0) {
+        int cx = 120, cy0 = 160, cw = 400, ch = 36;
+        if (g_choice_prompt[0] != '\0') {
+            blend_rect(argb, cx, cy0 - 42, cw, 32, 16, 32, 64, 210);
+            draw_border(argb, cx, cy0 - 42, cw, 32, 0xFFB8DCFFu);
+            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                              cx + 16, cy0 - 35, 18, 0xFFFFE088u, 0xFF000000u,
+                              g_choice_prompt, -1);
+        }
+        for (int i = 0; i < g_choice_count; i++) {
+            int ry = cy0 + i * 44;
+            int sel = (i == g_choice_sel);
+            blend_rect(argb, cx, ry, cw, ch,
+                       sel ? 38 : 14, sel ? 78 : 28, sel ? 136 : 58, 215);
+            draw_border(argb, cx, ry, cw, ch, sel ? 0xFFFFE088u : 0xFFB8DCFFu);
+            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                              cx + 18, ry + 8, 19,
+                              sel ? 0xFFFFF0A0u : 0xFFFFFFFFu, 0xFF000000u,
+                              g_choice_text[i], -1);
+        }
+    }
+
+    if (!g_msg_visible) return;
 
     /* Translucent icy-navy message window matching WHITE ALBUM's classic layout */
     int bx = 24, by = 352, bw = 592, bh = 114;
