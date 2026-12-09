@@ -16,6 +16,7 @@ void wa_gfx_hline(int x0, int x1, int y, uint8_t color_idx);
 int  wa_gfx_load_c16(const char *pak_name, const char *c16_name, int apply_now);
 void wa_gfx_pal_commit(void);
 void wa_gfx_pal_fill(uint8_t r, uint8_t g, uint8_t b);
+void wa_gfx_pal_lerp_to(const WaPalEntry target[256], uint8_t tr, uint8_t tg, uint8_t tb, int factor_0_255);
 void wa_gfx_fade_from_black(int steps);
 void wa_gfx_fade_to_black(int steps);
 void wa_gfx_fade_from_white(int steps);
@@ -25,6 +26,12 @@ void wa_gfx_fade_to_white(int steps);
  * If trans_idx >= 0, pixels equal to trans_idx are skipped. */
 void wa_gfx_blit_grp(const uint8_t *grp, size_t grp_size,
                      int dst_x, int dst_y, int trans_idx);
+
+/* 8-step stripe/dither dissolve blit of a 640x480 GRP buffer (step 0..7). */
+void wa_gfx_blit_grp_dissolve(const uint8_t *grp, size_t grp_size, int step_0_7);
+
+/* Horizontal curtain fill helper (for x in [x0..x1], fills full screen height). */
+void wa_gfx_curtain_x(int x0, int x1, uint8_t col_idx);
 
 /* Blit a specific frame from a decompressed GAD container. */
 void wa_gfx_blit_gad(const uint8_t *gad, size_t gad_size, uint32_t frame,

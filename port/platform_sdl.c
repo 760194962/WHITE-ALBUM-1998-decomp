@@ -284,6 +284,7 @@ int main(int argc, char **argv) {
     const char *dump_title_bmp = NULL;
     const char *dump_logo_bmp = NULL;
     const char *dump_scene_bmp = NULL;
+    const char *dump_op_dir = NULL;
     int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
 
 #ifdef __SWITCH__
@@ -310,6 +311,9 @@ int main(int argc, char **argv) {
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-logo") == 0 && i + 1 < argc) {
             dump_logo_bmp = argv[++i];
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--dump-op-check") == 0 && i + 1 < argc) {
+            dump_op_dir = argv[++i];
             g_headless = 1;
         }
     }
@@ -368,6 +372,37 @@ int main(int argc, char **argv) {
         wa_save_screenshot_bmp(dump_scene_bmp);
     }
 
+    if (dump_op_dir) {
+        static const struct { const char *fn; int id; int y_off; int with_gad; } k_checks[] = {
+            { "op_18.bmp",     18,    0, 0 },
+            { "op_05.bmp",      5,    0, 0 },
+            { "op_17.bmp",     17, -240, 0 },
+            { "op_21_gad.bmp", 21,    0, 1 },
+            { "op_20.bmp",     20, -480, 0 }
+        };
+        size_t gsz = 0;
+        uint8_t *gad = wa_pak_load("WAOP.pak", "n2opa000.gad", &gsz);
+        for (int i = 0; i < 5; i++) {
+            char gn[32], cn[32], outp[1024];
+            snprintf(gn, sizeof(gn), "n2op%03d.grp", k_checks[i].id);
+            snprintf(cn, sizeof(cn), "n2op%03d.c16", k_checks[i].id);
+            snprintf(outp, sizeof(outp), "%s/%s", dump_op_dir, k_checks[i].fn);
+            size_t sz = 0;
+            uint8_t *grp = wa_pak_load("WAOP.pak", gn, &sz);
+            if (grp) {
+                wa_gfx_clear(0);
+                wa_gfx_load_c16("WAOP.pak", cn, 1);
+                wa_gfx_blit_grp(grp, sz, 0, k_checks[i].y_off, -1);
+                if (k_checks[i].with_gad && gad) {
+                    wa_gfx_blit_gad(gad, gsz, 12, 240, 64, -1);
+                }
+                wa_save_screenshot_bmp(outp);
+                free(grp);
+            }
+        }
+        free(gad);
+    }
+
     if (g_headless) {
         wa_script_shutdown();
         wa_font_quit();
@@ -408,8 +443,10 @@ int main(int argc, char **argv) {
                               SDL_TEXTUREACCESS_STREAMING,
                               WA_SCREEN_W, WA_SCREEN_H);
 
-    /* Main interactive loop: Leaf Logo -> Title Screen -> Game / Album / Extras / Debug */
+    /* Main interactive loop (matches 0x00423c7d -> 0x00423cb0 -> 0x00423d46):
+     * Leaf Logo -> Opening -> Title Screen -> Game / Album / Extras / Debug */
     wa_run_leaf_logo();
+    if (!g_quit) wa_run_opening();
     while (!g_quit) {
         int dbg_mes = 10, dbg_blk = 1;
         WaDebugCmd cmd = debug_menu_take_cmd(&dbg_mes, &dbg_blk);

@@ -54,6 +54,18 @@ void wa_gfx_pal_fill(uint8_t r, uint8_t g, uint8_t b) {
     }
 }
 
+void wa_gfx_pal_lerp_to(const WaPalEntry target[256], uint8_t tr, uint8_t tg, uint8_t tb, int factor_0_255) {
+    if (factor_0_255 < 0) factor_0_255 = 0;
+    if (factor_0_255 > 255) factor_0_255 = 255;
+    int inv = 255 - factor_0_255;
+    for (int i = 0; i < 256; i++) {
+        g_wa_pal_cur[i].r = (uint8_t)((target[i].r * inv + (int)tr * factor_0_255) / 255);
+        g_wa_pal_cur[i].g = (uint8_t)((target[i].g * inv + (int)tg * factor_0_255) / 255);
+        g_wa_pal_cur[i].b = (uint8_t)((target[i].b * inv + (int)tb * factor_0_255) / 255);
+        g_wa_pal_cur[i].flags = 1;
+    }
+}
+
 static void fade_palette_lerp(const WaPalEntry from[256], const WaPalEntry to[256], int steps) {
     if (steps <= 0) {
         memcpy(g_wa_pal_cur, to, sizeof(g_wa_pal_cur));
@@ -141,6 +153,31 @@ void wa_gfx_blit_gad(const uint8_t *gad, size_t gad_size, uint32_t frame,
     size_t fsz = 0;
     const uint8_t *grp = wa_gad_get_frame(gad, gad_size, frame, &fsz);
     if (grp) wa_gfx_blit_grp(grp, fsz, dst_x, dst_y, trans_idx);
+}
+
+void wa_gfx_blit_grp_dissolve(const uint8_t *grp, size_t grp_size, int step_0_7) {
+    static const int k_y_order[8] = { 0, 4, 2, 6, 1, 5, 3, 7 };
+    if (!grp || grp_size < 4) return;
+    int w = (int)rd_u16(grp + 0);
+    int h = (int)rd_u16(grp + 2);
+    if (w <= 0 || h <= 0 || (size_t)w * (size_t)h + 4u > grp_size) return;
+    int cw = (w < WA_SCREEN_W) ? w : WA_SCREEN_W;
+    int ch = (h < WA_SCREEN_H) ? h : WA_SCREEN_H;
+    int y_start = k_y_order[step_0_7 & 7];
+    const uint8_t *src = grp + 4;
+    for (int y = y_start; y < ch; y += 8) {
+        memcpy(g_wa_fb + y * WA_SCREEN_W, src + y * w, (size_t)cw);
+    }
+}
+
+void wa_gfx_curtain_x(int x0, int x1, uint8_t col_idx) {
+    if (x0 < 0) x0 = 0;
+    if (x1 >= WA_SCREEN_W) x1 = WA_SCREEN_W - 1;
+    if (x0 > x1) return;
+    size_t len = (size_t)(x1 - x0 + 1);
+    for (int y = 0; y < WA_SCREEN_H; y++) {
+        memset(g_wa_fb + y * WA_SCREEN_W + x0, col_idx, len);
+    }
 }
 
 void wa_gfx_render_argb(uint32_t *argb) {
