@@ -17,6 +17,8 @@ endif()
 
 set(WA_GAME_SOURCES
     src/pak.c
+    src/gfx.c
+    src/title_op.c
 )
 
 set(WA_PORT_SOURCES

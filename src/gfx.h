@@ -1,0 +1,36 @@
+#ifndef WA_GFX_H
+#define WA_GFX_H
+
+#include "wa.h"
+
+/* 8-bit 640x480 top-down indexed backbuffer & 256-entry active/target palettes. */
+extern uint8_t    g_wa_fb[WA_SCREEN_W * WA_SCREEN_H];
+extern WaPalEntry g_wa_pal[256];        /* logical / target palette */
+extern WaPalEntry g_wa_pal_cur[256];    /* currently displayed palette (for fades) */
+
+void wa_gfx_init(void);
+void wa_gfx_clear(uint8_t color_idx);
+void wa_gfx_hline(int x0, int x1, int y, uint8_t color_idx);
+
+/* Palette load & fade operations */
+int  wa_gfx_load_c16(const char *pak_name, const char *c16_name, int apply_now);
+void wa_gfx_pal_commit(void);
+void wa_gfx_pal_fill(uint8_t r, uint8_t g, uint8_t b);
+void wa_gfx_fade_from_black(int steps);
+void wa_gfx_fade_to_black(int steps);
+void wa_gfx_fade_from_white(int steps);
+void wa_gfx_fade_to_white(int steps);
+
+/* Blit a standard GRP buffer { uint16_t w, h; uint8_t pixels[w*h]; }.
+ * If trans_idx >= 0, pixels equal to trans_idx are skipped. */
+void wa_gfx_blit_grp(const uint8_t *grp, size_t grp_size,
+                     int dst_x, int dst_y, int trans_idx);
+
+/* Blit a specific frame from a decompressed GAD container. */
+void wa_gfx_blit_gad(const uint8_t *gad, size_t gad_size, uint32_t frame,
+                     int dst_x, int dst_y, int trans_idx);
+
+/* Render g_wa_fb + g_wa_pal_cur into a 640x480 ARGB8888 texture buffer. */
+void wa_gfx_render_argb(uint32_t *argb);
+
+#endif /* WA_GFX_H */

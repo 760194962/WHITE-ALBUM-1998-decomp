@@ -12,7 +12,20 @@
 #include "debug_menu.h"
 #include "disc.h"
 #include "exe_data.h"
+#include "gfx.h"
 #include "wa.h"
+
+static SDL_Window   *g_win = NULL;
+static SDL_Renderer *g_ren = NULL;
+static SDL_Texture  *g_tex = NULL;
+static uint32_t     *g_argb = NULL;
+static int           g_headless = 0;
+static int           g_quit = 0;
+static int           g_mouse_x = 0, g_mouse_y = 0;
+static int           g_mouse_l = 0, g_mouse_r = 0;
+static int           g_audio_ready = 0;
+static Disc          g_disc;
+static int           g_has_disc = 0;
 
 static uint8_t *read_whole_file(const char *path, size_t *out_len) {
     FILE *fp = fopen(path, "rb");
@@ -34,7 +47,7 @@ static uint8_t *read_whole_file(const char *path, size_t *out_len) {
 }
 
 static int try_load_exe_from_dir(const char *dir, char *err, size_t errlen) {
-    static const char *names[] = { "WhiteAlb.org", "WhiteAlb.exe", "WHITEALB.EXE", NULL };
+    static const char *names[] = { "WhiteAlb.exe", "WhiteAlb.org", "WHITEALB.EXE", NULL };
     for (int i = 0; names[i]; i++) {
         char path[1024];
         snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
@@ -45,13 +58,184 @@ static int try_load_exe_from_dir(const char *dir, char *err, size_t errlen) {
         free(buf);
         if (rc == 0) return 0;
     }
-    snprintf(err, errlen, "WhiteAlb.org / WhiteAlb.exe not found in %s", dir);
+    snprintf(err, errlen, "WhiteAlb.exe / WhiteAlb.org not found in %s", dir);
     return -1;
+}
+
+uint32_t wa_ticks_ms(void) {
+    return g_headless ? 0u : SDL_GetTicks();
+}
+
+void wa_sleep_ms(uint32_t ms) {
+    if (!g_headless) SDL_Delay(ms);
+}
+
+void wa_poll_input(WaInput *in) {
+    memset(in, 0, sizeof(*in));
+    in->mouse_x = g_mouse_x;
+    in->mouse_y = g_mouse_y;
+    in->mouse_left = g_mouse_l;
+    in->mouse_right = g_mouse_r;
+    in->quit = g_quit;
+    if (g_headless) return;
+
+    SDL_Event ev;
+    while (SDL_PollEvent(&ev)) {
+        if (ev.type == SDL_QUIT) {
+            g_quit = 1;
+            in->quit = 1;
+        } else if (ev.type == SDL_MOUSEMOTION) {
+            g_mouse_x = ev.motion.x;
+            g_mouse_y = ev.motion.y;
+            in->mouse_x = g_mouse_x;
+            in->mouse_y = g_mouse_y;
+        } else if (ev.type == SDL_MOUSEBUTTONDOWN) {
+            g_mouse_x = ev.button.x;
+            g_mouse_y = ev.button.y;
+            in->mouse_x = g_mouse_x;
+            in->mouse_y = g_mouse_y;
+            if (ev.button.button == SDL_BUTTON_LEFT) {
+                g_mouse_l = 1;
+                in->mouse_left = 1;
+                in->mouse_left_click = 1;
+            } else if (ev.button.button == SDL_BUTTON_RIGHT) {
+                g_mouse_r = 1;
+                in->mouse_right = 1;
+                in->mouse_right_click = 1;
+            }
+        } else if (ev.type == SDL_MOUSEBUTTONUP) {
+            if (ev.button.button == SDL_BUTTON_LEFT) g_mouse_l = 0;
+            else if (ev.button.button == SDL_BUTTON_RIGHT) g_mouse_r = 0;
+        } else if (ev.type == SDL_KEYDOWN) {
+            SDL_Keycode sym = ev.key.keysym.sym;
+            if (sym == SDLK_F9) {
+                debug_menu_toggle();
+            } else if (debug_menu_is_open()) {
+                if (sym == SDLK_UP) debug_menu_input(0);
+                else if (sym == SDLK_DOWN) debug_menu_input(1);
+                else if (sym == SDLK_ESCAPE) debug_menu_input(5);
+            } else {
+                if (sym == SDLK_ESCAPE) { g_quit = 1; in->quit = 1; }
+                else if (sym == SDLK_UP) in->key_up = 1;
+                else if (sym == SDLK_DOWN) in->key_down = 1;
+                else if (sym == SDLK_LEFT) in->key_left = 1;
+                else if (sym == SDLK_RIGHT) in->key_right = 1;
+                else if (sym == SDLK_RETURN || sym == SDLK_SPACE || sym == SDLK_z) in->key_ok = 1;
+                else if (sym == SDLK_x || sym == SDLK_BACKSPACE) in->key_cancel = 1;
+            }
+        } else if (ev.type == SDL_CONTROLLERBUTTONDOWN) {
+            Uint8 btn = ev.cbutton.button;
+            if (btn == SDL_CONTROLLER_BUTTON_DPAD_UP) in->key_up = 1;
+            else if (btn == SDL_CONTROLLER_BUTTON_DPAD_DOWN) in->key_down = 1;
+            else if (btn == SDL_CONTROLLER_BUTTON_A) in->key_ok = 1;
+            else if (btn == SDL_CONTROLLER_BUTTON_B) in->key_cancel = 1;
+        }
+    }
+
+    const Uint8 *ks = SDL_GetKeyboardState(NULL);
+    int skip = ks[SDL_SCANCODE_LCTRL] || ks[SDL_SCANCODE_RCTRL];
+    debug_set_force_skip(skip);
+    in->key_skip = skip;
+}
+
+void wa_present(void) {
+    if (!g_argb) return;
+    wa_gfx_render_argb(g_argb);
+    debug_menu_draw(g_argb, WA_SCREEN_W, WA_SCREEN_H);
+    if (!g_headless && g_tex && g_ren) {
+        SDL_UpdateTexture(g_tex, NULL, g_argb, WA_SCREEN_W * (int)sizeof(uint32_t));
+        SDL_RenderClear(g_ren);
+        SDL_RenderCopy(g_ren, g_tex, NULL, NULL);
+        SDL_RenderPresent(g_ren);
+    }
+}
+
+int wa_wait_ms_skippable(uint32_t ms) {
+    if (g_headless) return 0;
+    uint32_t start = SDL_GetTicks();
+    while (SDL_GetTicks() - start < ms) {
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit || in.mouse_left_click || in.key_ok || in.key_skip)
+            return 1;
+        SDL_Delay(16);
+    }
+    return 0;
+}
+
+int wa_save_screenshot_bmp(const char *path) {
+    if (!g_argb || !path) return -1;
+    wa_gfx_render_argb(g_argb);
+    FILE *fp = fopen(path, "wb");
+    if (!fp) return -1;
+    uint32_t row_bytes = WA_SCREEN_W * 3u;
+    uint32_t img_bytes = row_bytes * WA_SCREEN_H;
+    uint32_t file_size = 54u + img_bytes;
+    uint8_t hdr[54];
+    memset(hdr, 0, sizeof(hdr));
+    hdr[0] = 'B'; hdr[1] = 'M';
+    hdr[2] = (uint8_t)(file_size); hdr[3] = (uint8_t)(file_size >> 8);
+    hdr[4] = (uint8_t)(file_size >> 16); hdr[5] = (uint8_t)(file_size >> 24);
+    hdr[10] = 54; hdr[14] = 40;
+    hdr[18] = (uint8_t)(WA_SCREEN_W); hdr[19] = (uint8_t)(WA_SCREEN_W >> 8);
+    hdr[22] = (uint8_t)(WA_SCREEN_H); hdr[23] = (uint8_t)(WA_SCREEN_H >> 8);
+    hdr[26] = 1; hdr[28] = 24;
+    hdr[34] = (uint8_t)(img_bytes); hdr[35] = (uint8_t)(img_bytes >> 8);
+    hdr[36] = (uint8_t)(img_bytes >> 16); hdr[37] = (uint8_t)(img_bytes >> 24);
+    fwrite(hdr, 1, 54, fp);
+    uint8_t row[WA_SCREEN_W * 3];
+    for (int y = WA_SCREEN_H - 1; y >= 0; y--) {
+        for (int x = 0; x < WA_SCREEN_W; x++) {
+            uint32_t c = g_argb[y * WA_SCREEN_W + x];
+            row[x * 3 + 0] = (uint8_t)(c & 0xFFu);
+            row[x * 3 + 1] = (uint8_t)((c >> 8) & 0xFFu);
+            row[x * 3 + 2] = (uint8_t)((c >> 16) & 0xFFu);
+        }
+        fwrite(row, 1, sizeof(row), fp);
+    }
+    fclose(fp);
+    return 0;
+}
+
+void wa_bgm_play(int track, int loop) {
+    if (g_audio_ready) audio_music_play(track, loop);
+}
+
+void wa_bgm_stop(void) {
+    if (g_audio_ready) audio_music_stop();
+}
+
+void wa_bgm_fadeout(int ms) {
+    if (g_audio_ready) audio_music_fadeout(ms);
+}
+
+void wa_se_play_id(int pcm_id) {
+    if (!g_audio_ready) return;
+    char name[32];
+    snprintf(name, sizeof(name), "n2pcm%03d.wav", pcm_id);
+    size_t sz = 0;
+    uint8_t *wav = wa_pak_load("WAPCM.pak", name, &sz);
+    if (!wav || sz <= 44) { free(wav); return; }
+    /* Standard RIFF PCM WAV: find "data" chunk */
+    size_t pos = 12;
+    while (pos + 8 <= sz) {
+        uint32_t csz = (uint32_t)wav[pos + 4] | ((uint32_t)wav[pos + 5] << 8) |
+                       ((uint32_t)wav[pos + 6] << 16) | ((uint32_t)wav[pos + 7] << 24);
+        if (memcmp(wav + pos, "data", 4) == 0 && pos + 8 + csz <= sz) {
+            audio_se_load((const int16_t *)(wav + pos + 8), csz / 2u);
+            audio_se_play(1, 0);
+            break;
+        }
+        pos += 8u + csz;
+    }
+    free(wav);
 }
 
 int main(int argc, char **argv) {
     const char *game_dir = ".";
-    int headless = 0;
+    const char *cue_path = NULL;
+    const char *dump_title_bmp = NULL;
+    const char *dump_logo_bmp = NULL;
 
 #ifdef __SWITCH__
     game_dir = "sdmc:/switch/white-album";
@@ -60,98 +244,112 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         if ((strcmp(argv[i], "--dir") == 0 || strcmp(argv[i], "-d") == 0) && i + 1 < argc) {
             game_dir = argv[++i];
+        } else if (strcmp(argv[i], "--cue") == 0 && i + 1 < argc) {
+            cue_path = argv[++i];
         } else if (strcmp(argv[i], "--headless") == 0) {
-            headless = 1;
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--dump-title") == 0 && i + 1 < argc) {
+            dump_title_bmp = argv[++i];
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--dump-logo") == 0 && i + 1 < argc) {
+            dump_logo_bmp = argv[++i];
+            g_headless = 1;
         }
     }
+
+    g_wa_game_dir = game_dir;
+    g_argb = (uint32_t *)calloc(WA_SCREEN_W * WA_SCREEN_H, sizeof(uint32_t));
+    wa_gfx_init();
 
     char err[256] = { 0 };
     if (try_load_exe_from_dir(game_dir, err, sizeof(err)) != 0) {
         fprintf(stderr, "[WA-PORT] %s\n", err);
     } else {
-        fprintf(stderr, "[WA-PORT] Verified WhiteAlb.exe Ver.%d.%02d (.data loaded: %u bytes @ 0x%08x)\n",
+        fprintf(stderr, "[WA-PORT] Verified WhiteAlb.exe Ver.%d.%02d (.data: %u B @ 0x%08x)\n",
                 (int)g_wa_exe_version / 100, (int)g_wa_exe_version % 100,
                 g_wa_exe_data_size, g_wa_exe_data_va);
     }
 
-    /* Smoke-test LEAFLOGO.pak palette load (Phase 1 verification) */
-    WaPalEntry pal[256];
-    memset(pal, 0, sizeof(pal));
-    size_t c16_len = 0;
-    uint32_t c16_comp = 0;
-    uint8_t *c16 = wa_pak_load_raw(game_dir, "LEAFLOGO.pak", "leaflogo.c16", &c16_len, &c16_comp);
-    int ncolors = 0;
-    if (c16) {
-        ncolors = wa_c16_apply(c16, c16_len, pal);
-        fprintf(stderr, "[WA-PORT] Loaded LEAFLOGO.pak:leaflogo.c16 (%zu B, comp=%u, %d colors)\n",
-                c16_len, c16_comp, ncolors);
-        free(c16);
+    if (dump_logo_bmp) {
+        size_t sz = 0;
+        uint8_t *grp = wa_pak_load("LEAFLOGO.pak", "leaflogo.grp", &sz);
+        if (grp) {
+            wa_gfx_clear(15);
+            wa_gfx_load_c16("LEAFLOGO.pak", "leaflogo.c16", 1);
+            int w = (int)grp[0] | ((int)grp[1] << 8);
+            int h = (int)grp[2] | ((int)grp[3] << 8);
+            wa_gfx_blit_grp(grp, sz, (WA_SCREEN_W - w) / 2, (WA_SCREEN_H - h) / 2, -1);
+            wa_save_screenshot_bmp(dump_logo_bmp);
+            free(grp);
+        }
     }
 
-    if (headless) {
+    if (dump_title_bmp) {
+        size_t bg_sz = 0, btn_sz = 0;
+        uint8_t *bg = wa_pak_load("WATIT.pak", "n2tit000.gad", &bg_sz);
+        uint8_t *btn = wa_pak_load("WATIT.pak", "n2tit001.gad", &btn_sz);
+        if (bg && btn) {
+            wa_gfx_clear(0);
+            wa_gfx_load_c16("WATIT.pak", "n2tit000.c16", 0);
+            wa_gfx_load_c16("WATIT.pak", "n2tit001.c16", 1);
+            wa_gfx_blit_gad(bg, bg_sz, 0, 0, 0, -1);
+            for (int i = 0; i < 5; i++)
+                wa_gfx_blit_gad(btn, btn_sz, (uint32_t)(i * 2 + (i == 0 ? 1 : 0)),
+                                178, 240 + i * 42, -1);
+            wa_save_screenshot_bmp(dump_title_bmp);
+        }
+        free(bg);
+        free(btn);
+    }
+
+    if (g_headless) {
+        free(g_argb);
         return g_wa_exe_version != WA_VER_NONE ? 0 : 1;
     }
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
         fprintf(stderr, "[WA-PORT] SDL_Init failed: %s\n", SDL_GetError());
+        free(g_argb);
         return 1;
     }
 
-    SDL_Window *win = SDL_CreateWindow(
-        "WHITE ALBUM (1998) - Phase 1 Skeleton",
-        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-        WA_SCREEN_W, WA_SCREEN_H, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
-    SDL_Renderer *ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
-    SDL_RenderSetLogicalSize(ren, WA_SCREEN_W, WA_SCREEN_H);
-    SDL_Texture *tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
-                                         SDL_TEXTUREACCESS_STREAMING,
-                                         WA_SCREEN_W, WA_SCREEN_H);
-
-    uint32_t *fb = (uint32_t *)calloc(WA_SCREEN_W * WA_SCREEN_H, sizeof(uint32_t));
-    int running = 1;
-
-    while (running) {
-        SDL_Event ev;
-        while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT) {
-                running = 0;
-            } else if (ev.type == SDL_KEYDOWN) {
-                if (ev.key.keysym.sym == SDLK_ESCAPE) running = 0;
-                else if (ev.key.keysym.sym == SDLK_F9) debug_menu_toggle();
-                else if (debug_menu_is_open()) {
-                    if (ev.key.keysym.sym == SDLK_UP) debug_menu_input(0);
-                    else if (ev.key.keysym.sym == SDLK_DOWN) debug_menu_input(1);
-                }
-            }
+    if (audio_init(game_dir) == 0) {
+        g_audio_ready = 1;
+        if (cue_path && disc_open(&g_disc, cue_path) == 0) {
+            g_has_disc = 1;
+            audio_use_disc(&g_disc);
         }
-
-        const Uint8 *ks = SDL_GetKeyboardState(NULL);
-        debug_set_force_skip(ks[SDL_SCANCODE_LCTRL] || ks[SDL_SCANCODE_RCTRL]);
-
-        /* Render LeafLogo palette swatches as Phase 1 visual confirmation */
-        memset(fb, 0, WA_SCREEN_W * WA_SCREEN_H * sizeof(uint32_t));
-        for (int i = 0; i < (ncolors > 0 ? ncolors : 16); i++) {
-            uint32_t col = 0xFF000000u | ((uint32_t)pal[i].r << 16) |
-                           ((uint32_t)pal[i].g << 8) | (uint32_t)pal[i].b;
-            int x0 = 40 + (i % 8) * 70;
-            int y0 = 160 + (i / 8) * 70;
-            for (int y = y0; y < y0 + 56; y++)
-                for (int x = x0; x < x0 + 56; x++)
-                    fb[y * WA_SCREEN_W + x] = col;
-        }
-        debug_menu_draw(fb, WA_SCREEN_W, WA_SCREEN_H);
-
-        SDL_UpdateTexture(tex, NULL, fb, WA_SCREEN_W * (int)sizeof(uint32_t));
-        SDL_RenderClear(ren);
-        SDL_RenderCopy(ren, tex, NULL, NULL);
-        SDL_RenderPresent(ren);
-        SDL_Delay(16);
     }
 
-    free(fb);
-    SDL_DestroyTexture(tex);
-    SDL_DestroyRenderer(ren);
-    SDL_DestroyWindow(win);
+    g_win = SDL_CreateWindow(
+        "WHITE ALBUM (1998) - Ver.2.01 Decomp",
+        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+        WA_SCREEN_W, WA_SCREEN_H, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+    g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    SDL_RenderSetLogicalSize(g_ren, WA_SCREEN_W, WA_SCREEN_H);
+    g_tex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_ARGB8888,
+                              SDL_TEXTUREACCESS_STREAMING,
+                              WA_SCREEN_W, WA_SCREEN_H);
+
+    /* Phase 2 interactive loop: Leaf Logo -> Title Screen -> Opening */
+    wa_run_leaf_logo();
+    while (!g_quit) {
+        int sel = wa_run_title();
+        if (sel < 0 || sel == 4) break; /* Exit */
+        if (sel == 5) {
+            wa_run_opening();
+        } else {
+            /* Phase 3 will hook Start / Load / Album / Sound Mode here */
+            wa_run_opening();
+        }
+    }
+
+    if (g_has_disc) disc_close(&g_disc);
+    if (g_audio_ready) audio_quit();
+    free(g_argb);
+    SDL_DestroyTexture(g_tex);
+    SDL_DestroyRenderer(g_ren);
+    SDL_DestroyWindow(g_win);
     SDL_Quit();
     return 0;
 }
