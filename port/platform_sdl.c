@@ -132,6 +132,8 @@ void wa_poll_input(WaInput *in) {
                 else if (sym == SDLK_RIGHT) in->key_right = 1;
                 else if (sym == SDLK_RETURN || sym == SDLK_SPACE || sym == SDLK_z) in->key_ok = 1;
                 else if (sym == SDLK_x || sym == SDLK_BACKSPACE) in->key_cancel = 1;
+                else if (sym == SDLK_PAGEUP || sym == SDLK_b) in->key_backlog = 1;
+                else if (sym == SDLK_m || sym == SDLK_TAB) in->key_menu = 1;
             }
         } else if (ev.type == SDL_CONTROLLERBUTTONDOWN) {
             Uint8 btn = ev.cbutton.button;
@@ -151,6 +153,8 @@ void wa_poll_input(WaInput *in) {
                 else if (btn == SDL_CONTROLLER_BUTTON_DPAD_RIGHT) in->key_right = 1;
                 else if (btn == SDL_CONTROLLER_BUTTON_A) in->key_ok = 1;
                 else if (btn == SDL_CONTROLLER_BUTTON_B) in->key_cancel = 1;
+                else if (btn == SDL_CONTROLLER_BUTTON_X) in->key_backlog = 1;
+                else if (btn == SDL_CONTROLLER_BUTTON_Y) in->key_menu = 1;
             }
         }
     }
@@ -379,6 +383,15 @@ int main(int argc, char **argv) {
 
     if (audio_init(game_dir) == 0) {
         g_audio_ready = 1;
+        char auto_cue[1024];
+        if (!cue_path) {
+            static const char *cue_names[] = { "WHITEALBUM.CUE", "WhiteAlbum.cue", "whitealbum.cue", "White Album (Japan).cue", NULL };
+            for (int i = 0; cue_names[i]; i++) {
+                snprintf(auto_cue, sizeof(auto_cue), "%s/%s", game_dir, cue_names[i]);
+                FILE *tf = fopen(auto_cue, "rb");
+                if (tf) { fclose(tf); cue_path = auto_cue; break; }
+            }
+        }
         if (cue_path && disc_open(&g_disc, cue_path) == 0) {
             g_has_disc = 1;
             audio_use_disc(&g_disc);

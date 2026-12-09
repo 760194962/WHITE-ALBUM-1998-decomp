@@ -1,0 +1,42 @@
+name: pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-pages:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Switch NRO (iconless, zero-copyright)
+        run: make -f Makefile.switch -j"$(nproc)"
+      - name: Prepare Pages artifact
+        run: |
+          mkdir -p _site
+          cp docs/index.html _site/
+          cp white-album-port.nro _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build-pages
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

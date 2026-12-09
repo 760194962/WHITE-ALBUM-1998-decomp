@@ -29,12 +29,28 @@ static uint8_t   *g_mw_gad = NULL;
 static size_t     g_mw_sz  = 0;
 
 static int        g_msg_visible = 0;
+static int        g_ui_hidden   = 0; /* B button / right-click pure background toggle */
 static int        g_time_panel  = 0;
 static int        g_param_panel = 0;
 static char       g_speaker_sjis[64];
 static char       g_lines[WA_MAX_LINES][WA_LINE_BYTES];
 static int        g_cur_line = 0;
 static int        g_visible_chars = -1; /* -1 = all */
+
+/* Text Backlog / History (X button / PageUp / B key) */
+#define WA_BACKLOG_MAX 64
+typedef struct {
+    char speaker[64];
+    char text[WA_LINE_BYTES];
+} WaBacklogEntry;
+static WaBacklogEntry g_backlog[WA_BACKLOG_MAX];
+static int            g_backlog_count  = 0;
+static int            g_backlog_open   = 0;
+static int            g_backlog_scroll = 0;
+
+/* In-game Menu (Y button / M / Tab) */
+static int            g_menu_open   = 0;
+static int            g_menu_cursor = 0;
 
 /* Interactive #selmess / #selmessex choice state */
 #define WA_MAX_CHOICES 6
@@ -418,11 +434,109 @@ static void handle_command(const char **pp, int *quit_flag) {
     *pp = p;
 }
 
+static void push_backlog(void) {
+    char combined[WA_LINE_BYTES];
+    combined[0] = '\0';
+    for (int i = 0; i < WA_MAX_LINES; i++) {
+        if (g_lines[i][0] == '\0') continue;
+        if (combined[0] != '\0') strncat(combined, " ", sizeof(combined) - strlen(combined) - 1);
+        strncat(combined, g_lines[i], sizeof(combined) - strlen(combined) - 1);
+    }
+    if (combined[0] == '\0') return;
+    if (g_backlog_count >= WA_BACKLOG_MAX) {
+        memmove(&g_backlog[0], &g_backlog[1], sizeof(WaBacklogEntry) * (WA_BACKLOG_MAX - 1));
+        g_backlog_count = WA_BACKLOG_MAX - 1;
+    }
+    snprintf(g_backlog[g_backlog_count].speaker, sizeof(g_backlog[0].speaker), "%s", g_speaker_sjis);
+    snprintf(g_backlog[g_backlog_count].text, sizeof(g_backlog[0].text), "%s", combined);
+    g_backlog_count++;
+}
+
 static int wait_for_click(void) {
     while (1) {
         WaInput in;
         wa_poll_input(&in);
         if (in.quit) return -1;
+
+        /* Backlog mode (X button) */
+        if (g_backlog_open) {
+            if (in.key_backlog || in.key_cancel || in.mouse_right_click) {
+                g_backlog_open = 0;
+            } else if (in.key_up && g_backlog_scroll < g_backlog_count - 1) {
+                g_backlog_scroll++;
+            } else if (in.key_down && g_backlog_scroll > 0) {
+                g_backlog_scroll--;
+            }
+            wa_present();
+            wa_sleep_ms(16);
+            continue;
+        }
+
+        /* In-game Menu mode (Y button) */
+        if (g_menu_open) {
+            if (in.key_menu || in.key_cancel || in.mouse_right_click) {
+                g_menu_open = 0;
+            } else if (in.key_up) {
+                g_menu_cursor = (g_menu_cursor + 3) % 4;
+                wa_se_play_id(3);
+            } else if (in.key_down) {
+                g_menu_cursor = (g_menu_cursor + 1) % 4;
+                wa_se_play_id(3);
+            } else if (in.key_ok || in.mouse_left_click) {
+                wa_se_play_id(0);
+                if (g_menu_cursor == 0) {
+                    wa_save_slot(g_wa_game_dir, 0);
+                    g_menu_open = 0;
+                } else if (g_menu_cursor == 1) {
+                    wa_load_slot(g_wa_game_dir, 0);
+                    g_menu_open = 0;
+                } else if (g_menu_cursor == 2) {
+                    g_menu_open = 0;
+                    return -2; /* return to title */
+                } else {
+                    g_menu_open = 0;
+                }
+            }
+            wa_present();
+            wa_sleep_ms(16);
+            continue;
+        }
+
+        /* Hide/Show UI pure background toggle (B button / right click) */
+        if (in.key_cancel || in.mouse_right_click) {
+            g_ui_hidden = !g_ui_hidden;
+            wa_present();
+            wa_sleep_ms(16);
+            continue;
+        }
+
+        if (g_ui_hidden) {
+            if (in.key_ok || in.mouse_left_click || in.key_skip) {
+                g_ui_hidden = 0;
+            }
+            wa_present();
+            wa_sleep_ms(16);
+            continue;
+        }
+
+        /* Open Backlog (X button) */
+        if (in.key_backlog) {
+            g_backlog_open = 1;
+            g_backlog_scroll = 0;
+            wa_present();
+            wa_sleep_ms(16);
+            continue;
+        }
+
+        /* Open In-game Menu (Y button) */
+        if (in.key_menu) {
+            g_menu_open = 1;
+            g_menu_cursor = 0;
+            wa_present();
+            wa_sleep_ms(16);
+            continue;
+        }
+
         if (in.key_skip || in.mouse_left_click || in.key_ok) return 0;
         wa_present();
         wa_sleep_ms(16);
@@ -486,10 +600,12 @@ int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
             if (stop_after_waits > 0) {
                 if (waits_hit >= stop_after_waits) break;
             } else {
-                if (wait_for_click() < 0) { quit_flag = 1; break; }
+                int wr = wait_for_click();
+                if (wr < 0) { quit_flag = 1; break; }
             }
         } else if (c == 'o') {
             p++;
+            push_backlog();
             clear_text();
         } else if (c == 'r') {
             p++;
@@ -608,6 +724,54 @@ static void draw_border(uint32_t *argb, int x0, int y0, int w, int h, uint32_t c
 
 void wa_script_draw_overlay(uint32_t *argb) {
     if (!argb) return;
+
+    /* Pure background mode (B button / right click): hide all dialogue UI */
+    if (g_ui_hidden && !g_backlog_open && !g_menu_open) return;
+
+    /* Backlog overlay (X button) */
+    if (g_backlog_open) {
+        blend_rect(argb, 20, 20, WA_SCREEN_W - 40, WA_SCREEN_H - 40, 8, 16, 36, 225);
+        draw_border(argb, 20, 20, WA_SCREEN_W - 40, WA_SCREEN_H - 40, 0xFFB8DCFFu);
+        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, 36, 30, 18, 0xFFFFE088u, 0xFF000000u,
+                          "BACKLOG (Up/Down: Scroll, X/B: Close)", -1);
+        int shown = 0;
+        int start = g_backlog_count - 1 - g_backlog_scroll;
+        for (int i = start; i >= 0 && shown < 7; i--, shown++) {
+            int ry = 64 + shown * 54;
+            if (g_backlog[i].speaker[0]) {
+                wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, 40, ry, 15,
+                                  0xFFFFE088u, 0xFF000000u, g_backlog[i].speaker, -1);
+            }
+            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, 40, ry + 20, 17,
+                              0xFFFFFFFFu, 0xFF000000u, g_backlog[i].text, -1);
+        }
+        return;
+    }
+
+    /* In-game Menu overlay (Y button) */
+    if (g_menu_open) {
+        int mx = 190, my = 120, mw = 260, mh = 200;
+        blend_rect(argb, mx, my, mw, mh, 10, 22, 48, 230);
+        draw_border(argb, mx, my, mw, mh, 0xFFB8DCFFu);
+        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, mx + 20, my + 12, 18,
+                          0xFFFFE088u, 0xFF000000u, "MENU (Y / B: Close)", -1);
+        static const char *mitems[4] = {
+            "Quick Save (Slot 0)",
+            "Quick Load (Slot 0)",
+            "Return to Title",
+            "Resume Game"
+        };
+        for (int i = 0; i < 4; i++) {
+            int ry = my + 48 + i * 34;
+            if (i == g_menu_cursor) {
+                blend_rect(argb, mx + 12, ry - 2, mw - 24, 28, 36, 78, 140, 220);
+            }
+            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, mx + 24, ry + 4, 16,
+                              i == g_menu_cursor ? 0xFFFFF0A0u : 0xFFFFFFFFu,
+                              0xFF000000u, mitems[i], -1);
+        }
+        return;
+    }
 
     /* Optional SLG Date / Time panel (#ton) */
     if (g_time_panel) {

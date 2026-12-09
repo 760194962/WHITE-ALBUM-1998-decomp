@@ -57,8 +57,10 @@ typedef struct {
     int key_down;
     int key_left;
     int key_right;
-    int key_ok;
-    int key_cancel;
+    int key_ok;        /* A / Enter / Space / Z */
+    int key_cancel;    /* B / X / Backspace (Hide UI in dialogue, Back in menus) */
+    int key_backlog;   /* Switch X / PageUp / L (Text history) */
+    int key_menu;      /* Switch Y / M / Tab (In-game menu: Save/Load/Title) */
     int key_skip;      /* Ctrl / Switch L/R force-skip */
     int quit;
 } WaInput;
