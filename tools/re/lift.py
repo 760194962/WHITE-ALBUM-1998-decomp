@@ -11,7 +11,7 @@ CRT rand (0x436f30) is replaced by an MSVC-compatible LCG.
 usage: WA_EXE=<WhiteAlb.exe v2.01> py -3 lift.py src/x86_logic.c <root ...> [s:<ui stub> ...]
 (the exact command is in tools/re/lift.sh)
 """
-import os, sys, struct
+import os, sys, struct, json
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 from capstone.x86 import X86_OP_REG, X86_OP_IMM, X86_OP_MEM
 
@@ -42,25 +42,78 @@ md = Cs(CS_ARCH_X86, CS_MODE_32)
 md.detail = True
 SAVE_LO, SAVE_HI = 0x471360, 0x471360 + 6004
 RAND = 0x436f30
-BUILTIN = {0x4370b0: 'x86_memcpy();', 0x4325a0: 'x86_strcpy();'}   # MSVC CRT, cdecl (dst, src[, n])
+# C replacements, called like the original (return address slot pushed, cdecl args above it)
+BUILTIN = {0x4370b0: 'x86_memcpy', 0x4325a0: 'x86_strcpy',          # MSVC CRT
+           0x418870: 'x86_bridge_choice_text', 0x419150: 'x86_bridge_choice_run'}  # choice menu
+# EVE dispatcher loop addresses: an opcode handler ends when it jumps to one of these
+EXITS = {0x409013, 0x409018, 0x40b498}
 STUBS = set()   # UI functions: calls become no-ops (eax = 0); the port draws its own UI
 TAIL_DIST = 0x400
 
 def insn(a):
     return next(md.disasm(rd(a, 16), a))
 
-def jump_table(ins, fstart):
+def table_bound(ins, body):
+    """Entry count of a switch table from the guard before the indirect jmp:
+    `cmp idx, N / ja default`, optionally through a byte table
+    (`mov cl, byte ptr [idx + btbl]`). None if not found."""
+    prev = {a + i.size: a for a, i in body.items()}
+    a, seen, bound, btbl = ins.address, 0, None, None
+    while a in prev and seen < 10:
+        a = prev[a]; i = body[a]; seen += 1
+        if i.mnemonic == 'mov' and i.operands[1].type == X86_OP_MEM and i.operands[1].size == 1 \
+                and i.operands[1].mem.disp > 0x400000:
+            btbl = i.operands[1].mem.disp & 0xffffffff
+        if i.mnemonic == 'cmp':
+            o1 = i.operands[1]
+            if o1.type == X86_OP_IMM:
+                bound = o1.imm + 1
+            elif o1.type == X86_OP_REG:   # cmp idx, reg -- reg set by an earlier mov reg, imm
+                # nearest earlier write to that register (in address order) must be mov reg, imm
+                b, k = a, 0
+                while b in prev and k < 400:
+                    b = prev[b]; j = body[b]; k += 1
+                    if not j.operands or j.operands[0].type != X86_OP_REG: continue
+                    if j.reg_name(j.operands[0].reg) != i.reg_name(o1.reg): continue
+                    if j.mnemonic in ('cmp', 'test', 'push', 'pop'): continue
+                    if j.mnemonic == 'mov' and j.operands[1].type == X86_OP_IMM:
+                        bound = j.operands[1].imm + 1
+                    break
+            break
+    if bound is None: return None
+    if btbl is not None:
+        return max(rd(btbl, bound)) + 1
+    return bound
+
+def jump_table(ins, fstart, body=None):
     """indirect jmp [reg*4 + tbl] -> list of targets"""
     op = ins.operands[0]
     if op.type != X86_OP_MEM or op.mem.scale != 4 or op.mem.base != 0:
         raise ValueError('unsupported indirect jmp at %x' % ins.address)
     tbl = op.mem.disp & 0xffffffff
+    n = table_bound(ins, body) if body else None
+    if n is not None and 0 < n <= 256:
+        return [struct.unpack('<I', rd(tbl + 4 * i, 4))[0] for i in range(n)]
+    # no guard found: code addresses of this function, up to the next known table
+    nxt = min([t for t in all_tables() if t > tbl] + [tbl + 1024])
     out = []
-    for i in range(256):
+    for i in range((nxt - tbl) // 4):
         t = struct.unpack('<I', rd(tbl + 4 * i, 4))[0]
-        if not (fstart - 0x40 <= t < fstart + 0x1000): break
+        if not (fstart - 0x40 <= t < tbl): break
         out.append(t)
     return out
+
+_ALL_TABLES = None
+def all_tables():
+    """displacements of every `jmp dword ptr [reg*4 + disp]` in .text (linear sweep)"""
+    global _ALL_TABLES
+    if _ALL_TABLES is None:
+        _ALL_TABLES = set()
+        code = rd(0x401000, 0x3c000)
+        for k in range(len(code) - 7):
+            if code[k] == 0xff and code[k + 1] == 0x24 and (code[k + 2] & 0xc7) == 0x85:
+                _ALL_TABLES.add(struct.unpack_from('<I', code, k + 3)[0])
+    return _ALL_TABLES
 
 def sweep(f):
     body = {}; work = [f]; tables = {}
@@ -73,12 +126,13 @@ def sweep(f):
                 op = i.operands[0]
                 if op.type == X86_OP_IMM:
                     t = op.imm & 0xffffffff
-                    if abs(t - f) > TAIL_DIST: break
+                    if t in EXITS or abs(t - f) > TAIL_DIST: break
                     a = t; continue
-                tables[a] = jump_table(i, f)
+                tables[a] = jump_table(i, f, body)
                 work.extend(tables[a]); break
             if m.startswith('j'):
-                work.append(i.operands[0].imm & 0xffffffff)
+                t = i.operands[0].imm & 0xffffffff
+                if t not in EXITS: work.append(t)
             a += i.size
     return body, tables
 
@@ -141,7 +195,7 @@ def lift(f):
     for a, i in body.items():
         if i.mnemonic.startswith('j') and i.operands[0].type == X86_OP_IMM:
             t = i.operands[0].imm & 0xffffffff
-            if t in body: targets.add(t)
+            if t in body and t not in EXITS: targets.add(t)
     for ts in tables.values(): targets.update(ts)
     out = ['static void %s(void) {' % fname(f)]
     order = sorted(body)
@@ -203,6 +257,10 @@ def lift(f):
                 c = put(ops[0], i, '(uint32_t)((int32_t)%s * (int32_t)%s)' % (get(ops[0], i), get(ops[1], i)))
             else:
                 c = put(ops[0], i, '(uint32_t)((int32_t)%s * (int32_t)%s)' % (get(ops[1], i), get(ops[2], i)))
+        elif m == 'rep stosb':
+            c = 'while (ecx) { WR(edi, 1, eax); edi += 1; ecx--; }'
+        elif m == 'rep movsb':
+            c = 'while (ecx) { WR(edi, 1, RD(esi, 1)); edi += 1; esi += 1; ecx--; }'
         elif m == 'rep movsd':
             c = 'while (ecx) { WR(edi, 4, RD(esi, 4)); edi += 4; esi += 4; ecx--; }'
         elif m == 'stosd' or i.mnemonic == 'rep stosd':
@@ -215,7 +273,7 @@ def lift(f):
         elif m == 'call':
             t = ops[0].imm & 0xffffffff
             if t == RAND: c = 'eax = msvc_rand();'
-            elif t in BUILTIN: c = BUILTIN[t]
+            elif t in BUILTIN: c = 'esp -= 4; %s(); esp += 4;' % BUILTIN[t]
             elif t in STUBS: c = 'eax = 0; /* UI stub */'
             else:
                 callees.add(t); c = 'esp -= 4; %s();' % fname(t)
@@ -223,7 +281,8 @@ def lift(f):
             op = ops[0]
             if op.type == X86_OP_IMM:
                 t = op.imm & 0xffffffff
-                if t in body: c = 'goto L_%06x;' % t
+                if t in EXITS: c = 'x86_exit = 0x%xu; return;' % t
+                elif t in body: c = 'goto L_%06x;' % t
                 elif t in STUBS: c = 'eax = 0; esp += 4; return; /* UI stub (tail) */'
                 else:
                     callees.add(t); c = '%s(); return;' % fname(t)
@@ -232,7 +291,9 @@ def lift(f):
                 cases = ' '.join('case %d: goto L_%06x;' % (k, t) for k, t in enumerate(tables[a]))
                 c = 'switch (%s) { %s default: X86_BAD(0x%xu); return; }' % (reg, cases, a)
         elif m in COND:
-            c = 'if (%s) goto L_%06x;' % (COND[m], ops[0].imm & 0xffffffff)
+            t = ops[0].imm & 0xffffffff
+            if t in EXITS: c = 'if (%s) { x86_exit = 0x%xu; return; }' % (COND[m], t)
+            else: c = 'if (%s) goto L_%06x;' % (COND[m], t)
         else:
             raise ValueError('unhandled %s %s at %x' % (m, i.op_str, a))
         out.append('    %s /* %06x: %s %s */' % (c, a, m, i.op_str))
@@ -249,7 +310,20 @@ def lift(f):
 
 def main():
     outp = sys.argv[1]
-    roots = [int(x, 16) for x in sys.argv[2:] if not x.startswith('s:')]
+    roots = [int(x, 16) for x in sys.argv[2:] if not x.startswith(('s:', 'eveops'))]
+    # eveops=LO-HI/skip,skip: EVE opcode handlers of that range, found through the
+    # dispatcher's byte table 0x40b804 and jump table 0x40b6b4 (ops 0x1ae..0x26f)
+    eve_ops = []
+    for x in sys.argv[2:]:
+        if not x.startswith('eveops='): continue
+        rng, _, skip = x[7:].partition('/')
+        lo, hi = (int(v, 16) for v in rng.split('-'))
+        skip = {int(v, 16) for v in skip.split(',') if v}
+        tbl = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'eve_ops.json')))
+        for op in sorted(int(k, 16) for k in tbl):
+            if lo <= op <= hi and op not in skip and 0x1ae <= op <= 0x26f:
+                ent = struct.unpack('<I', rd(0x40b6b4 + 4 * rd(0x40b804 + op - 0x1ae, 1)[0], 4))[0]
+                eve_ops.append((op, ent)); roots.append(ent)
     STUBS.update(int(x[2:], 16) for x in sys.argv[2:] if x.startswith('s:'))
     done = {}; work = list(roots); parent = {}
     while work:
@@ -292,8 +366,11 @@ def main():
     for f in sorted(done): L.append('static void %s(void);' % fname(f))
     L.append('')
     for f in sorted(done): L.append(done[f])
+    L.append('const struct X86EveOp { uint16_t op; uint32_t entry; } k_x86_eve_ops[] = {')
+    for op, ent in eve_ops: L.append('    { 0x%x, 0x%xu },' % (op, ent))
+    L.append('    { 0, 0u }\n};\n')
     L.append('void x86_dispatch(uint32_t fn) {\n    switch (fn) {')
-    for f in sorted(roots): L.append('    case 0x%xu: %s(); return;' % (f, fname(f)))
+    for f in sorted(set(roots)): L.append('    case 0x%xu: %s(); return;' % (f, fname(f)))
     L.append('    default: X86_BAD(fn); return;\n    }\n}')
     open(outp, 'w', newline='\n').write('\n'.join(L) + '\n')
     print('lifted', len(done), 'functions,', len(merged), 'static windows', sum(h - l for l, h in merged), 'bytes')

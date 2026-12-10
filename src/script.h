@@ -14,6 +14,7 @@ void wa_script_shutdown(void);
  * Returns 0 on block completion, 1 if return-to-title requested, -1 on quit. */
 int  wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int window_mode);
 int  wa_script_run_mes(int mes_id, int block_id, int stop_after_waits);
+void wa_script_set_choice(int idx, const char *text);
 
 /* Choice result helpers for EVE choice-branch opcodes (0x32, 0x33, 0x3eb). */
 int  wa_script_last_choice(void);

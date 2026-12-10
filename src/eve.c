@@ -549,10 +549,6 @@ int wa_eve_run(int stop_after_waits) {
             wa_sav_wr32(0x0ed4 + a * 280, b);
             break;
 
-        case 0x1ae: /* no operands; exe calls 0x4261d0 (not yet reversed) */
-            wa_scan_note("eve-stub", "0x1ae");
-            break;
-
         case 0x208: /* clear-count branch (+0xe51) */
         {
             uint8_t v = wa_sav_rdu8(0x0e51);
@@ -611,6 +607,13 @@ int wa_eve_run(int stop_after_waits) {
 
         default:
         {
+            /* Schedule/appointment opcodes 0x1ae..0x26f run as lifted exe handlers. */
+            int lx = wa_x86_eve_op(op, g_eve_buf[slot], g_eve_sz[slot], blk_base, &cur_ip);
+            if (lx >= 0) {
+                if (wa_x86_rd(0x4684f8u, 4)) { wa_x86_wr(0x4684f8u, 4, 0); g_wa_game_busy = 1; }
+                if (lx > 0) running = 0;
+                break;
+            }
             /* Same as the exe: unlisted opcodes are no-ops; listed ones we have not
              * implemented yet are skipped with their operands so the script stays aligned. */
             int n = wa_eve_op_args(op);

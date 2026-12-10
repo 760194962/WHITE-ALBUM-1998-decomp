@@ -19,6 +19,7 @@
 #include "game_state.h"
 #include "gfx.h"
 #include "sysui.h"
+#include "schedule.h"
 #include "script.h"
 #include "scan.h"
 #include "wa.h"
@@ -396,6 +397,7 @@ int main(int argc, char **argv) {
     const char *dump_save0_bmp = NULL;
     const char *dump_op_dir = NULL;
     const char *dump_sysui_what = NULL, *dump_sysui_bmp = NULL;
+    const char *dump_schedule_bmp = NULL;
     int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
     const char *scan_out = NULL;
     int scan_policy = 0;
@@ -435,6 +437,9 @@ int main(int argc, char **argv) {
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-save0") == 0 && i + 1 < argc) {
             dump_save0_bmp = argv[++i];
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--dump-schedule") == 0 && i + 1 < argc) {
+            dump_schedule_bmp = argv[++i];
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-sysui") == 0 && i + 2 < argc) {
             dump_sysui_what = argv[++i];
@@ -506,6 +511,10 @@ int main(int argc, char **argv) {
             wa_eve_run(2);
             wa_save_screenshot_bmp(dump_save0_bmp);
         }
+    }
+
+    if (dump_schedule_bmp) {
+        if (wa_load_slot(game_dir, 0) == 0) wa_schedule_dump(dump_schedule_bmp);
     }
 
     if (dump_sysui_bmp) {

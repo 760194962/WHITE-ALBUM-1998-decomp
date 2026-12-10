@@ -11,6 +11,9 @@ extern int zf, sf, cf, of;
 uint32_t msvc_rand(void);
 void     x86_memcpy(void);   /* args on the emulated stack: (dst, src, n) */
 void     x86_strcpy(void);   /* (dst, src) */
+void     x86_bridge_choice_text(void);   /* 0x418870(idx, text): choice line (0 = prompt) */
+void     x86_bridge_choice_run(void);    /* 0x419150(0): run the choice menu, eax = index */
+extern uint32_t x86_exit;                /* EVE loop address an opcode handler jumped to */
 void     x86_bad(uint32_t where);
 #define X86_BAD(a) x86_bad(a)
 

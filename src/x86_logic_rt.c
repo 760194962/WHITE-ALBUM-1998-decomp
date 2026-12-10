@@ -3,11 +3,15 @@
 #include "game_state.h"
 #include "scan.h"
 #include "exe_data.h"
+#include "script.h"
 
 #include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+uint32_t x86_exit;
 int zf, sf, cf, of;
 
 /* Emulated stack lives at a fake address range well away from real data. */
@@ -15,13 +19,19 @@ int zf, sf, cf, of;
 #define STK_SIZE 0x10000u
 static uint8_t g_stack[STK_SIZE];
 
-/* Sparse scratch RAM for globals outside the save block (temporary work arrays). */
-#define SHADOW_MAX 4096
-static uint32_t g_sh_addr[SHADOW_MAX];
-static uint8_t  g_sh_val[SHADOW_MAX];
+/* Scratch RAM for globals outside the save block (work arrays, UI tables):
+ * 4 KiB pages made on first write, starting as the exe's initial contents. */
+#define SH_PAGES 64
+static uint32_t g_sh_page[SH_PAGES];
+static uint8_t *g_sh_mem[SH_PAGES];
 static int      g_sh_n = 0;
 
 static uint32_t g_rand_seed = 1;
+
+/* The running .eve file is mapped here while a lifted opcode handler runs. */
+#define EVE_VA 0x30000000u
+static const uint8_t *g_eve_map = NULL;
+static size_t         g_eve_len = 0;
 
 uint32_t msvc_rand(void) {
     g_rand_seed = g_rand_seed * 214013u + 2531011u;
@@ -44,26 +54,50 @@ void x86_strcpy(void) {
     eax = dst;
 }
 
+void x86_bridge_choice_text(void) {
+    int32_t  idx = (int32_t)wa_x86_rd(esp + 4, 4);
+    uint32_t src = wa_x86_rd(esp + 8, 4);
+    char buf[128];
+    size_t n = 0;
+    while (src && n + 1 < sizeof(buf)) {
+        uint32_t ch = wa_x86_rd(src + (uint32_t)n, 1);
+        if (!ch) break;
+        buf[n++] = (char)ch;
+    }
+    buf[n] = '\0';
+    wa_script_set_choice(idx, buf);
+}
+
+void x86_bridge_choice_run(void) {
+    int r = wa_script_run_pending_choice();
+    eax = (uint32_t)(r < 0 ? 0 : r);
+}
+
 void x86_bad(uint32_t where) {
     fprintf(stderr, "[x86] unsupported path at 0x%x\n", (unsigned)where);
     wa_scan_note("x86-bad", "unsupported path");
 }
 
-static int shadow_find(uint32_t a) {
-    for (int i = 0; i < g_sh_n; i++) if (g_sh_addr[i] == a) return i;
-    return -1;
+static uint8_t *shadow_find(uint32_t a) {
+    uint32_t pg = a >> 12;
+    for (int i = 0; i < g_sh_n; i++) if (g_sh_page[i] == pg) return g_sh_mem[i] + (a & 0xfffu);
+    return NULL;
 }
 
-static uint8_t rd8(uint32_t a) {
-    if (a >= STK_TOP - STK_SIZE && a < STK_TOP) return g_stack[a - (STK_TOP - STK_SIZE)];
-    if (a >= WA_X86_SAVE_VA && a < WA_X86_SAVE_VA + WA_SAV_SLOT_SIZE)
-        return g_wa_state.raw[a - WA_X86_SAVE_VA];
-    int i = shadow_find(a);
-    if (i >= 0) return g_sh_val[i];
+static uint8_t rd8_init(uint32_t a) {
     for (const X86Static *s = k_x86_static; s->size; s++)
         if (a >= s->va && a < s->va + s->size) return s->data[a - s->va];
     const uint8_t *p = exe_data_ptr(a, 1);   /* initialized .data of the user's exe */
     return p ? *p : 0;
+}
+
+static uint8_t rd8(uint32_t a) {
+    if (a >= STK_TOP - STK_SIZE && a < STK_TOP) return g_stack[a - (STK_TOP - STK_SIZE)];
+    if (g_eve_map && a >= EVE_VA && a < EVE_VA + g_eve_len) return g_eve_map[a - EVE_VA];
+    if (a >= WA_X86_SAVE_VA && a < WA_X86_SAVE_VA + WA_SAV_SLOT_SIZE)
+        return g_wa_state.raw[a - WA_X86_SAVE_VA];
+    const uint8_t *m = shadow_find(a);
+    return m ? *m : rd8_init(a);
 }
 
 static void wr8(uint32_t a, uint8_t v) {
@@ -72,13 +106,18 @@ static void wr8(uint32_t a, uint8_t v) {
         g_wa_state.raw[a - WA_X86_SAVE_VA] = v;
         return;
     }
-    int i = shadow_find(a);
-    if (i < 0) {
-        if (g_sh_n >= SHADOW_MAX) return;
-        i = g_sh_n++;
-        g_sh_addr[i] = a;
+    uint8_t *m = shadow_find(a);
+    if (!m) {
+        if (g_sh_n >= SH_PAGES) { x86_bad(a); return; }
+        uint8_t *pg = (uint8_t *)malloc(4096);
+        if (!pg) return;
+        uint32_t base = a & ~0xfffu;
+        for (uint32_t k = 0; k < 4096; k++) pg[k] = rd8_init(base + k);
+        g_sh_page[g_sh_n] = a >> 12;
+        g_sh_mem[g_sh_n++] = pg;
+        m = pg + (a & 0xfffu);
     }
-    g_sh_val[i] = v;
+    *m = v;
 }
 
 uint32_t wa_x86_rd(uint32_t va, int size) {
@@ -110,4 +149,56 @@ int32_t wa_x86_call(uint32_t fn, int nargs, ...) {
     esp += (uint32_t)nargs * 4u;   /* cdecl: caller pops */
     wa_state_sync_from_raw();
     return (int32_t)eax;
+}
+
+/* Handler entry of each lifted opcode: byte table 0x40b804 -> jump table 0x40b6b4. */
+extern const struct X86EveOp { uint16_t op; uint32_t entry; } k_x86_eve_ops[];
+
+int wa_x86_eve_op(uint32_t op, const uint8_t *buf, size_t size, size_t blk_base, size_t *cur_ip) {
+    uint32_t entry = 0;
+    for (int i = 0; k_x86_eve_ops[i].entry; i++)
+        if (k_x86_eve_ops[i].op == op) { entry = k_x86_eve_ops[i].entry; break; }
+    if (!entry || g_wa_exe_version != WA_VER_201) return -1;
+
+    wa_state_sync_to_raw();
+    g_eve_map = buf;
+    g_eve_len = size;
+    /* registers as the dispatcher leaves them at 0x409c1e */
+    eax = EVE_VA + (uint32_t)*cur_ip;
+    wa_x86_wr(0x451278u, 4, eax);                              /* IP */
+    wa_x86_wr(0x451274u, 4, EVE_VA + (uint32_t)blk_base);      /* block base */
+    edx = wa_x86_rd(0x47198cu, 4);
+    edi = wa_x86_rd(0x471e28u, 4);
+    ebx = 4;
+    ebp = op - 0x1aeu;
+    ecx = 0;
+    esi = 0;
+    esp = STK_TOP - 0x200;
+    for (uint32_t k = 0; k < 0x40; k += 4) wa_x86_wr(esp + k, 4, 0);  /* dispatcher locals */
+    x86_exit = 0;
+    x86_dispatch(entry);
+    uint32_t ip = (x86_exit == 0x409018u) ? eax : wa_x86_rd(0x451278u, 4);
+    int stop = (x86_exit == 0x40b498u) || wa_x86_rd(esp + 0x10, 4) != 0;
+    g_eve_map = NULL;
+    wa_state_sync_from_raw();
+    if (ip >= EVE_VA && ip <= EVE_VA + size) *cur_ip = ip - EVE_VA;
+    else { x86_bad(op); stop = 1; }
+    return stop;
+}
+
+/* Dev: write the save block and every scratch page as (va, size, bytes) records. */
+int wa_x86_dump_mem(const char *path) {
+    FILE *f = fopen(path, "wb");
+    if (!f) return -1;
+    wa_state_sync_to_raw();
+    uint32_t va = WA_X86_SAVE_VA, sz = WA_SAV_SLOT_SIZE;
+    fwrite(&va, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(g_wa_state.raw, 1, sz, f);
+    va = 0xffff0000u; sz = 4;   /* rand seed */
+    fwrite(&va, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(&g_rand_seed, 4, 1, f);
+    for (int i = 0; i < g_sh_n; i++) {
+        va = g_sh_page[i] << 12; sz = 4096;
+        fwrite(&va, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(g_sh_mem[i], 1, sz, f);
+    }
+    fclose(f);
+    return 0;
 }

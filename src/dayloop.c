@@ -2,10 +2,12 @@
 #include "eve.h"
 #include "game_state.h"
 #include "scan.h"
+#include "schedule.h"
 #include "sysui.h"
 #include "x86_logic.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 /* Save-block fields by their original RAM address (block base 0x471360). */
 #define VA_MAIN_STATE 0x471378u   /* +0x18 */
@@ -92,6 +94,7 @@ int wa_game_loop(void) {
     int finished = 0;
     while (!g_wa_game_busy && !finished) {
         int s = R(VA_MAIN_STATE), ns = -1, rc = 0;
+        if (getenv("WA_TRACE")) fprintf(stderr, "[day] %d state %d eve %d blk %d\n", R(VA_DAY), s, R(VA_EVE), R(VA_BLK));
         if (wa_scan_tick()) { wa_scan_note("scan", "step-budget"); return 0; }
         switch (s) {
         case 20:
@@ -191,7 +194,7 @@ int wa_game_loop(void) {
         case 19:
             if (R(VA_DAYTYPE + 4u * (uint32_t)(R(VA_DAY) + 1)) == 0) {
                 wa_x86_call(0x426570, 0);
-                ui("0x421a80 day end");
+                wa_schedule_week();
             }
             ns = 21;
             break;

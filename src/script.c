@@ -7,6 +7,8 @@
 #include "game_state.h"
 #include "gfx.h"
 #include "wa.h"
+#include "x86_logic.h"
+#include "exe_data.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -344,6 +346,52 @@ static int match_cmd_prefix(const char **pp, char *out_cmd, size_t out_sz) {
     return 0;
 }
 
+/* MES ev_* parameter commands, as the exe's MES parser (0x430e00) runs them:
+ * the same argument counts and the same logic functions, so the values land in
+ * the save block where the lifted event conditions read them. */
+static int ev_exe(const char *cmd, const char **pp) {
+    static const struct { const char *name; int nargs; uint32_t fn; } k[] = {
+        { "ev_love_add_type", 4, 0x40c860u }, { "ev_love_sub_type", 4, 0x40c8d0u },
+        { "ev_love_add", 2, 0x40c7f0u }, { "ev_love_sub", 2, 0x40c830u },
+        { "ev_exp_add", 1, 0x40c740u },
+        { "ev_krm_add", 1, 0x4239d0u }, { "ev_krm_sub", 1, 0x423a00u }, { "ev_krm_set", 1, 0x423a30u },
+        { "ev_lie_add", 1, 0x40c7b0u }, { "ev_lie_sub", 1, 0x40c7d0u },
+        { "ev_day_add", 1, 0x40c650u }, { "ev_day_set", 1, 0x40c6a0u },
+        { "ev_day_add_set", 1, 0 }, { "ev_krm_lie", 0, 0 },
+        { "ev_hp_add", 1, 0 }, { "ev_hp_sub", 1, 0 }, { "ev_hp_set", 1, 0 }, { "ev_hp_half", 0, 0 },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); i++) {
+        if (strcmp(cmd, k[i].name) != 0) continue;
+        int32_t a[4] = {0, 0, 0, 0};
+        for (int j = 0; j < k[i].nargs; j++) a[j] = parse_int_arg(pp);
+        const uint32_t HP = WA_X86_SAVE_VA + 0x3ecu, LIE = 0x471754u, DAY = 0x47198cu;
+        if (k[i].fn) {
+            wa_x86_call(k[i].fn, k[i].nargs, a[0], a[1], a[2], a[3]);
+        } else if (!strcmp(cmd, "ev_day_add_set")) {
+            wa_state_sync_to_raw();
+            wa_x86_call(0x40c6a0u, 1, a[0] + (int32_t)wa_x86_rd(DAY, 4));
+        } else if (!strcmp(cmd, "ev_krm_lie")) {
+            wa_state_sync_to_raw();
+            int32_t l = (int32_t)wa_x86_rd(LIE, 4);
+            wa_x86_call(0x4239d0u, 1, l * (l + 3));
+        } else {
+            /* 0x4237e0 / 0x4238e0 animate the HP gauge up / down by the amount */
+            wa_state_sync_to_raw();
+            int32_t hp = (int32_t)wa_x86_rd(HP, 4);
+            if (!strcmp(cmd, "ev_hp_add")) { if (hp <= 99) hp += a[0]; }
+            else if (!strcmp(cmd, "ev_hp_sub")) { if (hp >= 0) hp -= a[0]; }
+            else if (!strcmp(cmd, "ev_hp_set")) hp = a[0] > 99 ? 99 : a[0];
+            else hp -= hp / 2;
+            if (hp > 99) hp = 99;
+            if (hp < 0) hp = 0;
+            wa_x86_wr(HP, 4, (uint32_t)hp);
+            wa_state_sync_from_raw();
+        }
+        return 1;
+    }
+    return 0;
+}
+
 static void handle_command(const char **pp, int *quit_flag) {
     const char *p = *pp;
     char cmd[32];
@@ -492,6 +540,8 @@ static void handle_command(const char **pp, int *quit_flag) {
         wa_fx_set_weather(WA_WEATHER_NONE);
     } else if (strcmp(cmd, "doki") == 0) {
         wa_fx_shake(6, 280);
+    } else if (strncmp(cmd, "ev_", 3) == 0 && g_wa_exe_version == WA_VER_201 && ev_exe(cmd, &p)) {
+        /* handled by the original WhiteAlb.exe logic (see ev_exe) */
     } else if (strcmp(cmd, "ev_day_add") == 0 || strcmp(cmd, "ev_day_add_set") == 0) {
         int d = parse_int_arg(&p);
         if (d > 0) g_wa_state.game_day += d;
@@ -762,6 +812,26 @@ static int run_choice_menu(void) {
 
 int wa_script_last_choice(void) {
     return g_last_choice;
+}
+
+/* 0x418870: set choice line `idx` (0 = prompt, 1.. = choices) from a "{s...e}" string. */
+void wa_script_set_choice(int idx, const char *text) {
+    char tmp[128];
+    int ti = 0;
+    for (const char *p = text; *p && ti < 126; ) {
+        uint8_t ch = (uint8_t)*p;
+        if (ch >= 0x81 && p[1]) { tmp[ti++] = *p++; tmp[ti++] = *p++; continue; }
+        if (ch != '{' && ch != '}' && ch != 's' && ch != 'e' && ch != 'v' && ch != 'r' &&
+            ch != '\r' && ch != '\n') tmp[ti++] = *p;
+        p++;
+    }
+    tmp[ti] = '\0';
+    if (idx == 0) {
+        snprintf(g_choice_prompt, sizeof(g_choice_prompt), "%s", tmp);
+    } else if (idx >= 1 && idx <= WA_MAX_CHOICES) {
+        snprintf(g_choice_text[idx - 1], sizeof(g_choice_text[0]), "%s", tmp);
+        if (idx > g_choice_count) g_choice_count = idx;
+    }
 }
 
 int wa_script_run_pending_choice(void) {

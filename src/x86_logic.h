@@ -18,6 +18,14 @@ typedef struct {
  * Syncs g_wa_state to the raw block before and back after. */
 int32_t wa_x86_call(uint32_t fn, int nargs, ...);
 
+/* Runs the lifted WhiteAlb.exe handler for EVE opcode `op` (0x1ae..0x26f range).
+ * `buf` is the loaded n2eveNNN.eve, `blk_base` the current block offset, `*cur_ip`
+ * the byte offset just past the opcode; it is updated (operands consumed, branches
+ * taken). Returns 1 if the opcode stops the VM, 0 to continue, -1 if not lifted. */
+int wa_x86_eve_op(uint32_t op, const uint8_t *buf, size_t size, size_t blk_base, size_t *cur_ip);
+
+int wa_x86_dump_mem(const char *path);
+
 /* Raw memory access by original address (save block, static tables, scratch RAM). */
 uint32_t wa_x86_rd(uint32_t va, int size);
 void     wa_x86_wr(uint32_t va, int size, uint32_t v);
