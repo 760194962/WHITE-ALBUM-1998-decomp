@@ -20,6 +20,7 @@
 #include "gfx.h"
 #include "sysui.h"
 #include "script.h"
+#include "scan.h"
 #include "wa.h"
 
 static SDL_Window   *g_win = NULL;
@@ -73,6 +74,8 @@ static int try_load_exe_from_dir(const char *dir, char *err, size_t errlen) {
 }
 
 uint32_t wa_ticks_ms(void) {
+    static uint32_t fake = 0;
+    if (g_wa_scan) return fake += 1000u;   /* every timed loop finishes at once */
     return g_headless ? 0u : SDL_GetTicks();
 }
 
@@ -87,6 +90,7 @@ void wa_poll_input(WaInput *in) {
     in->mouse_left = g_mouse_l;
     in->mouse_right = g_mouse_r;
     in->quit = g_quit;
+    if (g_wa_scan) in->key_skip = 1;
     if (g_headless) return;
 
     SDL_Event ev;
@@ -186,7 +190,7 @@ void wa_poll_input(WaInput *in) {
 }
 
 void wa_present(void) {
-    if (!g_argb) return;
+    if (!g_argb || g_wa_scan) return;
     wa_script_sync_tone();
     wa_gfx_render_argb(g_argb);
     wa_fx_draw_weather(g_argb);
@@ -289,6 +293,98 @@ void wa_se_play_id(int pcm_id) {
     free(wav);
 }
 
+static uint8_t *scan_load_hdr(const char *pak, const char *name, uint32_t *count) {
+    size_t sz = 0;
+    uint8_t *b = wa_pak_load(pak, name, &sz);
+    if (!b || sz < 8) { free(b); return NULL; }
+    *count = (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
+    if (4u + (size_t)*count * 4u > sz) { free(b); return NULL; }
+    return b;
+}
+
+static int scan_write(const char *base, const char *suffix) {
+    char path[1024];
+    snprintf(path, sizeof(path), "%s%s", base, suffix);
+    FILE *fp = fopen(path, "w");
+    if (!fp) { fprintf(stderr, "[scan] cannot write %s\n", path); return -1; }
+    wa_scan_report(fp);
+    fclose(fp);
+    fprintf(stderr, "[scan] wrote %s\n", path);
+    return 0;
+}
+
+/* --scan <out-prefix> [policy]: headless auto-play + full sweep, gap tables as TSV. */
+static int run_scan(const char *out, int policy) {
+    g_wa_scan = 1;
+    g_wa_scan_policy = policy;
+
+    /* 1. Play from New Game, choices by policy, until the VM halts. */
+    wa_scan_reset();
+    wa_scan_begin_entry(2000000);
+    int rc = wa_eve_run_new_game();
+    fprintf(stderr, "[scan] play: rc=%d stopped at eve=%d blk=%d mes=%d/%d\n", rc,
+            g_wa_state.eve_id, g_wa_state.eve_blk, g_wa_state.cur_mes, g_wa_state.cur_block);
+    wa_scan_note("scan", "play-end");
+    scan_write(out, "_play.tsv");
+
+    /* 2. Every MES block on its own (text commands, escapes, assets). */
+    wa_scan_reset();
+    int nmes = 0, nblk = 0;
+    for (int id = 0; id < 1000; id++) {
+        char name[32];
+        snprintf(name, sizeof(name), "n2mes%03d.mes", id);
+        uint32_t cnt = 0;
+        uint8_t *b = scan_load_hdr("WAMES.pak", name, &cnt);
+        if (!b) continue;
+        free(b);
+        nmes++;
+        for (uint32_t k = 0; k < cnt; k++) {
+            wa_state_reset();
+            wa_sysui_apply_profile();
+            wa_script_reset_view();
+            g_wa_state.cur_mes = id;
+            g_wa_state.cur_block = (int)k;
+            g_wa_state.eve_id = -1;
+            g_wa_state.eve_blk = -1;
+            wa_script_run_mes_ex(id, (int)k, 0, 0);
+            nblk++;
+        }
+    }
+    fprintf(stderr, "[scan] mes sweep: %d files, %d blocks\n", nmes, nblk);
+    scan_write(out, "_mes.tsv");
+
+    /* 3. Every EVE block as an entry point (MES blocks not run; bounded steps). */
+    wa_scan_reset();
+    g_wa_scan_skip_mes = 1;
+    int neve = 0, neblk = 0;
+    for (int id = 0; id < 1000; id++) {
+        char name[32];
+        snprintf(name, sizeof(name), "n2eve%03d.eve", id);
+        uint32_t cnt = 0;
+        uint8_t *b = scan_load_hdr("WAEVE.pak", name, &cnt);
+        if (!b) continue;
+        free(b);
+        neve++;
+        for (uint32_t k = 0; k < cnt; k++) {
+            wa_state_reset();
+            wa_sysui_apply_profile();
+            g_wa_state.eve_id = id;
+            g_wa_state.eve_slot = 0;
+            g_wa_state.eve_blk = (int)k;
+            g_wa_state.eve_ip = 0;
+            g_wa_state.cur_mes = 0;
+            wa_scan_begin_entry(5000);
+            wa_eve_run(0);
+            neblk++;
+        }
+    }
+    g_wa_scan_skip_mes = 0;
+    fprintf(stderr, "[scan] eve sweep: %d files, %d blocks\n", neve, neblk);
+    scan_write(out, "_eve.tsv");
+    g_wa_scan = 0;
+    return 0;
+}
+
 int main(int argc, char **argv) {
     const char *game_dir = ".";
     const char *cue_path = NULL;
@@ -301,6 +397,8 @@ int main(int argc, char **argv) {
     const char *dump_op_dir = NULL;
     const char *dump_sysui_what = NULL, *dump_sysui_bmp = NULL;
     int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
+    const char *scan_out = NULL;
+    int scan_policy = 0;
 
 #ifdef __SWITCH__
     game_dir = "sdmc:/switch/white-album";
@@ -318,6 +416,11 @@ int main(int argc, char **argv) {
             dump_scene_blk   = atoi(argv[++i]);
             dump_scene_waits = atoi(argv[++i]);
             dump_scene_bmp   = argv[++i];
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--scan") == 0 && i + 1 < argc) {
+            scan_out = argv[++i];
+            if (i + 1 < argc && argv[i + 1][0] != '-') scan_policy = atoi(argv[++i]);
+            else if (i + 1 < argc && strcmp(argv[i + 1], "-1") == 0) scan_policy = atoi(argv[++i]);
             g_headless = 1;
         } else if (strcmp(argv[i], "--headless") == 0) {
             g_headless = 1;
@@ -409,6 +512,8 @@ int main(int argc, char **argv) {
         if (wa_sysui_dump(dump_sysui_what, dump_sysui_bmp) != 0)
             fprintf(stderr, "[WA-PORT] unknown --dump-sysui screen '%s'\n", dump_sysui_what);
     }
+
+    if (scan_out) run_scan(scan_out, scan_policy);
 
     if (dump_scene_bmp) {
         wa_script_run_mes(dump_scene_mes, dump_scene_blk, dump_scene_waits);

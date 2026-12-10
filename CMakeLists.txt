@@ -23,6 +23,7 @@ set(WA_GAME_SOURCES
     src/title_op.c
     src/script.c
     src/eve.c
+    src/scan.c
     src/extras.c
     src/sysui.c
 )

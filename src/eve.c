@@ -1,4 +1,5 @@
 #include "eve.h"
+#include "scan.h"
 #include "sysui.h"
 #include "effects.h"
 #include "font.h"
@@ -83,6 +84,11 @@ static int enter_eve_block(int slot, int blk, int resume,
 
     g_wa_state.eve_slot = slot;
     g_wa_state.eve_blk  = blk;
+    if (g_wa_scan && !g_wa_scan_skip_mes) {
+        char k[32];
+        snprintf(k, sizeof(k), "eve%03d blk%d", g_eve_id[slot], blk);
+        wa_scan_note("path", k);
+    }
     *out_blk_base = blk_base;
     *out_cur_ip   = cur_ip;
     return 0;
@@ -203,6 +209,7 @@ int wa_eve_run(int stop_after_waits) {
             break;
 
         uint32_t op = rd_u32(g_eve_buf[slot] + cur_ip);
+        if (wa_scan_tick()) { wa_scan_note("scan", "step-budget"); break; }
 
         /* Record save IP before executing MES block opcode 0x15 (matches 0x409039). */
         if (op == 0x15u) {
@@ -214,6 +221,7 @@ int wa_eve_run(int stop_after_waits) {
         int32_t a = 0, b = 0, c = 0, d = 0, e = 0;
         switch (op) {
         case 0x00: /* halt / return to caller menu */
+            wa_scan_note("eve-halt", "0x00");
             running = 0;
             break;
 
@@ -282,7 +290,7 @@ int wa_eve_run(int stop_after_waits) {
             int mes_id = g_mes_slots[0];
             g_wa_state.cur_mes = mes_id;
             g_wa_state.cur_block = a;
-            int rc = wa_script_run_mes_ex(mes_id, a, stop_after_waits, wmode);
+            int rc = g_wa_scan_skip_mes ? 0 : wa_script_run_mes_ex(mes_id, a, stop_after_waits, wmode);
             if (rc < 0) return -1;
             if (rc > 0) return 1;
             if (stop_after_waits > 0) return 0;
@@ -302,7 +310,7 @@ int wa_eve_run(int stop_after_waits) {
                 g_wa_state.cur_mes = mes_id;
                 g_wa_state.cur_block = a;
             }
-            int rc = wa_script_run_mes_ex(mes_id, a, stop_after_waits, wmode);
+            int rc = g_wa_scan_skip_mes ? 0 : wa_script_run_mes_ex(mes_id, a, stop_after_waits, wmode);
             if (rc < 0) return -1;
             if (rc > 0) return 1;
             if (stop_after_waits > 0) return 0;
@@ -334,9 +342,9 @@ int wa_eve_run(int stop_after_waits) {
             break;
         }
 
-        case 0x37:
-        case 0x38:
-            /* Conditional skip over 2 dwords if condition fails; default proceed. */
+        case 0x37: /* exe 0x409373: random test (0x40c940); on failure skips the next 2 dwords */
+        case 0x38: /* exe 0x409392: flag test [0x471d88 + i*4]; on 0 skips the next 2 dwords */
+            wa_scan_note("eve-stub", op == 0x37 ? "0x37 random-skip" : "0x38 flag-skip");
             break;
 
         case 0x3d: /* rel jump: ip += a (dwords) */
@@ -349,25 +357,25 @@ int wa_eve_run(int stop_after_waits) {
             cur_ip = blk_base + (size_t)a * 4u;
             break;
 
-        case 0x43: /* JMP_BLK(a) */
+        case 0x46: /* JMP_BLK(a); exe 0x4093d7 (0x43-0x45 are no-ops) */
             if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
             if (eve_jump_mode(0, -1, -1, a, -1, &blk_base, &cur_ip) != 0) return -1;
             break;
 
-        case 0x44: /* JMP_EVE_BLK(eve=a, blk=b) */
+        case 0x47: /* JMP_EVE_BLK(eve=a, blk=b) */
             if (fetch_i32(slot, &cur_ip, &a) != 0 ||
                 fetch_i32(slot, &cur_ip, &b) != 0) return -1;
             if (eve_jump_mode(1, a, -1, b, -1, &blk_base, &cur_ip) != 0) return -1;
             break;
 
-        case 0x45: /* JMP_EVE_BLK_MES(eve=a, blk=b, mes=c) */
+        case 0x48: /* JMP_EVE_BLK_MES(eve=a, blk=b, mes=c) */
             if (fetch_i32(slot, &cur_ip, &a) != 0 ||
                 fetch_i32(slot, &cur_ip, &b) != 0 ||
                 fetch_i32(slot, &cur_ip, &c) != 0) return -1;
             if (eve_jump_mode(2, a, -1, b, c, &blk_base, &cur_ip) != 0) return -1;
             break;
 
-        case 0x46: /* JMP_SLOT_BLK(slot=a, blk=b) */
+        case 0x49: /* JMP_SLOT_BLK(slot=a, blk=b) */
             if (fetch_i32(slot, &cur_ip, &a) != 0 ||
                 fetch_i32(slot, &cur_ip, &b) != 0) return -1;
             if (eve_jump_mode(3, -1, a, b, -1, &blk_base, &cur_ip) != 0) return -1;
@@ -402,8 +410,10 @@ int wa_eve_run(int stop_after_waits) {
             break;
 
         case 0x54: /* RET */
-            if (pop_call_stack(&blk_base, &cur_ip) != 0)
+            if (pop_call_stack(&blk_base, &cur_ip) != 0) {
+                wa_scan_note("eve-halt", "0x54 ret-empty");
                 running = 0;
+            }
             break;
 
         case 0x64: /* screen clear + effect transition (a, b, c) */
@@ -419,6 +429,7 @@ int wa_eve_run(int stop_after_waits) {
             break;
 
         case 0xc8: /* calendar / map UI placeholder */
+            wa_scan_note("eve-stub", "0xc8 calendar/map");
             running = 0;
             break;
 
@@ -525,13 +536,8 @@ int wa_eve_run(int stop_after_waits) {
             wa_sav_wr32(0x0ed4 + a * 280, b);
             break;
 
-        case 0x1ae: /* char-schedule byte store (5 dwords) */
-            if (fetch_i32(slot, &cur_ip, &a) != 0 ||
-                fetch_i32(slot, &cur_ip, &b) != 0 ||
-                fetch_i32(slot, &cur_ip, &c) != 0 ||
-                fetch_i32(slot, &cur_ip, &d) != 0 ||
-                fetch_i32(slot, &cur_ip, &e) != 0) return -1;
-            wa_sav_wru8(0x0ed8 + ((a * 7 * 8 + (b * 3 + c)) * 5 + d), (uint8_t)e);
+        case 0x1ae: /* no operands; exe calls 0x4261d0 (not yet reversed) */
+            wa_scan_note("eve-stub", "0x1ae");
             break;
 
         case 0x208: /* clear-count branch (+0xe51) */
@@ -550,20 +556,26 @@ int wa_eve_run(int stop_after_waits) {
             break;
 
         case 0x384: /* OP Movie */
-            if (stop_after_waits == 0) {
+            if (stop_after_waits == 0 && !g_wa_scan) {
                 wa_run_opening();
                 wa_script_clear_screen();
             }
             break;
 
-        case 0x385: /* ending / staff roll */
-        case 0x3e9: /* mini-mode */
-        case 0x3ea:
-        case 0x3ec:
+        case 0x385: /* ending / staff roll (0x406fb0) */
+        case 0x3e9: /* date/time screen, n2tpn*.gad (0x41fe80) */
+        case 0x3ea: /* status/schedule panel, n2spn*.gad + n2swp*.grp (0x422390) */
+        case 0x3ec: /* PCM + palette sequence (0x406dd0) */
+        {
             if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
+            char k[24];
+            snprintf(k, sizeof(k), "0x%x", (unsigned)op);
+            wa_scan_note("eve-stub", k);
             break;
+        }
 
-        case 0x386:
+        case 0x386: /* back to logo/title (0x401020) */
+            wa_scan_note("eve-stub", "0x386");
             break;
 
         case 0x7d0: wa_sav_wru8(0x0e50, 1); break;
@@ -579,11 +591,20 @@ int wa_eve_run(int stop_after_waits) {
         case 0x7da: wa_sav_wru8(0x0e59, (uint8_t)g_wa_state.day_idx); break;
 
         default:
-            fprintf(stderr, "[eve] unhandled opcode 0x%x at eve=%d blk=%d ip=%u\n",
-                    op, g_wa_state.eve_id, g_wa_state.eve_blk,
-                    (unsigned)((cur_ip - 4u - blk_base) / 4u));
-            running = 0;
+        {
+            /* Same as the exe: unlisted opcodes are no-ops; listed ones we have not
+             * implemented yet are skipped with their operands so the script stays aligned. */
+            int n = wa_eve_op_args(op);
+            char k[24];
+            snprintf(k, sizeof(k), "0x%x", (unsigned)op);
+            wa_scan_note(n < 0 ? "eve-noop" : "eve-missing", k);
+            if (!g_wa_scan && n >= 0)
+                fprintf(stderr, "[eve] unimplemented opcode 0x%x at eve=%d blk=%d ip=%u (skipped)\n",
+                        op, g_wa_state.eve_id, g_wa_state.eve_blk,
+                        (unsigned)((cur_ip - 4u - blk_base) / 4u));
+            if (n > 0) cur_ip += (size_t)n * 4u;
             break;
+        }
         }
     }
 

@@ -1,4 +1,5 @@
 #include "script.h"
+#include "scan.h"
 #include "sysui.h"
 #include "effects.h"
 #include "eve.h"
@@ -203,7 +204,12 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
         snprintf(c16_name, sizeof(c16_name), fmt_c16, id % 1000);
         buf = wa_pak_load(pak, grp_name, &sz);
     }
-    if (!buf) return;
+    if (!buf) {
+        char k[40];
+        snprintf(k, sizeof(k), "%s:%s", pak, grp_name);
+        wa_scan_note("asset-missing", k);
+        return;
+    }
 
     free(g_bg_grp);
     g_bg_grp = buf;
@@ -244,7 +250,12 @@ static void load_char_asset(int id, int pos) {
     snprintf(c16_name, sizeof(c16_name), "n2ch%04d.c16", id);
     size_t sz = 0;
     uint8_t *buf = wa_pak_load("WACH.pak", grp_name, &sz);
-    if (!buf) return;
+    if (!buf) {
+        char k[40];
+        snprintf(k, sizeof(k), "WACH.pak:%s", grp_name);
+        wa_scan_note("asset-missing", k);
+        return;
+    }
 
     int slot = (pos >= 0 && pos < WA_MAX_CHARS) ? pos : 0;
     free(g_chars[slot].grp);
@@ -336,7 +347,14 @@ static int match_cmd_prefix(const char **pp, char *out_cmd, size_t out_sz) {
 static void handle_command(const char **pp, int *quit_flag) {
     const char *p = *pp;
     char cmd[32];
-    match_cmd_prefix(&p, cmd, sizeof(cmd));
+    if (!match_cmd_prefix(&p, cmd, sizeof(cmd))) wa_scan_note("mes-unknown", cmd[0] ? cmd : "(empty)");
+    if (g_wa_scan) {
+        static const char *const approx[] = {
+            "pcml", "pcmf", "pcms", "pmuss", "pwait", "twait", "kwait", "ton", "toff", "pon", "poff",
+            "mbg", "meg", "mhg", "mkg", "mkgc", "kgc", "doki", "bgex", "egex", "hgex", NULL };
+        for (int i = 0; approx[i]; i++)
+            if (strcmp(cmd, approx[i]) == 0) { wa_scan_note("mes-approx", cmd); break; }
+    }
 
     if (strcmp(cmd, "bg") == 0 || strcmp(cmd, "bgex") == 0 || strcmp(cmd, "mbg") == 0) {
         int id = parse_int_arg(&p);
@@ -528,6 +546,7 @@ static void handle_command(const char **pp, int *quit_flag) {
         if (id >= 0 && id < 8) g_wa_state.exp[id] += (v >= 0 ? v : 1);
         while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
     } else {
+        wa_scan_note("mes-ignored", cmd);
         /* Consume numeric args for remaining SLG/effect commands */
         while (*p == ' ' || *p == '-' || (*p >= '0' && *p <= '9')) p++;
     }
@@ -623,6 +642,7 @@ static int run_game_menu(void) {
 }
 
 static int wait_for_click(void) {
+    if (g_wa_scan) return 0;
     while (1) {
         WaInput in;
         wa_poll_input(&in);
@@ -692,6 +712,11 @@ static int choice_hit(int mx, int my) {
 
 static int run_choice_menu(void) {
     if (g_choice_count <= 0) return -1;
+    if (g_wa_scan) {
+        g_last_choice = wa_scan_pick_choice(g_choice_count);
+        g_choice_count = 0;
+        return g_last_choice;
+    }
     g_choice_active = 1;
     g_choice_sel = -1;
     g_skip_read = 0;
@@ -760,6 +785,7 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
     size_t sz = 0;
     uint8_t *mes = wa_pak_load("WAMES.pak", mes_name, &sz);
     if (!mes || sz < 8) {
+        wa_scan_note("asset-missing", mes_name);
         free(mes);
         return -1;
     }
@@ -812,6 +838,11 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
             handle_command(&p, &quit_flag);
         } else if (c == '%' && p + 5 < end && p[1] == 'N') {
             /* %N0000 -> protagonist given name */
+            if (g_wa_scan) {
+                char k[8];
+                memcpy(k, p, 6); k[6] = '\0';
+                wa_scan_note("mes-escape-wrong", k);
+            }
             append_sjis_bytes(g_wa_state.protag_name, strlen(g_wa_state.protag_name));
             p += 6;
         } else if (c == '$') {
@@ -867,6 +898,19 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
             }
         } else {
             /* Single-byte ASCII or half-width katakana */
+            if (g_wa_scan && c > 0x20 && c < 0x7f) {
+                char k[12];
+                if (c == '%') {
+                    int n = 1;
+                    while (n < 7 && p + n < end && isalnum((unsigned char)p[n])) n++;
+                    if (p[1] == 'F' && n > 2) n = 2;
+                    memcpy(k, p, (size_t)n); k[n] = '\0';
+                    wa_scan_note("mes-escape", k);
+                } else {
+                    k[0] = (char)c; k[1] = '\0';
+                    wa_scan_note("mes-ascii-printed", k);
+                }
+            }
             if (c >= 0x20) append_sjis_bytes(p, 1);
             p++;
         }
