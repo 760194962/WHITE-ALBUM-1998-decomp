@@ -1,0 +1,198 @@
+/* Outing map (WhiteAlb.exe 0x41fbe0).
+ *
+ * A panel on the right of the screen with eight places (2 columns x 4 rows).
+ * A place is lit when the heroine being met (save +0x3f8) has an event there
+ * whose condition passes; 0x41f430 works that out (lifted) into eight 0x24-byte
+ * entries at 0x457e78. Picking a place marks that event seen, makes it the next
+ * event, and applies 0x40c760 (affection for the meeting), like the original.
+ * Sprites: WASYS1.pak n2tpn000..004.gad; layout tables come from the exe. */
+#include "mapsel.h"
+#include "game_state.h"
+#include "gfx.h"
+#include "scan.h"
+#include "wa.h"
+#include "x86_logic.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define VA_HEROINE  0x471758u   /* who the outing is with */
+#define VA_PLACES   0x457e78u   /* 8 x 0x24: +0 closed, +4 frame, +0xc eve, +0x10 blk, +0x14 sub, +0x18 idx */
+#define PLACE(k, f) (VA_PLACES + 0x24u * (uint32_t)(k) + (uint32_t)(f))
+
+#define T_X       0x4421a8u     /* place x */
+#define T_Y       0x4421c8u     /* place y */
+#define T_CLOSED  0x442128u     /* frame when closed */
+#define T_PRESSED 0x442148u     /* frame while pressed */
+#define T_ANIM_N  0x442168u     /* idle animation length */
+#define T_ANIM    0x442188u     /* -> idle animation frames */
+#define T_CURSOR  0x4421e8u     /* cursor animation frames */
+
+static int32_t rdi(uint32_t va) { return (int32_t)wa_x86_rd(va, 4); }
+static void    wri(uint32_t va, int32_t v) { wa_x86_wr(va, 4, (uint32_t)v); }
+static int     open_at(int k) { return k >= 0 && k < 8 && rdi(PLACE(k, 0)) == 0; }
+
+static uint8_t *g_spr[5];
+static size_t   g_spr_sz[5];
+
+static void draw(int sheet, int frame, int x, int y) {
+    if (sheet < 0 || sheet > 4 || !g_spr[sheet] || frame < 0) return;
+    size_t fsz = 0;
+    const uint8_t *g = wa_gad_get_frame(g_spr[sheet], g_spr_sz[sheet], (uint32_t)frame, &fsz);
+    if (!g || fsz < 4) return;
+    int w = g[0] | (g[1] << 8), h = g[2] | (g[3] << 8);
+    if ((size_t)w * (size_t)h + 4u > fsz) return;
+    for (int j = 0; j < h; j++) {
+        int dy = y + j;
+        if (dy < 0 || dy >= WA_SCREEN_H) continue;
+        for (int i = 0; i < w; i++) {
+            int dx = x + i;
+            if (dx < 0 || dx >= WA_SCREEN_W) continue;
+            uint8_t c = g[4 + j * w + i];
+            if (c) g_wa_fb[dy * WA_SCREEN_W + dx] = c;
+        }
+    }
+}
+
+static void draw_map(const uint8_t *bg, int hover, int pressed, int tick) {
+    memcpy(g_wa_fb, bg, sizeof(g_wa_fb));
+    draw(4, 6, 494, 20);                    /* panel */
+    draw(0, hover + 1, 494, 20);            /* place name (0 = none) */
+    for (int k = 0; k < 8; k++) {
+        int x = rdi(T_X + 4u * (uint32_t)k), y = rdi(T_Y + 4u * (uint32_t)k);
+        draw(3, 4, x, y);                   /* plate */
+        int f;
+        if (!open_at(k)) f = rdi(T_CLOSED + 4u * (uint32_t)k);
+        else if (k == pressed) f = rdi(T_PRESSED + 4u * (uint32_t)k);
+        else {
+            int n = rdi(T_ANIM_N + 4u * (uint32_t)k);
+            uint32_t tbl = (uint32_t)rdi(T_ANIM + 4u * (uint32_t)k);
+            f = rdi(tbl + 4u * (uint32_t)(n > 0 ? (tick / 4) % n : 0));
+        }
+        draw(1, f, x, y);
+    }
+    if (hover >= 0)
+        draw(2, rdi(T_CURSOR + 4u * (uint32_t)(tick & 7)), rdi(T_X + 4u * (uint32_t)hover),
+             rdi(T_Y + 4u * (uint32_t)hover));
+}
+
+static int hit(int mx, int my) {
+    for (int k = 0; k < 8; k++) {
+        int x = rdi(T_X + 4u * (uint32_t)k), y = rdi(T_Y + 4u * (uint32_t)k);
+        if (mx >= x && mx <= x + 0x40 && my >= y && my <= y + 0x38) return k;
+    }
+    return -1;
+}
+
+/* 0x41f970: keys move by row (+-2, wrapping) or across the two columns */
+static int nav(int cur, int dir) {
+    if (cur < 0) return 0;
+    switch (dir) {
+    case 0: cur -= 2; if (cur < 0) cur = (cur & 1) + 6; break;   /* up */
+    case 2: cur += 2; if (cur > 7) cur &= 1; break;              /* down */
+    default: cur ^= 1; break;                                     /* left / right */
+    }
+    return cur;
+}
+
+static int pick_interactive(void) {
+    char name[32];
+    for (int k = 0; k < 5; k++) {
+        snprintf(name, sizeof(name), "n2tpn%03d.gad", k);
+        g_spr[k] = wa_pak_load("WASYS1.pak", name, &g_spr_sz[k]);
+    }
+    uint8_t *bg = (uint8_t *)malloc(sizeof(g_wa_fb));
+    if (!bg) return -1;
+    memcpy(bg, g_wa_fb, sizeof(g_wa_fb));
+
+    int hover = -1, pressed = -1, choice = -1, lmx = -1, lmy = -1;
+    uint32_t t0 = wa_ticks_ms();
+    while (choice < 0) {
+        int tick = (int)((wa_ticks_ms() - t0) / 33u);
+        draw_map(bg, hover, pressed, tick);
+        wa_present();
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) break;
+        if (in.mouse_x != lmx || in.mouse_y != lmy || in.mouse_left_click) {
+            lmx = in.mouse_x; lmy = in.mouse_y;
+            int h = hit(in.mouse_x, in.mouse_y);
+            if (h != hover && h >= 0) wa_se_play_id(3);
+            hover = h;
+            if (in.mouse_left_click && open_at(h)) choice = h;
+        }
+        int d = in.key_up ? 0 : in.key_down ? 2 : in.key_left ? 1 : in.key_right ? 3 : -1;
+        if (d >= 0) { hover = nav(hover, d); wa_se_play_id(3); }
+        if (in.key_ok && open_at(hover)) choice = hover;
+        wa_sleep_ms(16);
+    }
+    if (choice >= 0) {
+        wa_se_play_id(0);
+        pressed = choice;
+        draw_map(bg, hover, pressed, 0);
+        wa_present();
+        wa_sleep_ms(200);
+    }
+    memcpy(g_wa_fb, bg, sizeof(g_wa_fb));
+    free(bg);
+    for (int k = 0; k < 5; k++) { free(g_spr[k]); g_spr[k] = NULL; }
+    return choice;
+}
+
+int wa_map_select(void) {
+    wa_state_sync_to_raw();
+    wri(0x457e70u, -1);
+    wri(0x457e74u, -1);
+    wri(0x457fa8u, -1);
+    wa_x86_call(0x41f430u, 0);
+
+    int c = -1;
+    if (g_wa_scan) {
+        int cand[8], n = 0;
+        for (int k = 0; k < 8; k++) if (open_at(k)) cand[n++] = k;
+        wa_scan_note("ui", "map");
+        if (n) c = cand[wa_scan_pick_choice(n)];
+    } else {
+        c = pick_interactive();
+    }
+    if (c < 0) return -1;
+
+    /* 0x41fc32: mark the event seen, make it next, apply the meeting */
+    int h = rdi(VA_HEROINE);
+    int sub = rdi(PLACE(c, 0x14)), idx = rdi(PLACE(c, 0x18));
+    int cell = ((sub + c * 3) + h * 56) * 5 + idx;
+    wa_x86_wr(0x472238u + (uint32_t)cell, 1, 1);
+    int eve = rdi(PLACE(c, 0x0c)), blk = rdi(PLACE(c, 0x10));
+    wri(0x471760u, c);
+    wri(0x471768u, blk);
+    wri(0x471434u, blk);
+    wri(0x471764u, eve);
+    wri(0x47142cu, eve);
+    wa_state_sync_from_raw();          /* before the call: it syncs the struct back over raw */
+    wa_x86_call(0x40c760u, 2, h, c);
+    return c;
+}
+
+int wa_map_dump(const char *path) {
+    wa_state_sync_to_raw();
+    if (rdi(VA_HEROINE) < 0) wri(VA_HEROINE, 0);
+    if (rdi(0x47175cu) < 0) wri(0x47175cu, 3);
+    wa_x86_call(0x41f430u, 0);
+    char name[32];
+    for (int k = 0; k < 5; k++) {
+        snprintf(name, sizeof(name), "n2tpn%03d.gad", k);
+        g_spr[k] = wa_pak_load("WASYS1.pak", name, &g_spr_sz[k]);
+    }
+    uint8_t *bg = (uint8_t *)calloc(1, sizeof(g_wa_fb));
+    if (!bg) return -1;
+    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+    wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 1);
+    int open_n = 0;
+    for (int k = 0; k < 8; k++) open_n += open_at(k);
+    fprintf(stderr, "[map] heroine %d kind %d open %d\n", rdi(VA_HEROINE), rdi(0x47175cu), open_n);
+    draw_map(bg, 2, -1, 0);
+    free(bg);
+    for (int k = 0; k < 5; k++) { free(g_spr[k]); g_spr[k] = NULL; }
+    return wa_save_screenshot_bmp(path);
+}

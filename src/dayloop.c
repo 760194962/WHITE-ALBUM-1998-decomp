@@ -3,6 +3,7 @@
 #include "game_state.h"
 #include "scan.h"
 #include "schedule.h"
+#include "mapsel.h"
 #include "sysui.h"
 #include "x86_logic.h"
 
@@ -159,7 +160,7 @@ int wa_game_loop(void) {
             ns = g_wa_map_flag ? 13 : 16;
             break;
         case 13:
-            ui("0x41fbe0 map");
+            wa_map_select();
             ns = 14;
             break;
         case 14: case 15:

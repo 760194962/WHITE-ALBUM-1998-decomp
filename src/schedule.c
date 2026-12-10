@@ -344,7 +344,7 @@ void wa_schedule_week(void) {
 
 int wa_schedule_dump(const char *path) {
     wa_state_sync_to_raw();
-    if (rdi(VA_DAY) == 0) wri(VA_DAY, 3);
+    if (rdi(VA_DAY) == 0) { wri(VA_DAY, 3); wa_state_sync_from_raw(); }
     int day = rdi(VA_DAY);
     int passed = (day - 1) % 7, w0 = day - passed, n = 0x77 - w0;
     if (n > 7) n = 7;

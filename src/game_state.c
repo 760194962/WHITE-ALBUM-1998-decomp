@@ -25,9 +25,13 @@ int32_t wa_sav_rd32(int off) {
     return rd_i32_le(g_wa_state.raw + off);
 }
 
+/* Raw writes keep the struct in step: wa_state_sync_to_raw() copies the struct's
+ * fields (flags included) back over the raw block before lifted exe code runs. */
 void wa_sav_wr32(int off, int32_t v) {
     if (off < 0 || off + 4 > WA_SAV_SLOT_SIZE) return;
+    wa_state_sync_to_raw();            /* keep pending struct changes */
     wr_i32_le(g_wa_state.raw + off, v);
+    wa_state_sync_from_raw();
 }
 
 uint8_t wa_sav_rdu8(int off) {
@@ -38,6 +42,8 @@ uint8_t wa_sav_rdu8(int off) {
 void wa_sav_wru8(int off, uint8_t v) {
     if (off < 0 || off >= WA_SAV_SLOT_SIZE) return;
     g_wa_state.raw[off] = v;
+    if (off >= WA_OFF_FLAGS && off < WA_OFF_FLAGS + WA_FLAG_COUNT)
+        g_wa_state.flags[off - WA_OFF_FLAGS] = v;
 }
 
 void wa_state_sync_to_raw(void) {

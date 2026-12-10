@@ -28,6 +28,7 @@ set(WA_GAME_SOURCES
     src/x86_logic_rt.c
     src/dayloop.c
     src/schedule.c
+    src/mapsel.c
     src/extras.c
     src/sysui.c
 )

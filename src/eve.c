@@ -2,6 +2,7 @@
 #include "scan.h"
 #include "x86_logic.h"
 #include "dayloop.h"
+#include "mapsel.h"
 #include "sysui.h"
 #include "effects.h"
 #include "font.h"
@@ -441,10 +442,17 @@ int wa_eve_run(int stop_after_waits) {
             wa_state_sync_to_raw();
             break;
 
-        case 0xc8: /* calendar / map UI placeholder */
-            wa_scan_note("eve-stub", "0xc8 calendar/map");
-            running = 0;
+        case 0xc8: {
+            /* outing map (0x408dc0 push, 0x41fbe0, 0x408e50 pop): the script carries on in
+             * the same event afterwards; the pick is left in 0x471760..0x471768. */
+            wa_state_sync_to_raw();
+            uint32_t se = wa_x86_rd(WA_X86_SAVE_VA + 0xccu, 4), sb = wa_x86_rd(WA_X86_SAVE_VA + 0xd4u, 4);
+            wa_map_select();
+            wa_x86_wr(WA_X86_SAVE_VA + 0xccu, 4, se);
+            wa_x86_wr(WA_X86_SAVE_VA + 0xd4u, 4, sb);
+            wa_state_sync_from_raw();
             break;
+        }
 
         /* Flags[0..999] manipulation & branches (0x12c..0x144, offsets +0xacc). */
         case 0x12c:
