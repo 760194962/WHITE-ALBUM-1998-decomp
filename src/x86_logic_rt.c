@@ -202,3 +202,32 @@ int wa_x86_dump_mem(const char *path) {
     fclose(f);
     return 0;
 }
+
+/* Dev: load a wa_x86_dump_mem() file, run `fn`, dump the result (differential tests). */
+int wa_x86_load_mem(const char *in) {
+    FILE *f = fopen(in, "rb");
+    if (!f) return -1;
+    uint32_t va, sz;
+    while (fread(&va, 4, 1, f) == 1 && fread(&sz, 4, 1, f) == 1) {
+        uint8_t *b = (uint8_t *)malloc(sz);
+        if (!b || fread(b, 1, sz, f) != sz) { free(b); break; }
+        if (va == 0xffff0000u && sz == 4) memcpy(&g_rand_seed, b, 4);
+        else if (va == WA_X86_SAVE_VA) { memcpy(g_wa_state.raw, b, sz); wa_state_sync_from_raw(); }
+        else for (uint32_t k = 0; k < sz; k++) {
+            uint32_t a = va + k;   /* the save block record is authoritative */
+            if (a >= WA_X86_SAVE_VA && a < WA_X86_SAVE_VA + WA_SAV_SLOT_SIZE) continue;
+            wr8(a, b[k]);
+        }
+        free(b);
+    }
+    fclose(f);
+    return 0;
+}
+
+int wa_x86_selftest(const char *in, const char *out, uint32_t fn, int nargs, const int32_t *args) {
+    if (wa_x86_load_mem(in) != 0) return -1;
+    int32_t r = wa_x86_call(fn, nargs, nargs > 0 ? args[0] : 0, nargs > 1 ? args[1] : 0,
+                            nargs > 2 ? args[2] : 0, nargs > 3 ? args[3] : 0, nargs > 4 ? args[4] : 0);
+    printf("eax %d\n", (int)r);
+    return wa_x86_dump_mem(out);
+}

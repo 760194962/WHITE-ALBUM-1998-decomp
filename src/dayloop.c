@@ -96,6 +96,11 @@ int wa_game_loop(void) {
     while (!g_wa_game_busy && !finished) {
         int s = R(VA_MAIN_STATE), ns = -1, rc = 0;
         if (getenv("WA_TRACE")) fprintf(stderr, "[day] %d state %d eve %d blk %d\n", R(VA_DAY), s, R(VA_EVE), R(VA_BLK));
+        if (getenv("WA_DUMP_DIR") && s == 0) {   /* dev: memory snapshot each morning */
+            char path[512];
+            snprintf(path, sizeof(path), "%s/day%03d.bin", getenv("WA_DUMP_DIR"), R(VA_DAY));
+            wa_x86_dump_mem(path);
+        }
         if (wa_scan_tick()) { wa_scan_note("scan", "step-budget"); return 0; }
         switch (s) {
         case 20:
@@ -220,6 +225,13 @@ int wa_game_loop(void) {
             snprintf(k, sizeof(k), "state %d", s);
             wa_scan_note("day", k);
         }
+    }
+    if (getenv("WA_TRACE")) {
+        fprintf(stderr, "[end] day %d hp %d karma %d lie %d\n", R(VA_DAY), R(VA_HP), R(0x471750u), R(0x471754u));
+        for (uint32_t h = 0; h < 8; h++)
+            fprintf(stderr, "[end] heroine %u love %d exp %d\n", (unsigned)h,
+                    R(0x47221cu + 0x118u * h), R(0x472220u + 0x118u * h));
+        for (int t = 0; t < 10; t++) fprintf(stderr, "[end] type %d days %d\n", t, R(VA_TYPE_COUNT + 4u * (uint32_t)t));
     }
     return 0;
 }

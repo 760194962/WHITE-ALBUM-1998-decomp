@@ -795,3 +795,28 @@ int wa_select_save_slot(const char *save_dir, int for_save) {
     wa_present();
     return result;
 }
+
+/* Dev: run one synthetic block (dwords) on a memory snapshot and dump the result. */
+int wa_eve_selftest(const char *in, const char *out, const uint32_t *code, int n) {
+    if (wa_x86_load_mem(in) != 0) return -1;
+    size_t sz = 8u + (size_t)n * 4u + 64u;
+    uint8_t *buf = (uint8_t *)calloc(1, sz);
+    if (!buf) return -1;
+    buf[0] = 1;                               /* one block at offset 0 */
+    for (int i = 0; i < n; i++)
+        for (int k = 0; k < 4; k++) buf[8 + i * 4 + k] = (uint8_t)(code[i] >> (8 * k));
+    free(g_eve_buf[0]);
+    g_eve_buf[0] = buf;
+    g_eve_sz[0]  = sz;
+    g_eve_id[0]  = 999;
+    g_wa_state.eve_id = 999;
+    g_wa_state.eve_slot = 0;
+    g_wa_state.eve_blk = 0;
+    g_wa_state.eve_ip = 0;
+    g_wa_state.cur_mes = -1;
+    wa_state_sync_to_raw();
+    int rc = wa_eve_run(0);
+    printf("rc %d\n", rc);
+    wa_state_sync_to_raw();
+    return wa_x86_dump_mem(out);
+}

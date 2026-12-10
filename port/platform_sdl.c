@@ -21,6 +21,7 @@
 #include "sysui.h"
 #include "schedule.h"
 #include "mapsel.h"
+#include "x86_logic.h"
 #include "script.h"
 #include "scan.h"
 #include "wa.h"
@@ -399,6 +400,7 @@ int main(int argc, char **argv) {
     const char *dump_op_dir = NULL;
     const char *dump_sysui_what = NULL, *dump_sysui_bmp = NULL;
     const char *dump_schedule_bmp = NULL, *dump_map_bmp = NULL;
+    int selftest_argi = -1, selftest_eve = 0;
     int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
     const char *scan_out = NULL;
     int scan_policy = 0;
@@ -439,6 +441,17 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--dump-save0") == 0 && i + 1 < argc) {
             dump_save0_bmp = argv[++i];
             g_headless = 1;
+        } else if (strcmp(argv[i], "--eve-selftest") == 0 && i + 3 < argc) {
+            /* --eve-selftest <in.bin> <out.bin> <dword> [dword...]: one synthetic EVE block */
+            selftest_argi = i;
+            selftest_eve = 1;
+            g_headless = 1;
+            break;
+        } else if (strcmp(argv[i], "--x86-selftest") == 0 && i + 3 < argc) {
+            /* --x86-selftest <in.bin> <out.bin> <fn> [args...]: differential test of lifted code */
+            selftest_argi = i;
+            g_headless = 1;
+            break;
         } else if (strcmp(argv[i], "--dump-map") == 0 && i + 1 < argc) {
             dump_map_bmp = argv[++i];
             g_headless = 1;
@@ -470,6 +483,19 @@ int main(int argc, char **argv) {
         fprintf(stderr, "[WA-PORT] Verified WhiteAlb.exe Ver.%d.%02d (.data: %u B @ 0x%08x)\n",
                 (int)g_wa_exe_version / 100, (int)g_wa_exe_version % 100,
                 g_wa_exe_data_size, g_wa_exe_data_va);
+    }
+
+    if (selftest_argi >= 0 && selftest_eve) {
+        uint32_t code[64];
+        int n = 0;
+        for (int k = selftest_argi + 3; k < argc && n < 64; k++) code[n++] = (uint32_t)strtoul(argv[k], NULL, 0);
+        return wa_eve_selftest(argv[selftest_argi + 1], argv[selftest_argi + 2], code, n) ? 1 : 0;
+    }
+    if (selftest_argi >= 0) {
+        int i = selftest_argi, n = 0;
+        int32_t a[5] = {0};
+        for (int k = i + 4; k < argc && n < 5; k++) a[n++] = (int32_t)strtol(argv[k], NULL, 0);
+        return wa_x86_selftest(argv[i + 1], argv[i + 2], (uint32_t)strtoul(argv[i + 3], NULL, 0), n, a) ? 1 : 0;
     }
 
     if (dump_logo_bmp) {

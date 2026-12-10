@@ -25,6 +25,8 @@ int32_t wa_x86_call(uint32_t fn, int nargs, ...);
 int wa_x86_eve_op(uint32_t op, const uint8_t *buf, size_t size, size_t blk_base, size_t *cur_ip);
 
 int wa_x86_dump_mem(const char *path);
+int wa_x86_load_mem(const char *in);
+int wa_x86_selftest(const char *in, const char *out, uint32_t fn, int nargs, const int32_t *args);
 
 /* Raw memory access by original address (save block, static tables, scratch RAM). */
 uint32_t wa_x86_rd(uint32_t va, int size);

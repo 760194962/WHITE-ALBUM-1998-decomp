@@ -25,4 +25,7 @@ int wa_select_save_slot(const char *save_dir, int for_save);
 /* Draw EVE slot picker overlay (called inside wa_script_draw_overlay). */
 void wa_eve_draw_overlay(uint32_t *argb);
 
+/* Dev: run one synthetic EVE block on a memory snapshot (differential tests). */
+int wa_eve_selftest(const char *in, const char *out, const uint32_t *code, int n);
+
 #endif /* WA_EVE_H */
