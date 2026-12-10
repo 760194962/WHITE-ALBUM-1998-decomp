@@ -16,6 +16,9 @@ int wa_eve_run_new_game(void);
 /* Resume execution from currently loaded g_wa_state (e.g. after wa_load_slot). */
 int wa_eve_resume_loaded(void);
 
+/* Run one event like 0x4249c0; used by the day loop (src/dayloop.c). */
+int wa_eve_run_event(int eve, int blk, int mes, int resume);
+
 /* Present a WAsav00..09.sav slot picker overlay. Returns 0..9 or -1 if cancelled. */
 int wa_select_save_slot(const char *save_dir, int for_save);
 

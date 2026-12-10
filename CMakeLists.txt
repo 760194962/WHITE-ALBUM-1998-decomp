@@ -24,6 +24,9 @@ set(WA_GAME_SOURCES
     src/script.c
     src/eve.c
     src/scan.c
+    src/x86_logic.c
+    src/x86_logic_rt.c
+    src/dayloop.c
     src/extras.c
     src/sysui.c
 )

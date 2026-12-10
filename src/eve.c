@@ -1,5 +1,7 @@
 #include "eve.h"
 #include "scan.h"
+#include "x86_logic.h"
+#include "dayloop.h"
 #include "sysui.h"
 #include "effects.h"
 #include "font.h"
@@ -16,6 +18,8 @@ static uint8_t *g_eve_buf[2] = { NULL, NULL };
 static size_t   g_eve_sz[2]  = { 0, 0 };
 static int      g_eve_id[2]  = { -1, -1 };
 static int      g_mes_slots[4] = { 0, -1, -1, -1 };
+int g_wa_map_flag  = 0;   /* 0x467ddc: EVE 0x1fe/0x1ff, day loop opens the map */
+int g_wa_game_busy = 0;   /* 0x4684f8: set by EVE 0x385, leaves the VM and the day loop */
 
 /* Save/Load slot picker overlay state rendered via wa_eve_draw_overlay(). */
 typedef struct {
@@ -208,6 +212,7 @@ int wa_eve_run(int stop_after_waits) {
         if (slot < 0 || slot >= 2 || !g_eve_buf[slot] || cur_ip + 4u > g_eve_sz[slot])
             break;
 
+        if (g_wa_game_busy) break;   /* 0x409018: busy flag ends the VM */
         uint32_t op = rd_u32(g_eve_buf[slot] + cur_ip);
         if (wa_scan_tick()) { wa_scan_note("scan", "step-budget"); break; }
 
@@ -218,7 +223,7 @@ int wa_eve_run(int stop_after_waits) {
         }
         cur_ip += 4u;
 
-        int32_t a = 0, b = 0, c = 0, d = 0, e = 0;
+        int32_t a = 0, b = 0, c = 0, d = 0;
         switch (op) {
         case 0x00: /* halt / return to caller menu */
             wa_scan_note("eve-halt", "0x00");
@@ -343,9 +348,17 @@ int wa_eve_run(int stop_after_waits) {
         }
 
         case 0x37: /* exe 0x409373: random test (0x40c940); on failure skips the next 2 dwords */
-        case 0x38: /* exe 0x409392: flag test [0x471d88 + i*4]; on 0 skips the next 2 dwords */
-            wa_scan_note("eve-stub", op == 0x37 ? "0x37 random-skip" : "0x38 flag-skip");
+            wa_state_sync_to_raw();
+            if (wa_x86_call(0x40c940, 0) == 0) cur_ip += 8u;
             break;
+        case 0x38: /* exe 0x409392: i = [0x471e28]; if i != -1 and [0x471d88 + i*4] == 0, skip 2 dwords */
+        {
+            int32_t i = wa_sav_rd32(0x0ac8);
+            if (i != -1 && wa_sav_rd32(0x0a28 + i * 4) == 0) cur_ip += 8u;
+            break;
+        }
+        case 0x1fe: g_wa_map_flag = 1; break;   /* 0x40b1d9 */
+        case 0x1ff: g_wa_map_flag = 0; break;   /* 0x40b1e8 */
 
         case 0x3d: /* rel jump: ip += a (dwords) */
             if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
@@ -562,7 +575,13 @@ int wa_eve_run(int stop_after_waits) {
             }
             break;
 
-        case 0x385: /* ending / staff roll (0x406fb0) */
+        case 0x385: /* ending / staff roll (0x406fb0); 0x40b336 then sets the busy flag */
+            if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
+            wa_scan_note("eve-stub", "0x385 ending");
+            g_wa_state.has_cleared = 1;
+            g_wa_game_busy = 1;
+            running = 0;
+            break;
         case 0x3e9: /* date/time screen, n2tpn*.gad (0x41fe80) */
         case 0x3ea: /* status/schedule panel, n2spn*.gad + n2swp*.grp (0x422390) */
         case 0x3ec: /* PCM + palette sequence (0x406dd0) */
@@ -612,23 +631,33 @@ int wa_eve_run(int stop_after_waits) {
     return 0;
 }
 
+/* New game: 0x425cd0 initialiser + entered profile, then the day loop from
+ * main_state 3 (eve000 blk0: questionnaire, prologue, opening). */
 int wa_eve_run_new_game(void) {
-    wa_state_reset();
-    wa_sysui_apply_profile();
-    g_wa_state.eve_id   = 0;
-    g_wa_state.eve_slot = 0;
-    g_wa_state.eve_blk  = 0;
-    g_wa_state.eve_ip   = 0;
-    g_mes_slots[0]      = 0;
-    g_wa_state.cur_mes  = 0;
-    g_wa_state.cur_block = 0;
-    wa_state_sync_to_raw();
-    return wa_eve_run(0);
+    wa_game_new();
+    return wa_game_loop();
 }
 
+/* 0x4249c0 run_eve(eve, blk, mes): load the event file into slot 0, enter the block
+ * (at the saved IP when resuming a loaded game) and run the VM until it stops. */
+int wa_eve_run_event(int eve, int blk, int mes, int resume) {
+    g_wa_state.eve_id   = eve;
+    g_wa_state.eve_slot = 0;
+    g_wa_state.eve_blk  = blk;
+    if (!resume) g_wa_state.eve_ip = 0;
+    if (mes >= 0) g_mes_slots[0] = g_wa_state.cur_mes = mes;
+    wa_state_sync_to_raw();
+    int rc = wa_eve_run(0);
+    wa_state_sync_to_raw();
+    return rc;
+}
+
+/* Loaded game: re-enter the day loop at the saved main_state; the first event
+ * resumes at the saved IP (0x459734). */
 int wa_eve_resume_loaded(void) {
     g_mes_slots[0] = g_wa_state.cur_mes;
-    return wa_eve_run(0);
+    wa_game_resume_next();
+    return wa_game_loop();
 }
 
 void wa_eve_draw_overlay(uint32_t *argb) {
