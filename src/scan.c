@@ -47,7 +47,12 @@ int wa_scan_pick_choice(int count) {
     return (int)((g_rng >> 16) % (uint32_t)count);
 }
 
-void wa_scan_reset(void) { g_nhits = 0; g_rng = 0x1998u; }
+void wa_scan_reset(void) {
+    g_nhits = 0;
+    g_rng = 0x1998u;
+    const char *seed = getenv("WA_SCAN_SEED");   /* random policy (-1): vary the walk */
+    if (seed) g_rng ^= (uint32_t)strtoul(seed, NULL, 0) * 2654435761u;
+}
 
 void wa_scan_begin_entry(int budget) { g_budget = budget; }
 

@@ -582,7 +582,11 @@ int wa_eve_run(int stop_after_waits) {
 
         case 0x385: /* ending / staff roll (0x406fb0); 0x40b336 then sets the busy flag */
             if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
-            wa_scan_note("ui", "0x385 ending");
+            {
+                char k[32];
+                snprintf(k, sizeof(k), "0x385 ending %d", (int)a);
+                wa_scan_note("ui", k);
+            }
             if (stop_after_waits == 0) wa_run_ending(g_wa_state.has_cleared);
             wa_global_record_ending(a);
             if (!g_wa_scan) wa_global_save();
