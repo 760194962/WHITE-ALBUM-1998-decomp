@@ -5,37 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WHITE ALBUM (1998) — Nintendo Switch 打包工具</title>
 <style>
-  :root { --bg: #0c1424; --card: #13213a; --border: #2c4a7c; --accent: #6cb8ff; --gold: #ffe088; --text: #e6f0ff; --muted: #8ea8cc; }
+  :root { --bg: #0c1424; --card: #13213a; --border: #2c4a7c; --accent: #6cb8ff; --gold: #ffe088; --ok: #7dffb3; --text: #e6f0ff; --muted: #8ea8cc; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(circle at top, #162848, var(--bg)); color: var(--text); min-height: 100vh; padding: 28px 16px; }
-  .wrap { max-width: 820px; margin: 0 auto; }
+  .wrap { max-width: 840px; margin: 0 auto; }
   h1 { font-size: 1.7rem; margin: 0 0 6px; color: #fff; letter-spacing: 0.5px; }
-  .sub { color: var(--muted); margin: 0 0 22px; font-size: 0.95rem; }
+  .sub { color: var(--muted); margin: 0 0 22px; font-size: 0.95rem; line-height: 1.5; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
-  .drop { border: 2px dashed var(--accent); border-radius: 10px; padding: 28px 16px; text-align: center; cursor: pointer; background: rgba(108,184,255,0.06); transition: 0.15s; }
+  .drop { border: 2px dashed var(--accent); border-radius: 10px; padding: 24px 16px; text-align: center; cursor: pointer; background: rgba(108,184,255,0.06); transition: 0.15s; }
   .drop:hover, .drop.drag { background: rgba(108,184,255,0.14); border-color: var(--gold); }
-  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; justify-content: center; }
-  button { background: #1e4b8a; color: #fff; border: 1px solid var(--accent); border-radius: 8px; padding: 10px 18px; font-size: 0.95rem; cursor: pointer; font-weight: 600; }
+  .drop.patch { border-color: #4f77b8; padding: 16px; background: rgba(255,224,136,0.04); margin-top: 14px; }
+  .drop.patch:hover, .drop.patch.drag { border-color: var(--gold); background: rgba(255,224,136,0.10); }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; justify-content: center; }
+  button { background: #1e4b8a; color: #fff; border: 1px solid var(--accent); border-radius: 8px; padding: 9px 16px; font-size: 0.92rem; cursor: pointer; font-weight: 600; }
   button:hover:not(:disabled) { background: #2962b0; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   button.primary { background: #2667b8; border-color: var(--gold); color: var(--gold); }
-  .row { display: flex; gap: 16px; align-items: center; margin-top: 14px; }
+  button.subtle { background: transparent; border-color: #3d5d92; color: var(--muted); font-weight: 500; padding: 7px 12px; font-size: 0.85rem; }
+  button.subtle:hover:not(:disabled) { color: #fff; border-color: var(--accent); background: rgba(108,184,255,0.1); }
+  .row { display: flex; gap: 16px; align-items: center; margin-top: 16px; }
   #iconPreview { width: 96px; height: 96px; border-radius: 12px; border: 1px solid var(--border); background: #09101d; image-rendering: pixelated; flex-shrink: 0; }
-  .log { background: #080f1c; border: 1px solid #1d3254; border-radius: 8px; padding: 12px; font-family: ui-monospace, Consolas, monospace; font-size: 0.84rem; max-height: 240px; overflow-y: auto; white-space: pre-wrap; color: #b9d7ff; }
-  .ok { color: #7dffb3; } .warn { color: var(--gold); } .err { color: #ff8a8a; }
+  .log { background: #080f1c; border: 1px solid #1d3254; border-radius: 8px; padding: 12px; font-family: ui-monospace, Consolas, monospace; font-size: 0.84rem; max-height: 260px; overflow-y: auto; white-space: pre-wrap; color: #b9d7ff; }
+  .ok { color: var(--ok); } .warn { color: var(--gold); } .err { color: #ff8a8a; }
   .hint { font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; border: 1px solid #35568a; background: rgba(8,15,28,0.65); color: var(--muted); }
+  .chip.ready { border-color: #3db87a; color: var(--ok); background: rgba(61,184,122,0.12); }
+  .chip.v1 { border-color: #c8a248; color: var(--gold); background: rgba(255,224,136,0.10); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; margin-left: 8px; vertical-align: middle; }
+  .badge.v1 { background: rgba(255,224,136,0.16); color: var(--gold); border: 1px solid rgba(255,224,136,0.45); }
+  .badge.v2 { background: rgba(125,255,179,0.16); color: var(--ok); border: 1px solid rgba(125,255,179,0.45); }
   code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; color: #fff; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>WHITE ALBUM (1998) — Switch 在线打包工具</h1>
-  <p class="sub">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，自动提取资源与原版图标并注入 <code>white-album-port.nro</code>，一键生成 <code>white-album-nx.zip</code>。</p>
+  <p class="sub">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，可选一键套用官方 <b>Ver.2.01</b> 补丁（<code>wa_201dt.exe</code> + <code>wa_201pg.exe</code>），自动提取原版图标并注入 <code>white-album-port.nro</code>，直接生成 <code>white-album-nx.zip</code>。</p>
 
   <div class="card">
     <div id="dropZone" class="drop">
-      <div style="font-size:1.05rem;font-weight:600;">拖入 Redump 镜像文件（.cue + Track 1..25 .bin）或整个游戏目录</div>
-      <div class="hint" style="margin-top:6px;">支持：Redump 多轨 BIN+CUE / 单 BIN+CUE / 已安装目录（含 WhiteAlb.exe + 20 个 .pak + music/）</div>
+      <div style="font-size:1.05rem;font-weight:600;">① 拖入 Redump 镜像文件（.cue + Track 1..25 .bin）或整个游戏目录</div>
+      <div class="hint" style="margin-top:6px;">支持：Redump 多轨 BIN+CUE / 单 BIN+CUE / 已安装目录（含 WhiteAlb.exe + 20 个 .pak + music/）；也可顺手把 <code>wa_201dt.exe</code>、<code>wa_201pg.exe</code> 一起拖入</div>
       <div class="btns">
         <button type="button" id="btnPickFiles">选择镜像文件 (.cue + .bin)</button>
         <button type="button" id="btnPickDir">选择游戏文件夹</button>
@@ -44,10 +57,30 @@
       <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
     </div>
 
+    <div id="patchZone" class="drop patch">
+      <div style="font-size:0.96rem;font-weight:600;">② 官方 Ver.2.01 补丁（可选，推荐 Ver.1.00 原盘用户）</div>
+      <div class="hint" style="margin-top:4px;">
+        拖入或选择 Leaf 官方自解压补丁 <code>wa_201dt.exe</code>（数据差分）与 <code>wa_201pg.exe</code>（程序），浏览器本地纯 JS 解压 LHA 并执行 WSP 1.50 差分升级；也支持直接拖入已打好补丁的 <code>WhiteAlb.exe</code> / <code>WA*.pak</code>。<br>
+        官方归档参考：<a href="https://leaf.aquaplus.jp/support/files/95/wa_201dt.exe" target="_blank" rel="noopener">wa_201dt.exe</a> · <a href="https://leaf.aquaplus.jp/support/files/95/wa_201pg.exe" target="_blank" rel="noopener">wa_201pg.exe</a>
+      </div>
+      <div class="btns">
+        <button type="button" id="btnPickPatch">选择补丁文件 (wa_201dt.exe / wa_201pg.exe)</button>
+        <button type="button" id="btnClearPatch" class="subtle" disabled>清除补丁</button>
+      </div>
+      <div class="chips">
+        <span id="chipPg" class="chip">程序补丁 wa_201pg.exe：未选择</span>
+        <span id="chipDt" class="chip">数据补丁 wa_201dt.exe：未选择</span>
+      </div>
+      <input type="file" id="patchInput" multiple hidden>
+    </div>
+
     <div class="row">
       <canvas id="iconPreview" width="256" height="256"></canvas>
       <div style="flex:1;">
-        <div id="statusText" style="font-weight:600;margin-bottom:6px;">等待选择正版游戏资源…</div>
+        <div style="font-weight:600;margin-bottom:6px;">
+          <span id="statusText">等待选择正版游戏资源…</span>
+          <span id="verBadge" class="badge" style="display:none;"></span>
+        </div>
         <div class="hint">
           • 自动从 <code>WhiteAlb.exe</code> / <code>WhiteAlb.org</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（仓库本身不含任何版权图像）。<br>
           • 解压生成的 <code>white-album-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/white-album/</code>）。
@@ -76,11 +109,20 @@
 <script>
 const logBox = document.getElementById('logBox');
 const statusText = document.getElementById('statusText');
+const verBadge = document.getElementById('verBadge');
 const btnBuild = document.getElementById('btnBuild');
+const btnClearPatch = document.getElementById('btnClearPatch');
+const chipPg = document.getElementById('chipPg');
+const chipDt = document.getElementById('chipDt');
 const iconCanvas = document.getElementById('iconPreview');
-const iconCtx = iconCanvas.getContext('2d');
+const iconCtx = iconCanvas ? iconCanvas.getContext('2d') : null;
+
+const SHA1_V201_EXE = '4041676dc83a9ce40d57c11a57126617e6540b38';
+const SHA1_V100_ORG = '1690172b327b7a60644fb5fcb6f51147f6294020';
+const SHA1_V100_INMM = 'cf6f6493c4d6cff56e55a4139aae39d686bb9888';
 
 function log(msg, cls = '') {
+  if (!logBox) return;
   const span = document.createElement('span');
   if (cls) span.className = cls;
   span.textContent = msg + '\n';
@@ -101,6 +143,374 @@ function crc32(buf, prev = 0) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
+/* ===== Pure-JS SHA-1 (works offline & on file:// without crypto.subtle) ===== */
+function sha1Hex(bytes) {
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+  const len = bytes.length;
+  const bitLenHi = Math.floor(len / 0x20000000);
+  const bitLenLo = (len << 3) >>> 0;
+  const totalBlocks = ((len + 9) + 63) >>> 6;
+  const w = new Uint32Array(80);
+  const chunk = new Uint8Array(64);
+  for (let blk = 0; blk < totalBlocks; blk++) {
+    chunk.fill(0);
+    const base = blk * 64;
+    const copyLen = Math.min(64, Math.max(0, len - base));
+    if (copyLen > 0) chunk.set(bytes.subarray(base, base + copyLen), 0);
+    if (len >= base && len < base + 64) chunk[len - base] = 0x80;
+    if (blk === totalBlocks - 1) {
+      const cdv = new DataView(chunk.buffer);
+      cdv.setUint32(56, bitLenHi, false);
+      cdv.setUint32(60, bitLenLo, false);
+    }
+    const cdv = new DataView(chunk.buffer);
+    for (let i = 0; i < 16; i++) w[i] = cdv.getUint32(i * 4, false);
+    for (let i = 16; i < 80; i++) {
+      const v = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
+      w[i] = ((v << 1) | (v >>> 31)) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++) {
+      let f, k;
+      if (i < 20)      { f = (b & c) | ((~b) & d); k = 0x5A827999; }
+      else if (i < 40) { f = b ^ c ^ d;            k = 0x6ED9EBA1; }
+      else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else             { f = b ^ c ^ d;            k = 0xCA62C1D6; }
+      const temp = ((((a << 5) | (a >>> 27)) >>> 0) + f + e + k + w[i]) >>> 0;
+      e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = temp;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4].map(v => v.toString(16).padStart(8, '0')).join('');
+}
+
+function detectExeVersion(exeBytes) {
+  if (!exeBytes) return 'unknown';
+  const h = sha1Hex(exeBytes);
+  if (h === SHA1_V201_EXE || exeBytes.length === 318976) return '2.01';
+  if (h === SHA1_V100_ORG || h === SHA1_V100_INMM || exeBytes.length === 313856) return '1.00';
+  return 'unknown';
+}
+
+/* ===== Pure-JS LHA (-lh5- / -lh0-) SFX Extractor (for wa_201pg.exe & wa_201dt.exe) ===== */
+function decodeLh5(src, origSize) {
+  let bitBuf = 0, bitCnt = 0, sp = 0;
+  function fill(n) {
+    while (bitCnt < n) {
+      bitBuf = ((bitBuf << 8) | (sp < src.length ? src[sp++] : 0)) >>> 0;
+      bitCnt += 8;
+    }
+  }
+  function getBits(n) {
+    if (!n) return 0;
+    fill(n);
+    bitCnt -= n;
+    return (bitBuf >>> bitCnt) & ((1 << n) - 1);
+  }
+  function peekBits(n) { fill(n); return (bitBuf >>> (bitCnt - n)) & ((1 << n) - 1); }
+  function skipBits(n) { bitCnt -= n; }
+  function makeTable(nchar, bitlen, tableBits) {
+    const count = new Int32Array(17), weight = new Int32Array(17), start = new Int32Array(18);
+    for (let i = 0; i < nchar; i++) count[bitlen[i]]++;
+    for (let i = 1; i <= 16; i++) start[i + 1] = start[i] + (count[i] << (16 - i));
+    if (start[17] !== 65536) throw new Error('LHA Huffman 表损坏');
+    const jutbits = 16 - tableBits;
+    for (let i = 1; i <= tableBits; i++) { start[i] >>>= jutbits; weight[i] = 1 << (tableBits - i); }
+    for (let i = tableBits + 1; i <= 16; i++) weight[i] = 1 << (16 - i);
+    const table = new Uint16Array(1 << tableBits);
+    const left = new Uint16Array(2 * nchar), right = new Uint16Array(2 * nchar);
+    let avail = nchar;
+    const mask = 1 << (15 - tableBits);
+    for (let ch = 0; ch < nchar; ch++) {
+      const len = bitlen[ch];
+      if (!len) continue;
+      const nextcode = start[len] + weight[len];
+      if (len <= tableBits) {
+        for (let i = start[len]; i < nextcode; i++) table[i] = ch;
+      } else {
+        let k = start[len], idx = k >>> jutbits, cur = table[idx], rem = len - tableBits, bitMask = mask;
+        if (!cur) { cur = avail++; table[idx] = cur; left[cur] = 0; right[cur] = 0; }
+        let node = cur;
+        while (rem > 0) {
+          const goRight = (k & bitMask) !== 0;
+          bitMask >>>= 1;
+          rem--;
+          if (rem === 0) {
+            if (goRight) right[node] = ch; else left[node] = ch;
+          } else {
+            let next = goRight ? right[node] : left[node];
+            if (!next) { next = avail++; left[next] = 0; right[next] = 0; if (goRight) right[node] = next; else left[node] = next; }
+            node = next;
+          }
+        }
+      }
+      start[len] = nextcode;
+    }
+    return { table, left, right, bitlen, tableBits };
+  }
+  function decodeSym(t, nchar) {
+    let j = t.table[peekBits(t.tableBits)];
+    if (j >= nchar) {
+      let mask = 1 << (15 - t.tableBits);
+      let v = peekBits(16);
+      do { j = (v & mask) ? t.right[j] : t.left[j]; mask >>>= 1; } while (j >= nchar);
+    }
+    skipBits(t.bitlen[j]);
+    return j;
+  }
+  function readPtLen(nn, nbit, iSpecial) {
+    const n = getBits(nbit), len = new Uint8Array(nn);
+    if (!n) {
+      const c = getBits(nbit);
+      const table = new Uint16Array(256); table.fill(c);
+      return { table, left: new Uint16Array(0), right: new Uint16Array(0), bitlen: len, tableBits: 8 };
+    }
+    let i = 0;
+    while (i < n) {
+      let c = peekBits(3);
+      if (c === 7) {
+        let mask = 1 << 12, v = peekBits(16);
+        while (v & mask) { mask >>>= 1; c++; }
+        skipBits(c - 3);
+      } else skipBits(3);
+      len[i++] = c;
+      if (i === iSpecial) { let z = getBits(2); while (--z >= 0) len[i++] = 0; }
+    }
+    return makeTable(nn, len, 8);
+  }
+  function readCLen(pt) {
+    const n = getBits(9), len = new Uint8Array(510);
+    if (!n) {
+      const c = getBits(9);
+      const table = new Uint16Array(4096); table.fill(c);
+      return { table, left: new Uint16Array(0), right: new Uint16Array(0), bitlen: len, tableBits: 12 };
+    }
+    let i = 0;
+    while (i < n) {
+      let c = decodeSym(pt, 19);
+      if (c <= 2) {
+        c = c === 0 ? 1 : (c === 1 ? getBits(4) + 3 : getBits(9) + 20);
+        while (--c >= 0) len[i++] = 0;
+      } else len[i++] = c - 2;
+    }
+    return makeTable(510, len, 12);
+  }
+  const out = new Uint8Array(origSize);
+  let op = 0, blocksize = 0, ct = null, pt = null;
+  while (op < origSize) {
+    if (!blocksize) {
+      blocksize = getBits(16);
+      const tpt = readPtLen(19, 5, 3);
+      ct = readCLen(tpt);
+      pt = readPtLen(14, 4, -1);
+    }
+    blocksize--;
+    const c = decodeSym(ct, 510);
+    if (c < 256) out[op++] = c;
+    else {
+      const len = c - 256 + 3;
+      let p = decodeSym(pt, 14);
+      if (p > 1) p = (1 << (p - 1)) + getBits(p - 1);
+      const dist = p + 1;
+      for (let k = 0; k < len && op < origSize; k++) out[op] = out[op - dist], op++;
+    }
+  }
+  return out;
+}
+
+function parseLhaSfx(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let pos = -1;
+  for (let i = 0; i < bytes.length - 26; i++) {
+    if (bytes[i + 2] === 0x2D && bytes[i + 3] === 0x6C && bytes[i + 4] === 0x68 && bytes[i + 6] === 0x2D) {
+      if (bytes[i + 20] === 2) { pos = i; break; }
+    }
+  }
+  if (pos < 0) return null;
+  const out = [];
+  while (pos < bytes.length - 26) {
+    const hdr = dv.getUint16(pos, true);
+    if (!hdr) break;
+    const method = String.fromCharCode(bytes[pos + 2], bytes[pos + 3], bytes[pos + 4], bytes[pos + 5], bytes[pos + 6]);
+    const comp = dv.getUint32(pos + 7, true);
+    const orig = dv.getUint32(pos + 11, true);
+    let ep = pos + 24, name = '';
+    while (ep < pos + hdr) {
+      const esz = dv.getUint16(ep, true);
+      if (!esz) break;
+      if (bytes[ep + 2] === 1) name = String.fromCharCode(...bytes.subarray(ep + 3, ep + esz));
+      ep += esz;
+    }
+    const payload = bytes.subarray(pos + hdr, pos + hdr + comp);
+    const data = (method === '-lh0-') ? payload.slice() : decodeLh5(payload, orig);
+    out.push({ name, data });
+    pos += hdr + comp;
+  }
+  return out;
+}
+
+/* ===== Exact WSP 1.50 (WSP.COM 0x0b58..0x0e5c) binary diff applier ===== */
+function applyWspPatch(oldBytes, wupBytes) {
+  const dv = new DataView(wupBytes.buffer, wupBytes.byteOffset, wupBytes.byteLength);
+  const thresh = wupBytes[2];
+  const commentWords = wupBytes[3];
+  const expectedOldLo16 = dv.getUint16(4, true);
+  if ((oldBytes.length & 0xFFFF) !== expectedOldLo16) {
+    throw new Error(`原文件大小不匹配（低16位 0x${(oldBytes.length & 0xFFFF).toString(16)} != 0x${expectedOldLo16.toString(16)}）`);
+  }
+  let p = 0x28 + commentWords * 2;
+  const outChunks = [];
+  let outTotal = 0;
+
+  let oldOff = 0;
+  const srcBuf = new Uint8Array(0xFA01);
+  let srcPos = 0;
+  function loadNextOldChunk() {
+    srcPos = 0;
+    const n = Math.min(0xFA00, oldBytes.length - oldOff);
+    if (n > 0) srcBuf.set(oldBytes.subarray(oldOff, oldOff + n), 0);
+    srcBuf[n] = 0;
+    oldOff += n;
+  }
+
+  loadNextOldChunk();
+  const workBuf = new Uint8Array(0x10000);
+  let addByte = 0, addWord = 0; /* Persistent across copy blocks (WSP.COM 0x1830 / 0x1832) */
+
+  while (p < wupBytes.length) {
+    let cl = wupBytes[p++];
+    if (cl & 0x80) {
+      if (cl === 0x80) break;
+      cl &= 0x7F;
+      let len = cl;
+      if (cl & 0x40) {
+        len = ((cl & 0x3F) << 8) | wupBytes[p++];
+        if (len === 0) {
+          loadNextOldChunk();
+          continue;
+        }
+      }
+      const lit = wupBytes.subarray(p, p + len);
+      p += len;
+      outChunks.push(lit);
+      outTotal += len;
+    } else {
+      let copyLen;
+      if (cl === 0) copyLen = (wupBytes[p++] << 8) | wupBytes[p++];
+      else if (cl & 0x40) copyLen = ((cl & 0x3F) << 8) | wupBytes[p++];
+      else copyLen = cl;
+
+      let updateSrcPos = copyLen > thresh;
+      const al = wupBytes[p++];
+      let si;
+      if (!(al & 0x80)) {
+        updateSrcPos = true;
+        si = (srcPos + al) & 0xFFFF;
+      } else if (al === 0xFF) {
+        si = (wupBytes[p++] << 8) | wupBytes[p++];
+      } else {
+        si = ((al & 0x7F) << 8) | wupBytes[p++];
+      }
+      if (updateSrcPos) srcPos = (si + copyLen) & 0xFFFF;
+
+      for (let i = 0; i < copyLen; i++) workBuf[i] = srcBuf[(si + i) & 0xFFFF];
+
+      let di = 0;
+      let deltaMode = false;
+      const pk = wupBytes[p];
+      if (pk === 0x80) {
+        p++; addByte = wupBytes[p++]; deltaMode = true;
+      } else if (pk === 0xF0) {
+        p++; addByte = wupBytes[p++]; addWord = wupBytes[p] | (wupBytes[p + 1] << 8); p += 2; deltaMode = true;
+      } else if (pk === 0xE0) {
+        p++; addWord = wupBytes[p] | (wupBytes[p + 1] << 8); p += 2; deltaMode = true;
+      } else if (pk === 0xFF) {
+        p++; deltaMode = true;
+      }
+
+      while (true) {
+        let eb = wupBytes[p++];
+        let useAdd = false;
+        if (deltaMode) {
+          if (eb & 0x40) {
+            useAdd = true;
+            if (eb <= 0xE0) eb &= 0xBF;
+          } else {
+            if (eb >= 0xA0) eb |= 0xE0;
+          }
+        }
+        let skip = 0, editLen = 0;
+        if (!(eb & 0x80)) {
+          if (eb === 0) break;
+          skip = eb;
+          editLen = 1;
+        } else {
+          eb &= 0x7F;
+          if (eb <= 0x5F) {
+            skip = eb;
+            editLen = 2;
+          } else {
+            let ecx = eb & 0x1F;
+            skip = wupBytes[p++];
+            if (ecx & 0x10) {
+              skip = (skip << 8) | wupBytes[p++];
+              ecx &= 0x0F;
+            }
+            editLen = ecx;
+          }
+        }
+        di = (di + skip) & 0xFFFF;
+        if (useAdd) {
+          if (editLen === 1) {
+            workBuf[di] = (workBuf[di] + addByte) & 0xFF;
+            di = (di + 1) & 0xFFFF;
+          } else {
+            const w = ((workBuf[di] | (workBuf[(di + 1) & 0xFFFF] << 8)) + addWord) & 0xFFFF;
+            workBuf[di] = w & 0xFF;
+            workBuf[(di + 1) & 0xFFFF] = (w >> 8) & 0xFF;
+            di = (di + 2) & 0xFFFF;
+          }
+        } else {
+          for (let k = 0; k < editLen; k++) {
+            workBuf[di] = wupBytes[p++];
+            di = (di + 1) & 0xFFFF;
+          }
+        }
+      }
+      outChunks.push(workBuf.slice(0, copyLen));
+      outTotal += copyLen;
+    }
+  }
+  if (p !== wupBytes.length) throw new Error(`WUP 补丁未完整消费 (${p}/${wupBytes.length})`);
+  const out = new Uint8Array(outTotal);
+  let o = 0;
+  for (const c of outChunks) { out.set(c, o); o += c.length; }
+  return out;
+}
+
+function validateWaPakHeader(buf, name) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const count = dv.getUint32(0, true);
+  if (count === 0 || count > 65536 || 4 + count * 28 > buf.length) {
+    throw new Error(`${name} 头校验失败 (count=${count})`);
+  }
+  for (let i = 0; i < count; i++) {
+    const b = 4 + i * 28;
+    const sz = dv.getUint32(b + 16, true);
+    const comp = dv.getUint32(b + 20, true);
+    const off = dv.getUint32(b + 24, true);
+    if (sz === 0) continue;
+    if (off < 4 + count * 28 || off + sz > buf.length) {
+      throw new Error(`${name} 条目 #${i} 越界`);
+    }
+    if (comp === 1 && dv.getUint32(off, true) !== sz) {
+      throw new Error(`${name} 条目 #${i} LZSS 头不匹配`);
+    }
+  }
+  return count;
+}
+
 /* ===== Minimal ISO9660 Track 1 reader (supports MODE1/2352 & 2048) ===== */
 async function readSector(file, lba, secSize, skip) {
   const start = lba * secSize + skip;
@@ -109,7 +519,6 @@ async function readSector(file, lba, secSize, skip) {
 }
 
 async function extractIsoFiles(track1File) {
-  const size = track1File.size;
   let secSize = 2352, skip = 16;
   let pvd = await readSector(track1File, 16, 2352, 16);
   if (String.fromCharCode(...pvd.slice(1, 6)) !== 'CD001') {
@@ -135,22 +544,15 @@ async function extractIsoFiles(track1File) {
     let pos = 0;
     while (pos < dirLen) {
       const recLen = dirBuf[pos];
-      if (recLen === 0) {
-        pos = (Math.floor(pos / 2048) + 1) * 2048;
-        continue;
-      }
+      if (recLen === 0) { pos = (Math.floor(pos / 2048) + 1) * 2048; continue; }
       const flba = ddv.getUint32(pos + 2, true);
       const flen = ddv.getUint32(pos + 10, true);
       const flags = dirBuf[pos + 25];
       const nlen = dirBuf[pos + 32];
-      let name = String.fromCharCode(...dirBuf.slice(pos + 33, pos + 33 + nlen));
-      name = name.replace(/;1$/, '');
+      let name = String.fromCharCode(...dirBuf.slice(pos + 33, pos + 33 + nlen)).replace(/;1$/, '');
       if (nlen > 0 && dirBuf[pos + 33] > 1) {
-        if (flags & 2) {
-          await walkDir(flba, flen);
-        } else {
-          files.set(name.toUpperCase(), { name, lba: flba, len: flen, secSize, skip, file: track1File });
-        }
+        if (flags & 2) await walkDir(flba, flen);
+        else files.set(name.toUpperCase(), { name, lba: flba, len: flen, secSize, skip, file: track1File });
       }
       pos += recLen;
     }
@@ -172,6 +574,7 @@ async function readIsoEntry(entry) {
 
 /* ===== PE .rsrc RT_ICON -> 256x256 JPEG via <canvas> ===== */
 async function extractExeIconJpg(exeBytes) {
+  if (!iconCtx) return null;
   const dv = new DataView(exeBytes.buffer, exeBytes.byteOffset, exeBytes.byteLength);
   const pe = dv.getUint32(0x3C, true);
   const numSec = dv.getUint16(pe + 6, true);
@@ -241,10 +644,8 @@ async function extractExeIconJpg(exeBytes) {
           : blob[xorOff + sy * xorStride + x];
         [r, g, b] = pal[idx];
         a = 255;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
       }
       const p = (y * w + x) * 4;
       img.data[p] = r; img.data[p + 1] = g; img.data[p + 2] = b; img.data[p + 3] = a;
@@ -252,14 +653,10 @@ async function extractExeIconJpg(exeBytes) {
   }
   tctx.putImageData(img, 0, 0);
   if (maxX < minX || maxY < minY) { minX = 0; minY = 0; maxX = w - 1; maxY = h - 1; }
-  const bw = maxX - minX + 1;
-  const bh = maxY - minY + 1;
-  /* Integer upscale with ~16px balanced margin for Switch rounded-square icon frame */
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
   const scale = Math.max(1, Math.floor(224 / Math.max(bw, bh)));
-  const dw = bw * scale;
-  const dh = bh * scale;
-  const dx = Math.round((256 - dw) / 2);
-  const dy = Math.round((256 - dh) / 2);
+  const dw = bw * scale, dh = bh * scale;
+  const dx = Math.round((256 - dw) / 2), dy = Math.round((256 - dh) / 2);
 
   iconCtx.imageSmoothingEnabled = false;
   iconCtx.fillStyle = '#ffffff';
@@ -276,8 +673,7 @@ function injectIconIntoNro(nroBytes, jpgBytes) {
   const dv = new DataView(nroBytes.buffer, nroBytes.byteOffset, nroBytes.byteLength);
   const nroSize = dv.getUint32(0x18, true);
   if (nroSize + 0x38 > nroBytes.length) return nroBytes;
-  const asetMagic = String.fromCharCode(...nroBytes.slice(nroSize, nroSize + 4));
-  if (asetMagic !== 'ASET') return nroBytes;
+  if (String.fromCharCode(...nroBytes.slice(nroSize, nroSize + 4)) !== 'ASET') return nroBytes;
 
   const adv = new DataView(nroBytes.buffer, nroBytes.byteOffset + nroSize, 0x38);
   const nacpOff = Number(adv.getBigUint64(0x18, true));
@@ -290,7 +686,7 @@ function injectIconIntoNro(nroBytes, jpgBytes) {
   const rom  = romSz  ? nroBytes.subarray(nroSize + romOff,  nroSize + romOff  + romSz)  : new Uint8Array(0);
 
   const newHdr = new Uint8Array(0x38);
-  newHdr.set([0x41, 0x53, 0x45, 0x54], 0); // "ASET"
+  newHdr.set([0x41, 0x53, 0x45, 0x54], 0);
   const ndv = new DataView(newHdr.buffer);
   ndv.setUint32(0x04, 0, true);
   ndv.setBigUint64(0x08, 0x38n, true);
@@ -334,7 +730,6 @@ async function buildZipBlob(entries) {
     ldv.setUint32(22, sz, true);
     ldv.setUint16(26, nameBytes.length, true);
     lfh.set(nameBytes, 30);
-
     parts.push(lfh, data);
 
     const cdh = new Uint8Array(46 + nameBytes.length);
@@ -371,20 +766,138 @@ async function buildZipBlob(entries) {
 /* ===== State & UI handlers ===== */
 let parsedInput = null;
 let iconJpg = null;
+const patchState = {
+  v201ExeBytes: null,     /* From wa_201pg.exe or loose WhiteAlb.exe */
+  wupMap: new Map(),      /* UPPERCASE pak name (e.g. 'WABG.PAK') -> Uint8Array WUP */
+  pakOverrides: new Map() /* UPPERCASE pak name -> Uint8Array loose replacement */
+};
+
+function refreshVersionBadge() {
+  const effectiveExe = patchState.v201ExeBytes || (parsedInput ? parsedInput.exeBytes : null);
+  const ver = detectExeVersion(effectiveExe);
+  if (!parsedInput) {
+    verBadge.style.display = 'none';
+    return;
+  }
+  verBadge.style.display = 'inline-block';
+  const hasDt = patchState.wupMap.size > 0 || patchState.pakOverrides.size > 0;
+  if (ver === '2.01' && (detectExeVersion(parsedInput.exeBytes) === '2.01' || hasDt)) {
+    verBadge.className = 'badge v2';
+    verBadge.textContent = '目标版本：Ver.2.01 完整版';
+  } else if (ver === '2.01') {
+    verBadge.className = 'badge v1';
+    verBadge.textContent = '程序 Ver.2.01（建议同时选择 wa_201dt.exe）';
+  } else if (hasDt) {
+    verBadge.className = 'badge v1';
+    verBadge.textContent = '数据 Ver.2.01（建议同时选择 wa_201pg.exe）';
+  } else {
+    verBadge.className = 'badge v1';
+    verBadge.textContent = '当前版本：Ver.1.00 原盘';
+  }
+}
+
+function refreshPatchChips() {
+  const hasAny = !!(patchState.v201ExeBytes || patchState.wupMap.size || patchState.pakOverrides.size);
+  btnClearPatch.disabled = !hasAny;
+
+  if (patchState.v201ExeBytes) {
+    chipPg.className = 'chip ready';
+    chipPg.textContent = `程序补丁：已就绪（WhiteAlb.exe Ver.${detectExeVersion(patchState.v201ExeBytes)}）`;
+  } else {
+    chipPg.className = 'chip';
+    chipPg.textContent = '程序补丁 wa_201pg.exe：未选择';
+  }
+
+  if (patchState.wupMap.size > 0) {
+    chipDt.className = 'chip ready';
+    chipDt.textContent = `数据补丁 wa_201dt.exe：已解包 ${patchState.wupMap.size} 个 .WUP 差分`;
+  } else if (patchState.pakOverrides.size > 0) {
+    chipDt.className = 'chip ready';
+    chipDt.textContent = `数据覆盖：已加载 ${patchState.pakOverrides.size} 个 .pak`;
+  } else {
+    chipDt.className = 'chip';
+    chipDt.textContent = '数据补丁 wa_201dt.exe：未选择';
+  }
+  refreshVersionBadge();
+}
+
+async function ingestPatchFiles(files, silentIfNone = false) {
+  let loaded = 0;
+  for (const f of files) {
+    const low = f.name.toLowerCase();
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (low.endsWith('.pak')) {
+      validateWaPakHeader(bytes, f.name);
+      patchState.pakOverrides.set(f.name.toUpperCase(), bytes);
+      log(`[补丁] 已加载直接覆盖包：${f.name} (${bytes.length}B)`, 'ok');
+      loaded++;
+      continue;
+    }
+    if (/^whitealb\.(exe|org)$/i.test(f.name)) {
+      const ver = detectExeVersion(bytes);
+      patchState.v201ExeBytes = bytes;
+      log(`[补丁] 已加载 ${f.name} (Ver.${ver}, ${bytes.length}B)`, 'ok');
+      loaded++;
+      continue;
+    }
+    /* Try parsing as LHA self-extracting patch archive (wa_201pg.exe / wa_201dt.exe / *.lzh) */
+    const lhaEntries = parseLhaSfx(bytes);
+    if (lhaEntries && lhaEntries.length > 0) {
+      const exeEntry = lhaEntries.find(e => e.name.toLowerCase() === 'whitealb.exe');
+      const wups = lhaEntries.filter(e => e.name.toUpperCase().endsWith('.WUP'));
+      if (exeEntry) {
+        const sha = sha1Hex(exeEntry.data);
+        if (sha !== SHA1_V201_EXE) {
+          log(`[警告] ${f.name} 中的 WhiteAlb.exe SHA-1 (${sha.slice(0, 12)}…) 与官方 2.01 不一致，仍将使用`, 'warn');
+        } else {
+          log(`[补丁] 已解压 ${f.name} -> WhiteAlb.exe Ver.2.01 (${exeEntry.data.length}B, SHA-1 校验通过)`, 'ok');
+        }
+        patchState.v201ExeBytes = exeEntry.data;
+        loaded++;
+      }
+      if (wups.length > 0) {
+        patchState.wupMap.clear();
+        for (const w of wups) {
+          const pakKey = w.name.toUpperCase().replace(/\.WUP$/, '.PAK');
+          patchState.wupMap.set(pakKey, w.data);
+        }
+        log(`[补丁] 已解压 ${f.name} -> ${wups.length} 个 WSP 1.50 差分文件 (${Array.from(patchState.wupMap.keys()).join(', ')})`, 'ok');
+        loaded++;
+      }
+    } else if (!silentIfNone) {
+      log(`[补丁] 无法识别文件：${f.name}（请拖入 wa_201pg.exe / wa_201dt.exe 或 .pak / WhiteAlb.exe）`, 'warn');
+    }
+  }
+  if (loaded > 0 && patchState.v201ExeBytes) {
+    const newIcon = await extractExeIconJpg(patchState.v201ExeBytes);
+    if (newIcon) iconJpg = newIcon;
+  }
+  refreshPatchChips();
+  return loaded;
+}
 
 async function handleSelectedFiles(fileList) {
   const files = Array.from(fileList);
   if (!files.length) return;
+
+  /* Check if user dropped ONLY patch files into the main dropzone */
+  const patchLike = files.filter(f => /^wa_201(pg|dt)\.exe$/i.test(f.name) || /\.lzh$/i.test(f.name));
+  const otherFiles = files.filter(f => !patchLike.includes(f));
+  if (patchLike.length > 0 && otherFiles.length === 0) {
+    await ingestPatchFiles(patchLike);
+    return;
+  }
+
   logBox.textContent = '';
   btnBuild.disabled = true;
   iconJpg = null;
   parsedInput = { mode: null, isoMap: null, exeBytes: null, exeName: 'WhiteAlb.exe', looseFiles: [], cueFile: null, binFiles: [], mp3Files: [] };
 
   log(`已选择 ${files.length} 个文件，正在分析…`);
-  const cue = files.find(f => f.name.toLowerCase().endsWith('.cue'));
-  const bins = files.filter(f => f.name.toLowerCase().endsWith('.bin'));
-  const paks = files.filter(f => f.name.toLowerCase().endsWith('.pak'));
-  const mp3s = files.filter(f => f.name.toLowerCase().endsWith('.mp3'));
+  const cue = otherFiles.find(f => f.name.toLowerCase().endsWith('.cue'));
+  const bins = otherFiles.filter(f => f.name.toLowerCase().endsWith('.bin'));
+  const paks = otherFiles.filter(f => f.name.toLowerCase().endsWith('.pak'));
+  const mp3s = otherFiles.filter(f => f.name.toLowerCase().endsWith('.mp3'));
 
   try {
     if (cue && bins.length > 0) {
@@ -406,36 +919,76 @@ async function handleSelectedFiles(fileList) {
       parsedInput.exeBytes = await readIsoEntry(exeEntry);
       parsedInput.exeName = 'WhiteAlb.exe';
       const pakCount = Array.from(isoMap.keys()).filter(k => k.endsWith('.PAK')).length;
-      log(`ISO9660 中发现 WHITEALB.EXE (${parsedInput.exeBytes.length}B) 及 ${pakCount} 个 .pak 文件`, 'ok');
+      const ver = detectExeVersion(parsedInput.exeBytes);
+      log(`ISO9660 中发现 WHITEALB.EXE (Ver.${ver}, ${parsedInput.exeBytes.length}B) 及 ${pakCount} 个 .pak 文件`, 'ok');
     } else if (paks.length > 0) {
       parsedInput.mode = 'folder';
       parsedInput.looseFiles = paks;
       parsedInput.mp3Files = mp3s;
-      const exeFile = files.find(f => /^whitealb\.(exe|org)$/i.test(f.name));
+      const exeFile = otherFiles.find(f => /^whitealb\.(exe|org)$/i.test(f.name));
       if (!exeFile) throw new Error('文件夹中未找到 WhiteAlb.exe 或 WhiteAlb.org');
       parsedInput.exeBytes = new Uint8Array(await exeFile.arrayBuffer());
       parsedInput.exeName = exeFile.name;
-      log(`检测到已安装目录：${exeFile.name} + ${paks.length} 个 .pak + ${mp3s.length} 个 .mp3`, 'ok');
+      const ver = detectExeVersion(parsedInput.exeBytes);
+      log(`检测到已安装目录：${exeFile.name} (Ver.${ver}) + ${paks.length} 个 .pak + ${mp3s.length} 个 .mp3`, 'ok');
     } else {
       throw new Error('请拖入 Redump .cue+.bin 镜像，或包含 WhiteAlb.exe 和 WA*.pak 的游戏文件夹');
     }
 
-    iconJpg = await extractExeIconJpg(parsedInput.exeBytes);
+    if (patchLike.length > 0) {
+      await ingestPatchFiles(patchLike);
+    }
+
+    const exeForIcon = patchState.v201ExeBytes || parsedInput.exeBytes;
+    iconJpg = await extractExeIconJpg(exeForIcon);
     if (iconJpg) {
       log(`已从 ${parsedInput.exeName} 提取原版雪花图标 -> 256×256 JPEG (${iconJpg.length}B)`, 'ok');
     }
-    statusText.textContent = '解析完成！点击下方按钮生成 Switch 安装包。';
+    statusText.textContent = '解析完成！可选择 Ver.2.01 补丁，或直接点击生成 Switch 安装包。';
     btnBuild.disabled = false;
+    refreshVersionBadge();
   } catch (err) {
     log('错误：' + err.message, 'err');
     statusText.textContent = '解析失败，请查看日志。';
+    parsedInput = null;
+    refreshVersionBadge();
   }
 }
 
-btnBuild.addEventListener('click', async () => {
+async function maybePatchPak(pakName, rawBytes) {
+  const key = pakName.toUpperCase();
+  if (patchState.pakOverrides.has(key)) {
+    const ov = patchState.pakOverrides.get(key);
+    log(`  ↳ ${pakName}：使用直接覆盖文件 (${ov.length}B)`, 'ok');
+    return ov;
+  }
+  if (patchState.wupMap.has(key)) {
+    const wup = patchState.wupMap.get(key);
+    const dv = new DataView(wup.buffer, wup.byteOffset, wup.byteLength);
+    const expectedOldLo16 = dv.getUint16(4, true);
+    if ((rawBytes.length & 0xFFFF) !== expectedOldLo16) {
+      log(`  ↳ ${pakName}：当前文件大小与 Ver.1.00 不符（可能已是 Ver.2.01），跳过差分`, 'warn');
+      return rawBytes;
+    }
+    const patched = applyWspPatch(rawBytes, wup);
+    const cnt = validateWaPakHeader(patched, pakName);
+    log(`  ↳ ${pakName}：WSP 差分升级成功 (${rawBytes.length} -> ${patched.length}B, ${cnt} 条目校验通过)`, 'ok');
+    return patched;
+  }
+  return rawBytes;
+}
+
+if (btnBuild) btnBuild.addEventListener('click', async () => {
   if (!parsedInput) return;
   btnBuild.disabled = true;
   try {
+    const baseVer = detectExeVersion(parsedInput.exeBytes);
+    const hasPg = !!patchState.v201ExeBytes;
+    const hasDt = patchState.wupMap.size > 0 || patchState.pakOverrides.size > 0;
+    if (baseVer === '1.00' && hasPg !== hasDt) {
+      log('[提示] 检测到仅选择了 2.01 程序补丁或数据补丁之一，官方建议 wa_201dt.exe 与 wa_201pg.exe 搭配使用。', 'warn');
+    }
+
     log('正在获取最新 white-album-port.nro…');
     const resp = await fetch('./white-album-port.nro');
     if (!resp.ok) throw new Error('无法下载 white-album-port.nro (HTTP ' + resp.status + ')');
@@ -445,10 +998,14 @@ btnBuild.addEventListener('click', async () => {
       log(`已将原版雪花图标写入 white-album-port.nro ASET 段 (${nro.length}B)`, 'ok');
     }
 
+    const finalExeBytes = patchState.v201ExeBytes || parsedInput.exeBytes;
+    const finalExeName = patchState.v201ExeBytes ? 'WhiteAlb.exe' : parsedInput.exeName;
+    log(`写入可执行文件：${finalExeName} (Ver.${detectExeVersion(finalExeBytes)}, ${finalExeBytes.length}B)`);
+
     const base = 'switch/white-album/';
     const entries = [
       { path: base + 'white-album-port.nro', data: nro },
-      { path: base + parsedInput.exeName, data: parsedInput.exeBytes },
+      { path: base + finalExeName, data: finalExeBytes },
     ];
     const incAudio = document.getElementById('chkIncludeAudio').checked;
 
@@ -456,7 +1013,9 @@ btnBuild.addEventListener('click', async () => {
       for (const [k, entry] of parsedInput.isoMap.entries()) {
         if (k.endsWith('.PAK')) {
           log(`提取 ${entry.name} (${entry.len}B)…`);
-          entries.push({ path: base + entry.name, data: await readIsoEntry(entry) });
+          let data = await readIsoEntry(entry);
+          data = await maybePatchPak(entry.name, data);
+          entries.push({ path: base + entry.name, data });
         }
       }
       if (incAudio) {
@@ -466,7 +1025,17 @@ btnBuild.addEventListener('click', async () => {
         }
       }
     } else {
-      for (const p of parsedInput.looseFiles) entries.push({ path: base + p.name, file: p });
+      for (const p of parsedInput.looseFiles) {
+        const key = p.name.toUpperCase();
+        if (patchState.wupMap.has(key) || patchState.pakOverrides.has(key)) {
+          log(`处理 ${p.name}…`);
+          const raw = new Uint8Array(await p.arrayBuffer());
+          const patched = await maybePatchPak(p.name, raw);
+          entries.push({ path: base + p.name, data: patched });
+        } else {
+          entries.push({ path: base + p.name, file: p });
+        }
+      }
       if (incAudio) {
         for (const m of parsedInput.mp3Files) entries.push({ path: base + 'music/' + m.name, file: m });
       }
@@ -486,14 +1055,30 @@ btnBuild.addEventListener('click', async () => {
   }
 });
 
-const dz = document.getElementById('dropZone');
-document.getElementById('btnPickFiles').onclick = () => document.getElementById('fileInput').click();
-document.getElementById('btnPickDir').onclick = () => document.getElementById('dirInput').click();
-document.getElementById('fileInput').onchange = e => handleSelectedFiles(e.target.files);
-document.getElementById('dirInput').onchange = e => handleSelectedFiles(e.target.files);
-dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag'); };
-dz.ondragleave = () => dz.classList.remove('drag');
-dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag'); handleSelectedFiles(e.dataTransfer.files); };
+if (typeof document !== 'undefined') {
+  const dz = document.getElementById('dropZone');
+  const pz = document.getElementById('patchZone');
+  document.getElementById('btnPickFiles').onclick = () => document.getElementById('fileInput').click();
+  document.getElementById('btnPickDir').onclick = () => document.getElementById('dirInput').click();
+  document.getElementById('btnPickPatch').onclick = () => document.getElementById('patchInput').click();
+  btnClearPatch.onclick = async () => {
+    patchState.v201ExeBytes = null;
+    patchState.wupMap.clear();
+    patchState.pakOverrides.clear();
+    if (parsedInput) iconJpg = await extractExeIconJpg(parsedInput.exeBytes);
+    refreshPatchChips();
+    log('[补丁] 已清除全部 Ver.2.01 补丁。');
+  };
+  document.getElementById('fileInput').onchange = e => { handleSelectedFiles(e.target.files); e.target.value = ''; };
+  document.getElementById('dirInput').onchange = e => { handleSelectedFiles(e.target.files); e.target.value = ''; };
+  document.getElementById('patchInput').onchange = e => { ingestPatchFiles(Array.from(e.target.files)); e.target.value = ''; };
+
+  for (const [zone, handler] of [[dz, handleSelectedFiles], [pz, fl => ingestPatchFiles(Array.from(fl))]]) {
+    zone.ondragover = e => { e.preventDefault(); zone.classList.add('drag'); };
+    zone.ondragleave = () => zone.classList.remove('drag');
+    zone.ondrop = e => { e.preventDefault(); zone.classList.remove('drag'); handler(e.dataTransfer.files); };
+  }
+}
 </script>
 </body>
 </html>
