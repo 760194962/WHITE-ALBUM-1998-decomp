@@ -231,7 +231,7 @@ int wa_game_loop(void) {
         for (uint32_t h = 0; h < 8; h++)
             fprintf(stderr, "[end] heroine %u love %d exp %d\n", (unsigned)h,
                     R(0x47221cu + 0x118u * h), R(0x472220u + 0x118u * h));
-        for (int t = 0; t < 10; t++) fprintf(stderr, "[end] type %d days %d\n", t, R(VA_TYPE_COUNT + 4u * (uint32_t)t));
+        for (int t = 0; t < 40; t++) if (R(VA_TYPE_COUNT + 4u * (uint32_t)t)) fprintf(stderr, "[end] type %d days %d\n", t, R(VA_TYPE_COUNT + 4u * (uint32_t)t));
     }
     return 0;
 }

@@ -59,14 +59,27 @@ static int next_open(int s) {
     return -1;
 }
 
+/* An appointment card can be used once in the week. */
+static int appt_used(int c) {
+    if (c < IT_CARD_END) return 0;
+    for (int i = 0; i < n_days(); i++)
+        if (i + IT_SLOT0 != rdi(VA_CURSOR) && item(IT_SLOT0 + i, F_ACT) == c) return 1;
+    return 0;
+}
+
 /* A card may go on the cursor slot (weekday rule of 0x4212b0). */
 static int card_fits(int c) {
+    if (appt_used(c)) return 0;
     int pos = rdi(VA_CURSOR) - IT_SLOT0;
     int w = item(c, F_WDAY);
     return w == pos || w == -1 || (w == -2 && pos != 6);
 }
 
-static int is_card(int i) { return i >= IT_CARD0 && i < IT_CARD_END; }
+/* activity cards 0x18..0x24, appointment cards 0x25.. (act 0x25+n -> day type 9+n) */
+static int is_card(int i) { return i >= IT_CARD0 && i < N_ITEMS; }
+
+#define VA_APPT_N   0x45829cu   /* appointments offered this week */
+#define VA_APPT_OFF 0x458348u   /* first appointment on the page (5 per page when more than 6) */
 
 static void set_page(int page) {
     wa_x86_call(0x421820u, 1, page);
@@ -85,6 +98,8 @@ static void commit(void) {
     for (int i = 0; i < n; i++) {
         int t = wa_x86_call(0x420110u, 1, item(IT_SLOT0 + i, F_ACT));
         wri(VA_TYPES + 4u * (uint32_t)(w0 + i + 1), t);
+        if (getenv("WA_TRACE") && item(IT_SLOT0 + i, F_ACT) >= IT_CARD_END)
+            fprintf(stderr, "[commit] day %d act %x type %d\n", w0 + i + 1, item(IT_SLOT0 + i, F_ACT), t);
     }
     wa_state_sync_from_raw();
 }
@@ -237,6 +252,15 @@ static int activate(int i) {
         put_card(i);
     } else if (i == IT_BTN_MORE) {
         set_page(1);
+    } else if (i == IT_BTN_APPT) {
+        wri(VA_APPT_OFF, 0);
+        set_page(2);
+    } else if (i == IT_BTN_NEXT) {
+        if (rdi(VA_PAGE) == 2) {
+            int off = rdi(VA_APPT_OFF) + 5;
+            wri(VA_APPT_OFF, off < rdi(VA_APPT_N) ? off : 0);
+            set_page(2);
+        }
     } else if (i == IT_BTN_BACK) {
         set_page(0);
     } else if (i == IT_BTN_DECIDE) {
@@ -256,8 +280,21 @@ static void auto_fill(void) {
             for (int c = IT_CARD0; c < IT_CARD_END; c++)
                 if (item(c, F_VIS) && card_fits(c) && nc < 16) cand[nc++] = c;
         }
+        /* appointments: every page of them */
+        int napp = rdi(VA_APPT_N);
+        for (int off = 0; off < napp; off += 5) {
+            wri(VA_APPT_OFF, off);
+            set_page(2);
+            for (int c = IT_CARD_END; c < N_ITEMS; c++)
+                if (item(c, F_VIS) && card_fits(c) && nc < 16) cand[nc++] = c;
+        }
         set_page(0);
-        if (nc) {
+        /* a player keeps the dates they made: take an appointment when one fits */
+        int appt = -1;
+        for (int j = 0; j < nc; j++) if (cand[j] >= IT_CARD_END) { appt = cand[j]; break; }
+        if (appt >= 0) {
+            put_card(appt);
+        } else if (nc) {
             int pick = wa_scan_pick_choice(nc);
             if (g_wa_scan_policy >= 0) pick = (s - IT_SLOT0 + rdi(VA_WEEK0) / 7 + g_wa_scan_policy) % nc;
             put_card(cand[pick]);
@@ -289,6 +326,11 @@ void wa_schedule_week(void) {
 
     if (g_wa_scan) {
         wa_scan_note("ui", "schedule");
+        {
+            char k[32];
+            snprintf(k, sizeof(k), "appointments %d", rdi(VA_APPT_N));
+            wa_scan_note("ui", k);
+        }
         auto_fill();
         commit();
         return;
