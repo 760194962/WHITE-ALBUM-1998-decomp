@@ -49,6 +49,11 @@ enum {
     WA_OFF_CALL_MES_ID   = 0x2d0,
     WA_OFF_SURNAME       = 0x348,
     WA_OFF_GIVEN_NAME    = 0x356,
+    WA_OFF_SURNAME_YOMI  = 0x364, /* 苗字の読み (default ふじい) */
+    WA_OFF_GIVEN_YOMI    = 0x372, /* 名前の読み (default とうや) */
+    WA_OFF_BIRTH_MONTH   = 0x3dc, /* 星座 via birth date (標準 = 4/1, 牡羊座) */
+    WA_OFF_BIRTH_DAY     = 0x3e0,
+    WA_OFF_BLOOD         = 0x3e4, /* 1 = A, 2 = B, 3 = O, 4 = AB */
     WA_OFF_PERSONALITY   = 0x3e8,
     WA_OFF_HP            = 0x3ec,
     WA_OFF_DAY_IDX       = 0x62c,

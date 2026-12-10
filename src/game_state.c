@@ -135,6 +135,12 @@ void wa_state_reset(void) {
     memcpy(g_wa_state.protag_surname, "\x93\xa1\x88\xe4", 5);
     memcpy(g_wa_state.protag_name,    "\x93\x7e\x96\xed", 5);
     wa_state_sync_to_raw();
+    /* 標準 profile as written by the original: ふじい / とうや, born 4/1 (牡羊座), blood A */
+    memcpy(g_wa_state.raw + WA_OFF_SURNAME_YOMI, "\x82\xd3\x82\xb6\x82\xa2", 6);
+    memcpy(g_wa_state.raw + WA_OFF_GIVEN_YOMI,   "\x82\xc6\x82\xa4\x82\xe2", 6);
+    wa_sav_wr32(WA_OFF_BIRTH_MONTH, 4);
+    wa_sav_wr32(WA_OFF_BIRTH_DAY, 1);
+    wa_sav_wr32(WA_OFF_BLOOD, 1);
 }
 
 int wa_save_slot(const char *save_dir, int slot) {

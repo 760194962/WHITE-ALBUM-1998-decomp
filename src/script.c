@@ -1,4 +1,5 @@
 #include "script.h"
+#include "sysui.h"
 #include "effects.h"
 #include "eve.h"
 #include "font.h"
@@ -14,8 +15,9 @@
 #define WA_MAX_CHARS       3
 #define WA_MAX_LINES       14
 #define WA_BOTTOM_LINES    3
-#define WA_NOVEL_LINES     13
-#define WA_WRAP_COLS       42 /* 21 full-width Japanese chars per line */
+#define WA_NOVEL_LINES     14
+#define WA_WRAP_NOVEL      42 /* novel mode: 21 full-width chars per line */
+#define WA_WRAP_WINDOW     42 /* message window: 21 full-width chars per line (measured) */
 #define WA_LINE_BYTES      256
 
 typedef struct {
@@ -48,6 +50,11 @@ static int        g_visible_chars = -1; /* -1 = all */
 static int        g_last_choice = 0;
 static int        g_pending_kg_id  = -1;
 static int        g_pending_kg_pos = 0;
+static int        g_setp        = 0;  /* #setp colour preset (0..17) */
+static int        g_skip_read   = 0;  /* 見た文章を速く */
+static int        g_pending_load = -1;
+static uint8_t   *g_cur_gad = NULL;   /* n2cur000.gad key-wait cursor */
+static size_t     g_cur_sz  = 0;
 
 /* Text Backlog / History (X button / PageUp / B key) */
 #define WA_BACKLOG_MAX 64
@@ -171,12 +178,16 @@ void wa_script_init(void) {
     if (!g_mw_gad) {
         g_mw_gad = wa_pak_load("WASYS1.pak", "n2mw000.gad", &g_mw_sz);
     }
+    if (!g_cur_gad) {
+        g_cur_gad = wa_pak_load("WASYS1.pak", "n2cur000.gad", &g_cur_sz);
+    }
 }
 
 void wa_script_shutdown(void) {
     free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0;
     clear_chars();
     free(g_mw_gad); g_mw_gad = NULL; g_mw_sz = 0;
+    free(g_cur_gad); g_cur_gad = NULL; g_cur_sz = 0;
     g_msg_visible = 0;
 }
 
@@ -251,7 +262,8 @@ static void append_sjis_bytes(const char *s, size_t len) {
     int max_lines = (g_window_mode == 2) ? WA_NOVEL_LINES : WA_BOTTOM_LINES;
     int cols = (len >= 2) ? 2 : 1;
 
-    if (g_cur_line < max_lines && g_line_cols[g_cur_line] + cols > WA_WRAP_COLS) {
+    int wrap = (g_window_mode == 2) ? WA_WRAP_NOVEL : WA_WRAP_WINDOW;
+    if (g_cur_line < max_lines && g_line_cols[g_cur_line] + cols > wrap) {
         if (g_cur_line + 1 < max_lines) {
             g_cur_line++;
         } else if (g_window_mode != 2) {
@@ -437,6 +449,9 @@ static void handle_command(const char **pp, int *quit_flag) {
                 }
             }
         }
+    } else if (strcmp(cmd, "setp") == 0) {
+        int v = parse_int_arg(&p);
+        g_setp = (v >= 0 && v < 18) ? v : 0;
     } else if (strcmp(cmd, "ton") == 0) {
         g_time_panel = 1;
     } else if (strcmp(cmd, "toff") == 0) {
@@ -539,13 +554,81 @@ static void push_backlog(void) {
     g_backlog_count++;
 }
 
+/* In-game menu (Esc / right click, WhiteAlb.exe strings 0x441610..0x441658). */
+static const char *const k_menu_items[6] = {
+    "\x89\xe6\x96\xca\x8f\xe3\x82\xcc\x82\xe0\x82\xcc\x82\xf0\x8f\xc1\x82\xb7" /* 画面上のものを消す */, "\x8c\xa9\x82\xbd\x95\xb6\x8f\xcd\x82\xf0\x91\xac\x82\xad" /* 見た文章を速く */, "\x83Z\x81[\x83u\x82\xb7\x82\xe9" /* セーブする */,
+    "\x83\x8d\x81[\x83h\x82\xb7\x82\xe9" /* ロードする */, "\x83""A\x83\x8b\x83o\x83\x80\x92\xc7\x89\xc1" /* アルバム追加 */, "\x83^\x83""C\x83g\x83\x8b\x82\xc9\x96\xdf\x82\xe9" /* タイトルに戻る */,
+};
+#define WA_MENU_ITEMS 6
+#define WA_MENU_Y0    128
+#define WA_MENU_DY    48
+
+static int menu_hit(int mx, int my) {
+    for (int i = 0; i < WA_MENU_ITEMS; i++) {
+        int len = wa_text_len(k_menu_items[i]);
+        int x = (WA_SCREEN_W - len * 24) / 2, y = WA_MENU_Y0 + i * WA_MENU_DY;
+        if (mx >= x && mx < x + len * 24 && my >= y && my < y + 26) return i;
+    }
+    return -1;
+}
+
+/* Runs the in-game menu. Returns 0 = resume, -2 = back to title / pending load, -1 = quit. */
+static int run_game_menu(void) {
+    g_menu_open = 1;
+    g_menu_cursor = -1;
+    int lmx = -1, lmy = -1;
+    for (;;) {
+        wa_present();
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) { g_menu_open = 0; return -1; }
+        if (in.key_cancel || in.mouse_right_click || in.key_menu) {
+            g_menu_open = 0;
+            wa_se_play_id(1);
+            return 0;
+        }
+        if (in.key_up || in.key_down) {
+            int d = in.key_up ? -1 : 1;
+            g_menu_cursor = (g_menu_cursor < 0) ? (d > 0 ? 0 : WA_MENU_ITEMS - 1)
+                                                : (g_menu_cursor + d + WA_MENU_ITEMS) % WA_MENU_ITEMS;
+            wa_se_play_id(3);
+        }
+        int ok = in.key_ok && g_menu_cursor >= 0;
+        if (in.mouse_x != lmx || in.mouse_y != lmy || in.mouse_left_click) {
+            lmx = in.mouse_x; lmy = in.mouse_y;
+            int h = menu_hit(in.mouse_x, in.mouse_y);
+            if (h >= 0) {
+                if (h != g_menu_cursor) wa_se_play_id(3);
+                g_menu_cursor = h;
+                if (in.mouse_left_click) ok = 1;
+            }
+        }
+        if (!ok) { wa_sleep_ms(16); continue; }
+        wa_se_play_id(0);
+        g_menu_open = 0;
+        switch (g_menu_cursor) {
+        case 0: g_ui_hidden = 1; return 0;
+        case 1: g_skip_read = 1; return 0;
+        case 2: if (wa_sysui_save() == -2) return -1; return 0;
+        case 3: {
+            int slot = wa_sysui_pick_load();
+            if (slot == -2) return -1;
+            if (slot >= 0) { g_pending_load = slot; return -2; }
+            return 0;
+        }
+        case 4: return 0; /* アルバム追加: album registration not implemented yet */
+        default: return -2;
+        }
+    }
+}
+
 static int wait_for_click(void) {
     while (1) {
         WaInput in;
         wa_poll_input(&in);
         if (in.quit) return -1;
 
-        /* Backlog mode (X button) */
+        /* Backlog mode */
         if (g_backlog_open) {
             if (in.key_backlog || in.key_cancel || in.mouse_right_click) {
                 g_backlog_open = 0;
@@ -559,46 +642,9 @@ static int wait_for_click(void) {
             continue;
         }
 
-        /* In-game Menu mode (Y button) */
-        if (g_menu_open) {
-            if (in.key_menu || in.key_cancel || in.mouse_right_click) {
-                g_menu_open = 0;
-            } else if (in.key_up) {
-                g_menu_cursor = (g_menu_cursor + 3) % 4;
-                wa_se_play_id(3);
-            } else if (in.key_down) {
-                g_menu_cursor = (g_menu_cursor + 1) % 4;
-                wa_se_play_id(3);
-            } else if (in.key_ok || in.mouse_left_click) {
-                wa_se_play_id(0);
-                if (g_menu_cursor == 0) {
-                    wa_save_slot(g_wa_game_dir, 0);
-                    g_menu_open = 0;
-                } else if (g_menu_cursor == 1) {
-                    wa_load_slot(g_wa_game_dir, 0);
-                    g_menu_open = 0;
-                } else if (g_menu_cursor == 2) {
-                    g_menu_open = 0;
-                    return -2; /* return to title */
-                } else {
-                    g_menu_open = 0;
-                }
-            }
-            wa_present();
-            wa_sleep_ms(16);
-            continue;
-        }
-
-        /* Hide/Show UI pure background toggle (B button / right click) */
-        if (in.key_cancel || in.mouse_right_click) {
-            g_ui_hidden = !g_ui_hidden;
-            wa_present();
-            wa_sleep_ms(16);
-            continue;
-        }
-
+        /* 画面上のものを消す: any input brings the window back */
         if (g_ui_hidden) {
-            if (in.key_ok || in.mouse_left_click || in.key_skip) {
+            if (in.key_ok || in.mouse_left_click || in.key_cancel || in.mouse_right_click) {
                 g_ui_hidden = 0;
             }
             wa_present();
@@ -606,7 +652,13 @@ static int wait_for_click(void) {
             continue;
         }
 
-        /* Open Backlog (X button) */
+        if (in.key_cancel || in.mouse_right_click || in.key_menu) {
+            g_skip_read = 0;
+            int r = run_game_menu();
+            if (r != 0) return r;
+            continue;
+        }
+
         if (in.key_backlog) {
             g_backlog_open = 1;
             g_backlog_scroll = 0;
@@ -615,13 +667,11 @@ static int wait_for_click(void) {
             continue;
         }
 
-        /* Open In-game Menu (Y button) */
-        if (in.key_menu) {
-            g_menu_open = 1;
-            g_menu_cursor = 0;
+        if (g_skip_read) {
+            if (in.mouse_left_click || in.key_ok) { g_skip_read = 0; continue; }
             wa_present();
-            wa_sleep_ms(16);
-            continue;
+            wa_sleep_ms(30);
+            return 0;
         }
 
         if (in.key_skip || in.mouse_left_click || in.key_ok) return 0;
@@ -630,12 +680,25 @@ static int wait_for_click(void) {
     }
 }
 
+/* Choices are drawn in place of the message text: "１．…" lines at (60, 362 + 26*i). */
+static int choice_hit(int mx, int my) {
+    for (int i = 0; i < g_choice_count; i++) {
+        int len = wa_text_len(g_choice_text[i]);
+        int y = 362 + i * 26;
+        if (mx >= 60 && mx < 60 + len * 24 && my >= y && my < y + 26) return i;
+    }
+    return -1;
+}
+
 static int run_choice_menu(void) {
     if (g_choice_count <= 0) return -1;
     g_choice_active = 1;
-    g_choice_sel = 0;
+    g_choice_sel = -1;
+    g_skip_read = 0;
     int chosen_result = 0;
+    int lmx = -1, lmy = -1;
     while (1) {
+        wa_present();
         WaInput in;
         wa_poll_input(&in);
         if (in.quit) {
@@ -643,35 +706,27 @@ static int run_choice_menu(void) {
             g_choice_count = 0;
             return -2;
         }
-        if (in.key_up) {
-            g_choice_sel = (g_choice_sel + g_choice_count - 1) % g_choice_count;
-            wa_se_play_id(3);
-        } else if (in.key_down) {
-            g_choice_sel = (g_choice_sel + 1) % g_choice_count;
+        if (in.key_up || in.key_down) {
+            int d = in.key_up ? -1 : 1;
+            g_choice_sel = (g_choice_sel < 0) ? (d > 0 ? 0 : g_choice_count - 1)
+                                              : (g_choice_sel + d + g_choice_count) % g_choice_count;
             wa_se_play_id(3);
         }
-        int cx = 120, cy0 = 160, cw = 400, ch = 36;
-        for (int i = 0; i < g_choice_count; i++) {
-            int ry = cy0 + i * 44;
-            if (in.mouse_x >= cx && in.mouse_x <= cx + cw &&
-                in.mouse_y >= ry && in.mouse_y <= ry + ch) {
-                g_choice_sel = i;
-                if (in.mouse_left_click) {
-                    wa_se_play_id(0);
-                    chosen_result = i;
-                    g_choice_active = 0;
-                    break;
-                }
+        int ok = in.key_ok && g_choice_sel >= 0;
+        if (in.mouse_x != lmx || in.mouse_y != lmy || in.mouse_left_click) {
+            lmx = in.mouse_x; lmy = in.mouse_y;
+            int h = choice_hit(in.mouse_x, in.mouse_y);
+            if (h >= 0) {
+                if (h != g_choice_sel) wa_se_play_id(3);
+                g_choice_sel = h;
+                if (in.mouse_left_click) ok = 1;
             }
         }
-        if (!g_choice_active) break;
-        if (in.key_ok) {
+        if (ok) {
             wa_se_play_id(0);
             chosen_result = g_choice_sel;
-            g_choice_active = 0;
             break;
         }
-        wa_present();
         wa_sleep_ms(16);
     }
     g_choice_active = 0;
@@ -805,7 +860,7 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
                 WaInput in;
                 wa_poll_input(&in);
                 if (in.quit) { quit_flag = 1; break; }
-                if (!in.key_skip) {
+                if (!in.key_skip && !g_skip_read) {
                     wa_present();
                     wa_sleep_ms(18);
                 }
@@ -870,10 +925,12 @@ static void draw_border(uint32_t *argb, int x0, int y0, int w, int h, uint32_t c
     }
 }
 
-static void blit_mw_gad_frame(uint32_t *argb, uint32_t frame, int dst_x, int dst_y) {
-    if (!g_mw_gad || !g_mw_pal_ready) return;
+/* Generic GAD frame blit through the system/window palette (g_mw_pal). */
+static void blit_gad_pal(uint32_t *argb, const uint8_t *gad, size_t gad_sz, uint32_t frame,
+                         int dst_x, int dst_y) {
+    if (!gad || !g_mw_pal_ready) return;
     size_t fsz = 0;
-    const uint8_t *f = wa_gad_get_frame(g_mw_gad, g_mw_sz, frame, &fsz);
+    const uint8_t *f = wa_gad_get_frame(gad, gad_sz, frame, &fsz);
     if (!f || fsz < 4) return;
     int w = (int)rd_u16(f + 0);
     int h = (int)rd_u16(f + 2);
@@ -894,69 +951,114 @@ static void blit_mw_gad_frame(uint32_t *argb, uint32_t frame, int dst_x, int dst
     }
 }
 
-static void draw_wait_snowflake(uint32_t *argb, int cx, int cy) {
-    static const int8_t dx[13] = { 0, -4, 4, -2, 2, -2, 2, 0, 0, -5, 5, -3, 3 };
-    static const int8_t dy[13] = { 0,  0, 0, -3, 3,  3,-3,-5, 5, -1, 1, -2, 2 };
-    for (int i = 0; i < 13; i++) {
-        int px = cx + dx[i];
-        int py = cy + dy[i];
-        if (px >= 1 && px < WA_SCREEN_W - 1 && py >= 1 && py < WA_SCREEN_H - 1) {
-            argb[(py + 1) * WA_SCREEN_W + px + 1] = 0xFF000000u;
-            argb[py * WA_SCREEN_W + px] = (i == 0) ? 0xFFFFFFFFu : 0xFFB8D8FFu;
+/* Message window body: the scene underneath is turned into a blue ramp by luminance
+ * (R*30+G*59+B*11)/100 with a 2x2 ordered dither -- fitted to 99.8% of the body
+ * pixels of WhiteAlb.exe Ver.2.01 captures. Inclusive rectangle. */
+static void mw_dither_body(uint32_t *argb, int x0, int y0, int x1, int y1) {
+    static const int k_dither[2][2] = { { 1, 3 }, { 2, 0 } }; /* [y&1][x&1] */
+    uint32_t ramp[8];
+    for (int k = 0; k < 8; k++) {
+        uint32_t rg = 16u + (uint32_t)(k * 47 / 5);
+        uint32_t b  = 139u + (uint32_t)(k * 44 / 3);
+        ramp[k] = 0xFF000000u | (rg << 16) | (rg << 8) | b;
+    }
+    for (int y = y0; y <= y1; y++) {
+        if (y < 0 || y >= WA_SCREEN_H) continue;
+        uint32_t *row = argb + y * WA_SCREEN_W;
+        for (int x = x0; x <= x1; x++) {
+            if (x < 0 || x >= WA_SCREEN_W) continue;
+            uint32_t c = row[x];
+            int lum = (int)(((c >> 16) & 0xFFu) * 30u + ((c >> 8) & 0xFFu) * 59u + (c & 0xFFu) * 11u) / 100;
+            int lev = (lum * 4 / 35 + k_dither[y & 1][x & 1]) / 4;
+            if (lev > 7) lev = 7;
+            row[x] = ramp[lev];
         }
     }
+}
+
+static void blit_mw_gad_frame(uint32_t *argb, uint32_t frame, int dst_x, int dst_y) {
+    blit_gad_pal(argb, g_mw_gad, g_mw_sz, frame, dst_x, dst_y);
+}
+
+/* Key-wait cursor: WASYS1.pak:n2cur000.gad, 30 frames of 24x24, ~66 ms per frame,
+ * drawn in the next character cell. */
+static void draw_wait_cursor(uint32_t *argb, int x, int y) {
+    if (!g_cur_gad) return;
+    uint32_t n = wa_gad_frame_count(g_cur_gad, g_cur_sz);
+    if (n == 0) return;
+    uint32_t frame = (wa_ticks_ms() / 66u) % n;
+    blit_gad_pal(argb, g_cur_gad, g_cur_sz, frame, x, y);
+}
+
+void wa_script_sync_tone(void) {
+    if (wa_sysui_active()) {
+        wa_gfx_set_setp(0, 36);
+        wa_gfx_set_darken(0, 6);
+        return;
+    }
+    wa_gfx_set_setp(g_setp, 36);
+    int dark = g_menu_open || (g_window_mode == 2 && g_msg_visible && !g_ui_hidden);
+    wa_gfx_set_darken(dark ? 150 : 0, 6);
+}
+
+void wa_script_reset_view(void) {
+    g_setp = 0;
+    g_msg_visible = 0;
+    g_window_mode = 0;
+    g_menu_open = 0;
+    g_ui_hidden = 0;
+    g_skip_read = 0;
+    g_choice_active = 0;
+    g_choice_count = 0;
+    g_waiting_click = 0;
+    clear_text();
+    g_speaker_sjis[0] = '\0';
+    wa_script_sync_tone();
+}
+
+int wa_script_take_pending_load(void) {
+    int s = g_pending_load;
+    g_pending_load = -1;
+    return s;
+}
+
+static void draw_text_line(uint32_t *argb, int x, int y, int pitch, const char *s, uint32_t col) {
+    wa_text_draw(argb, WA_SCREEN_W, WA_SCREEN_H, x, y, s, -1, 24, pitch, col, 0xFF000000u);
 }
 
 void wa_script_draw_overlay(uint32_t *argb) {
     if (!argb) return;
 
-    /* Pure background mode (B button / right click): hide all dialogue UI */
+    if (wa_sysui_draw(argb)) return;
+
+    /* 画面上のものを消す: background only */
     if (g_ui_hidden && !g_backlog_open && !g_menu_open) {
         wa_eve_draw_overlay(argb);
         return;
     }
 
-    /* Backlog overlay (X button) */
+    /* Backlog overlay */
     if (g_backlog_open) {
-        blend_rect(argb, 20, 20, WA_SCREEN_W - 40, WA_SCREEN_H - 40, 8, 16, 36, 225);
-        draw_border(argb, 20, 20, WA_SCREEN_W - 40, WA_SCREEN_H - 40, 0xFFB8DCFFu);
-        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, 36, 30, 18, 0xFFFFE088u, 0xFF000000u,
-                          "BACKLOG (Up/Down: Scroll, X/B: Close)", -1);
+        blend_rect(argb, 0, 0, WA_SCREEN_W, WA_SCREEN_H, 0, 0, 0, 150);
         int shown = 0;
         int start = g_backlog_count - 1 - g_backlog_scroll;
         for (int i = start; i >= 0 && shown < 7; i--, shown++) {
-            int ry = 64 + shown * 54;
-            if (g_backlog[i].speaker[0]) {
-                wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, 40, ry, 15,
-                                  0xFFFFE088u, 0xFF000000u, g_backlog[i].speaker, -1);
-            }
-            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, 40, ry + 20, 17,
-                              0xFFFFFFFFu, 0xFF000000u, g_backlog[i].text, -1);
+            int ry = 400 - shown * 60;
+            if (g_backlog[i].speaker[0])
+                draw_text_line(argb, 26, ry, 24, g_backlog[i].speaker, 0xFFFFFF71u);
+            wa_text_draw(argb, WA_SCREEN_W, WA_SCREEN_H, 26, ry + 28, g_backlog[i].text, 25,
+                         24, 24, 0xFFFFFFFFu, 0xFF000000u);
         }
         return;
     }
 
-    /* In-game Menu overlay (Y button) */
+    /* In-game menu: window hidden, background darkened (tone 150), items centred */
     if (g_menu_open) {
-        int mx = 190, my = 120, mw = 260, mh = 200;
-        blend_rect(argb, mx, my, mw, mh, 10, 22, 48, 230);
-        draw_border(argb, mx, my, mw, mh, 0xFFB8DCFFu);
-        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, mx + 20, my + 12, 18,
-                          0xFFFFE088u, 0xFF000000u, "MENU (Y / B: Close)", -1);
-        static const char *mitems[4] = {
-            "Quick Save (Slot 0)",
-            "Quick Load (Slot 0)",
-            "Return to Title",
-            "Resume Game"
-        };
-        for (int i = 0; i < 4; i++) {
-            int ry = my + 48 + i * 34;
-            if (i == g_menu_cursor) {
-                blend_rect(argb, mx + 12, ry - 2, mw - 24, 28, 36, 78, 140, 220);
-            }
-            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H, mx + 24, ry + 4, 16,
-                              i == g_menu_cursor ? 0xFFFFF0A0u : 0xFFFFFFFFu,
-                              0xFF000000u, mitems[i], -1);
+        for (int i = 0; i < WA_MENU_ITEMS; i++) {
+            const char *s = k_menu_items[i];
+            int x = (WA_SCREEN_W - wa_text_len(s) * 24) / 2;
+            draw_text_line(argb, x, WA_MENU_Y0 + i * WA_MENU_DY, 24, s,
+                           i == g_menu_cursor ? 0xFFFF7D7Du : 0xFFFFFFFFu);
         }
         return;
     }
@@ -984,54 +1086,23 @@ void wa_script_draw_overlay(uint32_t *argb) {
                           WA_SCREEN_W - 170, 20, 16, 0xFFFFE088u, 0xFF000000u, buf, -1);
     }
 
-    /* Interactive #selmess / #selmessex choice overlay */
-    if (g_choice_active && g_choice_count > 0) {
-        int cx = 120, cy0 = 160, cw = 400, ch = 36;
-        if (g_choice_prompt[0] != '\0') {
-            blend_rect(argb, cx, cy0 - 42, cw, 32, 16, 32, 64, 210);
-            draw_border(argb, cx, cy0 - 42, cw, 32, 0xFFB8DCFFu);
-            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                              cx + 16, cy0 - 35, 18, 0xFFFFE088u, 0xFF000000u,
-                              g_choice_prompt, -1);
-        }
-        for (int i = 0; i < g_choice_count; i++) {
-            int ry = cy0 + i * 44;
-            int sel = (i == g_choice_sel);
-            blend_rect(argb, cx, ry, cw, ch,
-                       sel ? 38 : 14, sel ? 78 : 28, sel ? 136 : 58, 215);
-            draw_border(argb, cx, ry, cw, ch, sel ? 0xFFFFE088u : 0xFFB8DCFFu);
-            wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                              cx + 18, ry + 8, 19,
-                              sel ? 0xFFFFF0A0u : 0xFFFFFFFFu, 0xFF000000u,
-                              g_choice_text[i], -1);
-        }
-    }
+    int show_choices = g_choice_active && g_choice_count > 0;
 
-    if (g_msg_visible) {
-        int last_x = -1, last_y = -1, last_h = 24;
+    if (g_msg_visible || show_choices) {
+        int cur_x = -1, cur_y = -1;
         if (g_window_mode == 2) {
-            /* Full-screen {a ...} novel presentation (0x418620) */
-            if (g_bg_grp) {
-                blend_rect(argb, 0, 0, WA_SCREEN_W, WA_SCREEN_H, 0, 0, 0, 128);
-            }
+            /* Full-screen novel mode ({a): text at (26,30), 28px pitch, 30px lines */
             for (int i = 0; i < WA_NOVEL_LINES; i++) {
-                if (g_lines[i][0] == '\0') continue;
-                int ly = 36 + i * 30;
-                int ex = wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                                           48, ly, 22, 0xFFFFFFFFu, 0xFF000000u,
-                                           g_lines[i], g_visible_chars);
-                last_x = ex;
-                last_y = ly;
-                last_h = 22;
+                int ly = 30 + i * 30;
+                if (g_lines[i][0] != '\0')
+                    draw_text_line(argb, 26, ly, 28, g_lines[i], 0xFFFFFFFFu);
+                if (i == g_cur_line) { cur_x = 26 + g_line_cols[i] * 14; cur_y = ly; }
             }
         } else {
-            /* Authentic WhiteAlb 0x418160 bottom message window (n2mw000.gad + cobalt fill) */
-            blend_rect(argb, 52, 358, 538, 109, 10, 26, 152, 208);
-            if (g_speaker_sjis[0] != '\0') {
-                blend_rect(argb, 51, 317, 158, 29, 10, 26, 152, 215);
-            }
-
+            /* Bottom message window (n2mw000.gad), text at (60,362) 24px pitch, 26px lines */
             if (g_mw_gad && g_mw_pal_ready) {
+                mw_dither_body(argb, 52, 358, 587, 466);
+                if (g_speaker_sjis[0] != '\0') mw_dither_body(argb, 51, 317, 209, 345);
                 blit_mw_gad_frame(argb, 0u, 8,   353);
                 blit_mw_gad_frame(argb, 1u, 588, 353);
                 blit_mw_gad_frame(argb, 2u, 214, 353);
@@ -1040,31 +1111,25 @@ void wa_script_draw_overlay(uint32_t *argb) {
                 blit_mw_gad_frame(argb, 7u,  13,  358);
                 blit_mw_gad_frame(argb, 11u, 13,  415);
                 blit_mw_gad_frame(argb, 15u, 593, 358);
-            } else {
-                draw_border(argb, 52, 358, 538, 109, 0xFFB8DCFFu);
             }
-
-            if (g_speaker_sjis[0] != '\0') {
-                wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                                  64, 321, 20, 0xFFFFFFFFu, 0xFF000000u,
-                                  g_speaker_sjis, -1);
-            }
-
-            for (int i = 0; i < WA_BOTTOM_LINES; i++) {
-                if (g_lines[i][0] == '\0') continue;
-                int ly = 370 + i * 28;
-                int ex = wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                                           68, ly, 24,
-                                           0xFFFFFFFFu, 0xFF000000u,
-                                           g_lines[i], g_visible_chars);
-                last_x = ex;
-                last_y = ly;
-                last_h = 24;
+            if (g_speaker_sjis[0] != '\0')
+                draw_text_line(argb, 60, 319, 24, g_speaker_sjis, 0xFFFFFFFFu);
+            if (!show_choices) {
+                for (int i = 0; i < WA_BOTTOM_LINES; i++) {
+                    int ly = 362 + i * 26;
+                    if (g_lines[i][0] != '\0')
+                        draw_text_line(argb, 60, ly, 24, g_lines[i], 0xFFFFFFFFu);
+                    if (i == g_cur_line) { cur_x = 60 + g_line_cols[i] * 12; cur_y = ly; }
+                }
             }
         }
 
-        if (g_waiting_click && last_y >= 0) {
-            draw_wait_snowflake(argb, last_x + 12, last_y + last_h / 2);
+        if (show_choices) {
+            for (int i = 0; i < g_choice_count; i++)
+                draw_text_line(argb, 60, 362 + i * 26, 24, g_choice_text[i],
+                               i == g_choice_sel ? 0xFFFF7D7Du : 0xFFFFFFFFu);
+        } else if (g_waiting_click && cur_y >= 0) {
+            draw_wait_cursor(argb, cur_x, cur_y);
         }
     }
 

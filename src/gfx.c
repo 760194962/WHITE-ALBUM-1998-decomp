@@ -205,13 +205,76 @@ void wa_gfx_blend_stop(void) {
     g_blend_param = 0;
 }
 
+/* ---- Palette tone effects (WhiteAlb.exe 0x435c40 / #setp presets 0x40baa0) ---- */
+typedef struct { uint8_t amt, fr, fg, fb, mode; } WaToneOp;
+static const WaToneOp k_setp_ops[18][4] = {
+    /*  0 */ {{0}},
+    /*  1 */ {{255,1,1,1,1}},
+    /*  2 */ {{255,1,1,1,0}},
+    /*  3 */ {{120,1,1,1,0}},
+    /*  4 */ {{130,1,0,0,0},{60,1,1,1,0}},
+    /*  5 */ {{120,1,1,0,0}},
+    /*  6 */ {{120,0,0,1,0},{70,1,1,1,0}},
+    /*  7 */ {{120,0,1,0,0},{30,1,1,1,0}},
+    /*  8 */ {{50,1,1,1,1}},
+    /*  9 */ {{60,0,1,1,1}},
+    /* 10 */ {{70,0,0,1,1},{50,1,1,1,1}},
+    /* 11 */ {{50,1,1,0,1}},
+    /* 12 */ {{50,1,0,1,1},{30,1,1,1,1}},
+    /* 13 */ {{255,1,1,1,2}},
+    /* 14 */ {{255,1,1,1,2},{40,1,1,0,0},{60,1,0,0,0},{80,0,0,1,1}},
+    /* 15 */ {{255,1,1,1,2},{255,1,1,1,3},{30,1,1,0,1},{30,0,0,1,0}},
+    /* 16 */ {{255,1,1,1,2},{0,1,1,0,0},{20,0,1,0,0},{120,0,0,1,1}},
+    /* 17 */ {{120,1,1,0,1},{120,1,1,1,1}},
+};
+
+static int g_setp_preset = 0;
+static int g_setp_first  = 36;
+static int g_dark_amt    = 0;
+static int g_dark_first  = 6;
+
+void wa_gfx_set_setp(int preset, int first_idx) {
+    g_setp_preset = (preset >= 0 && preset < 18) ? preset : 0;
+    g_setp_first = first_idx;
+}
+int  wa_gfx_get_setp(void) { return g_setp_preset; }
+void wa_gfx_set_darken(int amt, int first_idx) {
+    g_dark_amt = amt;
+    g_dark_first = first_idx;
+}
+
+static void tone_apply(uint8_t c[3], const WaToneOp *op) {
+    int gray = (c[0] * 30 + c[1] * 59 + c[2] * 11) / 100;
+    const uint8_t f[3] = { op->fr, op->fg, op->fb };
+    for (int k = 0; k < 3; k++) {
+        if (!f[k]) continue;
+        int v = c[k], a = op->amt;
+        switch (op->mode) {
+        case 0: v += (255 - v) * a / 255; break;
+        case 1: v -= v * a / 255; break;
+        case 2: v += (gray - v) * a / 255; break;
+        case 3: v += ((255 - v) - v) * a / 255; break;
+        }
+        c[k] = (uint8_t)(v & 0xFF);
+    }
+}
+
 void wa_gfx_render_argb(uint32_t *argb) {
     uint32_t lut[256];
     for (int i = 0; i < 256; i++) {
-        lut[i] = 0xFF000000u |
-                 ((uint32_t)g_wa_pal_cur[i].r << 16) |
-                 ((uint32_t)g_wa_pal_cur[i].g << 8) |
-                 ((uint32_t)g_wa_pal_cur[i].b);
+        uint8_t c[3] = { g_wa_pal_cur[i].r, g_wa_pal_cur[i].g, g_wa_pal_cur[i].b };
+        if (g_setp_preset > 0 && i >= g_setp_first) {
+            for (int k = 0; k < 4; k++) {
+                const WaToneOp *op = &k_setp_ops[g_setp_preset][k];
+                if (!op->fr && !op->fg && !op->fb) break;
+                tone_apply(c, op);
+            }
+        }
+        if (g_dark_amt > 0 && i >= g_dark_first) {
+            WaToneOp d = { (uint8_t)g_dark_amt, 1, 1, 1, 1 };
+            tone_apply(c, &d);
+        }
+        lut[i] = 0xFF000000u | ((uint32_t)c[0] << 16) | ((uint32_t)c[1] << 8) | (uint32_t)c[2];
     }
     for (int i = 0; i < WA_SCREEN_W * WA_SCREEN_H; i++) {
         argb[i] = lut[g_wa_fb[i]];

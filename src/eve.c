@@ -1,4 +1,5 @@
 #include "eve.h"
+#include "sysui.h"
 #include "effects.h"
 #include "font.h"
 #include "game_state.h"
@@ -592,6 +593,7 @@ int wa_eve_run(int stop_after_waits) {
 
 int wa_eve_run_new_game(void) {
     wa_state_reset();
+    wa_sysui_apply_profile();
     g_wa_state.eve_id   = 0;
     g_wa_state.eve_slot = 0;
     g_wa_state.eve_blk  = 0;

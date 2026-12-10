@@ -25,4 +25,13 @@ void wa_script_clear_screen(void);
 /* Draw active message window + speaker name + Japanese dialogue text onto ARGB8888. */
 void wa_script_draw_overlay(uint32_t *argb);
 
+/* Push the script's #setp preset / novel-mode darkening into the renderer (call before render). */
+void wa_script_sync_tone(void);
+
+/* Drop message/menu/tone state when leaving the game (e.g. back to the title). */
+void wa_script_reset_view(void);
+
+/* Slot chosen from the in-game ロードする menu (-1 if none); clears it. */
+int  wa_script_take_pending_load(void);
+
 #endif /* WA_SCRIPT_H */

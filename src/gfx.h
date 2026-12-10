@@ -43,6 +43,12 @@ void wa_gfx_blend_stop(void);
 void wa_gfx_blit_gad(const uint8_t *gad, size_t gad_size, uint32_t frame,
                      int dst_x, int dst_y, int trans_idx);
 
+/* #setp colour preset (0..17) applied at render time to palette indices >= first_idx,
+ * and the uniform tone-150 darkening used by novel mode / the in-game menu. */
+void wa_gfx_set_setp(int preset, int first_idx);
+int  wa_gfx_get_setp(void);
+void wa_gfx_set_darken(int amt, int first_idx);
+
 /* Render g_wa_fb + g_wa_pal_cur into a 640x480 ARGB8888 texture buffer. */
 void wa_gfx_render_argb(uint32_t *argb);
 

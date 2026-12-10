@@ -18,6 +18,7 @@
 #include "font.h"
 #include "game_state.h"
 #include "gfx.h"
+#include "sysui.h"
 #include "script.h"
 #include "wa.h"
 
@@ -129,13 +130,12 @@ void wa_poll_input(WaInput *in) {
                 else if (sym == SDLK_PAGEDOWN) debug_menu_input(6);
                 else if (sym == SDLK_PAGEUP) debug_menu_input(7);
             } else {
-                if (sym == SDLK_ESCAPE) { g_quit = 1; in->quit = 1; }
-                else if (sym == SDLK_UP) in->key_up = 1;
+                if (sym == SDLK_UP) in->key_up = 1;
                 else if (sym == SDLK_DOWN) in->key_down = 1;
                 else if (sym == SDLK_LEFT) in->key_left = 1;
                 else if (sym == SDLK_RIGHT) in->key_right = 1;
                 else if (sym == SDLK_RETURN || sym == SDLK_SPACE || sym == SDLK_z) in->key_ok = 1;
-                else if (sym == SDLK_x || sym == SDLK_BACKSPACE) in->key_cancel = 1;
+                else if (sym == SDLK_ESCAPE || sym == SDLK_x || sym == SDLK_BACKSPACE) in->key_cancel = 1;
                 else if (sym == SDLK_PAGEUP || sym == SDLK_b) in->key_backlog = 1;
                 else if (sym == SDLK_m || sym == SDLK_TAB) in->key_menu = 1;
             }
@@ -187,6 +187,7 @@ void wa_poll_input(WaInput *in) {
 
 void wa_present(void) {
     if (!g_argb) return;
+    wa_script_sync_tone();
     wa_gfx_render_argb(g_argb);
     wa_fx_draw_weather(g_argb);
     wa_script_draw_overlay(g_argb);
@@ -214,6 +215,7 @@ int wa_wait_ms_skippable(uint32_t ms) {
 
 int wa_save_screenshot_bmp(const char *path) {
     if (!g_argb || !path) return -1;
+    wa_script_sync_tone();
     wa_gfx_render_argb(g_argb);
     wa_fx_draw_weather(g_argb);
     wa_script_draw_overlay(g_argb);
@@ -297,6 +299,7 @@ int main(int argc, char **argv) {
     const char *dump_prologue_bmp = NULL;
     const char *dump_save0_bmp = NULL;
     const char *dump_op_dir = NULL;
+    const char *dump_sysui_what = NULL, *dump_sysui_bmp = NULL;
     int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
 
 #ifdef __SWITCH__
@@ -329,6 +332,10 @@ int main(int argc, char **argv) {
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-save0") == 0 && i + 1 < argc) {
             dump_save0_bmp = argv[++i];
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--dump-sysui") == 0 && i + 2 < argc) {
+            dump_sysui_what = argv[++i];
+            dump_sysui_bmp  = argv[++i];
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-op-check") == 0 && i + 1 < argc) {
             dump_op_dir = argv[++i];
@@ -396,6 +403,11 @@ int main(int argc, char **argv) {
             wa_eve_run(2);
             wa_save_screenshot_bmp(dump_save0_bmp);
         }
+    }
+
+    if (dump_sysui_bmp) {
+        if (wa_sysui_dump(dump_sysui_what, dump_sysui_bmp) != 0)
+            fprintf(stderr, "[WA-PORT] unknown --dump-sysui screen '%s'\n", dump_sysui_what);
     }
 
     if (dump_scene_bmp) {
@@ -498,19 +510,35 @@ int main(int argc, char **argv) {
             continue;
         }
 
+        /* In-game ロードする unwinds the running script, then resumes the chosen slot here. */
+        int pending = wa_script_take_pending_load();
+        if (pending >= 0) {
+            wa_script_reset_view();
+            if (wa_load_slot(game_dir, pending) == 0 && wa_eve_resume_loaded() < 0) break;
+            continue;
+        }
+
+        wa_script_reset_view();
+        /* Title items (WATIT.pak:n2tit001): 最初から始める / 続きから始める /
+         * しおりの初期化 / 思い出のアルバム / 終了 */
         int sel = wa_run_title();
-        if (sel < 0 || sel == 4) break; /* Exit */
+        if (sel < 0 || sel == 4) break; /* 終了 */
         if (sel == 0) {
-            int rc = wa_eve_run_new_game();
-            if (rc < 0) break;
+            int slot = wa_sysui_new_game();
+            if (slot == -2) break;
+            if (slot >= 0) {
+                int rc = wa_eve_run_new_game();
+                if (rc < 0) break;
+            }
         } else if (sel == 1) {
-            int slot = wa_select_save_slot(game_dir, 0);
+            int slot = wa_sysui_pick_load();
+            if (slot == -2) break;
             if (slot >= 0 && wa_load_slot(game_dir, slot) == 0) {
                 int rc = wa_eve_resume_loaded();
                 if (rc < 0) break;
             }
         } else if (sel == 2) {
-            wa_run_sound_mode();
+            if (wa_sysui_init_saves() == -2) break;
         } else if (sel == 3) {
             wa_run_album();
         } else if (sel == 5) {

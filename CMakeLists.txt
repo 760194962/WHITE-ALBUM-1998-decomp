@@ -24,6 +24,7 @@ set(WA_GAME_SOURCES
     src/script.c
     src/eve.c
     src/extras.c
+    src/sysui.c
 )
 
 set(WA_PORT_SOURCES
@@ -49,6 +50,9 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 target_link_libraries(white-album-port PRIVATE ${SDL2_LIBRARIES})
+if(WIN32)
+    target_link_libraries(white-album-port PRIVATE gdi32)
+endif()
 if(NOT WIN32)
     target_link_libraries(white-album-port PRIVATE m)
 endif()

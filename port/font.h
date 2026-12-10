@@ -15,4 +15,25 @@ int  wa_font_draw_sjis(uint32_t *argb, int fb_w, int fb_h,
                        uint32_t color_argb, uint32_t shadow_argb,
                        const char *sjis_str, int max_chars);
 
+/* 1-bit glyph exactly like WhiteAlb.exe 0x42f030 (GetGlyphOutlineA GGO_BITMAP,
+ * "ＭＳ ゴシック" CreateFontA(size,0,...,weight 400)). The glyph's top-left lies at
+ * (cell_x + ox, cell_y + oy) where (cell_x, cell_y) is the top-left of the text cell. */
+typedef struct {
+    int w, h;      /* black box */
+    int ox, oy;    /* offset from the cell top-left */
+    const uint8_t *bits; /* w*h bytes, 0/1 */
+} WaGlyph;
+
+int  wa_font_glyph(uint16_t sjis, int size, WaGlyph *out);
+
+/* Draw Shift-JIS text with WhiteAlb-style 1-bit glyphs.
+ * Full-width chars advance `pitch`, half-width chars advance pitch/2.
+ * If shadow_argb != 0 a solid shadow is drawn at (+2,+2) first (0x42efcb).
+ * Returns the x of the next cell. */
+int  wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
+                  const char *sjis, int max_chars, int size, int pitch,
+                  uint32_t color_argb, uint32_t shadow_argb);
+/* Count drawable characters in a Shift-JIS string. */
+int  wa_text_len(const char *sjis);
+
 #endif /* WA_FONT_H */
