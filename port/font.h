@@ -30,6 +30,10 @@ int  wa_font_glyph(uint16_t sjis, int size, WaGlyph *out);
  * Full-width chars advance `pitch`, half-width chars advance pitch/2.
  * If shadow_argb != 0 a solid shadow is drawn at (+2,+2) first (0x42efcb).
  * Returns the x of the next cell. */
+/* Inline colour change inside a text string: WA_TEXT_COLOR_ESC, palette index (1 = the caller's colour).
+ * The MES 'cN' control (0x42edb0) puts these in; colours come from wa_text_set_palette(). */
+#define WA_TEXT_COLOR_ESC '\x01'
+void wa_text_set_palette(const uint32_t argb[256]);
 int  wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
                   const char *sjis, int max_chars, int size, int pitch,
                   uint32_t color_argb, uint32_t shadow_argb);

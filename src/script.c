@@ -174,6 +174,16 @@ void wa_script_init(void) {
     memset(g_mw_pal, 0, sizeof(g_mw_pal));
     load_c16_into_pal("WASYS1.pak", "n2pal000.c16", g_mw_pal);
     load_c16_into_pal("WASYS1.pak", "n2mw000.c16",  g_mw_pal);
+    {
+        /* text colours for 'cN': the system palette n2pal000 (1 white, 3 pink, 4 yellow, 5 blue) */
+        WaPalEntry sys[256];
+        uint32_t tp[256];
+        memset(sys, 0, sizeof(sys));
+        load_c16_into_pal("WASYS1.pak", "n2pal000.c16", sys);
+        for (int i = 0; i < 256; i++)
+            tp[i] = 0xFF000000u | ((uint32_t)sys[i].r << 16) | ((uint32_t)sys[i].g << 8) | sys[i].b;
+        wa_text_set_palette(tp);
+    }
     g_mw_pal_ready = 1;
 
     wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
@@ -271,7 +281,9 @@ static void load_char_asset(int id, int pos) {
     wa_present();
 }
 
-static void append_sjis_bytes(const char *s, size_t len) {
+static int g_cur_color = 1;   /* text colour index from 'cN' (1 = default) */
+
+static void append_one(const char *s, size_t len) {
     int max_lines = (g_window_mode == 2) ? WA_NOVEL_LINES : WA_BOTTOM_LINES;
     int cols = (len >= 2) ? 2 : 1;
 
@@ -287,10 +299,35 @@ static void append_sjis_bytes(const char *s, size_t len) {
 
     char *dst = g_lines[g_cur_line];
     size_t cur = strlen(dst);
+    if (cur == 0 && g_cur_color > 1) {   /* colour carries over to a new line */
+        dst[0] = WA_TEXT_COLOR_ESC;
+        dst[1] = (char)g_cur_color;
+        dst[2] = '\0';
+        cur = 2;
+    }
     if (cur + len >= WA_LINE_BYTES - 1) return;
     memcpy(dst + cur, s, len);
     dst[cur + len] = '\0';
     g_line_cols[g_cur_line] += cols;
+}
+
+/* Append Shift-JIS text (one or more characters, or a colour escape). */
+static void append_sjis_bytes(const char *s, size_t len) {
+    size_t i = 0;
+    while (i < len && s[i]) {
+        uint8_t c = (uint8_t)s[i];
+        if (c == (uint8_t)WA_TEXT_COLOR_ESC && i + 1 < len) {
+            g_cur_color = (uint8_t)s[i + 1];
+            char *dst = g_lines[g_cur_line];
+            size_t cur = strlen(dst);
+            if (cur + 2 < WA_LINE_BYTES - 1) { dst[cur] = s[i]; dst[cur + 1] = s[i + 1]; dst[cur + 2] = '\0'; }
+            i += 2;
+            continue;
+        }
+        size_t n = (c >= 0x81 && c != 0xA0 && (c < 0xA1 || c > 0xDF) && i + 1 < len) ? 2 : 1;
+        append_one(s + i, n);
+        i += n;
+    }
 }
 
 static int parse_int_arg(const char **pp) {
@@ -396,6 +433,25 @@ static void handle_command(const char **pp, int *quit_flag) {
     const char *p = *pp;
     char cmd[32];
     if (!match_cmd_prefix(&p, cmd, sizeof(cmd))) wa_scan_note("mes-unknown", cmd[0] ? cmd : "(empty)");
+
+    /* Arguments, as the exe's parser 0x431ef0 reads them: decimal numbers separated by
+     * spaces or commas, up to the first other character. Handlers parse from argbuf. */
+    static const char *const no_args[] = {
+        "damy", "moff", "ton", "toff", "pwait", "snowex", "snow", "rain", "ev_hp_half", "ev_krm_lie",
+        "STOP", NULL };
+    const char *p_after = p;
+    char argbuf[128];
+    int takes_args = 1;
+    for (int i = 0; no_args[i]; i++) if (strcmp(cmd, no_args[i]) == 0) takes_args = 0;
+    if (takes_args) {
+        size_t n = 0;
+        while ((*p_after == ' ' || *p_after == ',' || (*p_after >= '0' && *p_after <= '9')) && n + 1 < sizeof(argbuf)) {
+            argbuf[n++] = (*p_after == ',') ? ' ' : *p_after;
+            p_after++;
+        }
+        argbuf[n] = '\0';
+        p = argbuf;
+    }
     if (g_wa_scan) {
         static const char *const approx[] = {
             "pcml", "pcmf", "pcms", "pmuss", "pwait", "twait", "kwait", "ton", "toff", "pon", "poff",
@@ -482,6 +538,7 @@ static void handle_command(const char **pp, int *quit_flag) {
     } else if (strcmp(cmd, "selmess") == 0 || strcmp(cmd, "selmessex") == 0) {
         int is_ex = (strcmp(cmd, "selmessex") == 0);
         int idx = parse_int_arg(&p);
+        p = p_after;                       /* the choice text follows in the script */
         while (*p == ' ') p++;
         if (*p == '{') {
             p++;
@@ -602,7 +659,8 @@ static void handle_command(const char **pp, int *quit_flag) {
     }
 
     (void)quit_flag;
-    *pp = p;
+    /* p still inside argbuf: resume after the arguments; else the handler read on in the script */
+    *pp = (p >= argbuf && p <= argbuf + sizeof(argbuf)) ? p_after : p;
 }
 
 static void push_backlog(void) {
@@ -849,6 +907,54 @@ void wa_script_clear_screen(void) {
     wa_present();
 }
 
+#define WA_CHAR_MS_DEFAULT 18
+static int g_char_ms = WA_CHAR_MS_DEFAULT;   /* per-character delay, set by w[N] */
+static int g_instant = 0;                    /* s ... e: draw without per-character delay */
+
+/* Decimal digits after a control character (0x42ee10). Returns 1 if any were read. */
+static int parse_digits(const char **pp, const char *end, int *out) {
+    const char *p = *pp;
+    int v = 0, n = 0;
+    while (p < end && *p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); p++; n++; }
+    *pp = p;
+    *out = v;
+    return n > 0;
+}
+
+/* Run the exe's escape expander 0x431ad0(src, out, &has_out) on the text after '%'.
+ * Returns the bytes consumed; out is empty when the escape prints nothing. */
+#define ESC_SRC_VA 0x00600000u
+#define ESC_OUT_VA 0x00600100u
+#define ESC_FLG_VA 0x00600200u
+static int expand_escape(const char *src, const char *end, char *out, size_t cap) {
+    out[0] = '\0';
+    size_t n = (size_t)(end - src);
+    if (n > 32) n = 32;
+    for (size_t i = 0; i < 40; i++) wa_x86_wr(ESC_SRC_VA + (uint32_t)i, 1, i < n ? (uint8_t)src[i] : 0);
+    for (uint32_t i = 0; i < 64; i++) wa_x86_wr(ESC_OUT_VA + i, 1, 0);
+    wa_x86_wr(ESC_FLG_VA, 4, 0);
+    int32_t used = wa_x86_call(0x431ad0u, 3, (int32_t)ESC_SRC_VA, (int32_t)ESC_OUT_VA, (int32_t)ESC_FLG_VA);
+    if (wa_x86_rd(ESC_FLG_VA, 4)) {
+        size_t k = 0;
+        while (k + 1 < cap && k < 63) {
+            char ch = (char)wa_x86_rd(ESC_OUT_VA + (uint32_t)k, 1);
+            if (!ch) break;
+            out[k++] = ch;
+        }
+        out[k] = '\0';
+    }
+    if (g_wa_scan) {
+        char key[12];
+        size_t m = (size_t)(used > 0 && used < 10 ? used : 1);
+        if (m > n) m = n;
+        key[0] = '%';
+        memcpy(key + 1, src, m);
+        key[m + 1] = '\0';
+        wa_scan_note(out[0] ? "mes-escape-ok" : "mes-escape-empty", key);
+    }
+    return (used > 0 && (size_t)used <= n) ? (int)used : 0;
+}
+
 int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int window_mode) {
     char mes_name[32];
     snprintf(mes_name, sizeof(mes_name), "n2mes%03d.mes", mes_id);
@@ -889,6 +995,8 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
     int waits_hit = 0;
     int quit_flag = 0;
     int ret_title = 0;
+    g_instant = 0;
+    g_cur_color = 1;
 
     while (p < end && *p && !quit_flag && !ret_title) {
         uint8_t c = (uint8_t)*p;
@@ -906,15 +1014,12 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
         } else if (c == '#') {
             p++;
             handle_command(&p, &quit_flag);
-        } else if (c == '%' && p + 5 < end && p[1] == 'N') {
-            /* %N0000 -> protagonist given name */
-            if (g_wa_scan) {
-                char k[8];
-                memcpy(k, p, 6); k[6] = '\0';
-                wa_scan_note("mes-escape-wrong", k);
-            }
-            append_sjis_bytes(g_wa_state.protag_name, strlen(g_wa_state.protag_name));
-            p += 6;
+        } else if (c == '%' && g_wa_exe_version == WA_VER_201) {
+            /* %N / %F / %DAY / %PRODAY / %MDW / %PMDW: the exe's own expander (0x431ad0) */
+            char out[64];
+            int used = expand_escape(p + 1, end, out, sizeof(out));
+            if (out[0]) append_sjis_bytes(out, strlen(out));
+            p += 1 + used;
         } else if (c == '$') {
             append_sjis_bytes(g_wa_state.protag_name, strlen(g_wa_state.protag_name));
             p++;
@@ -935,7 +1040,7 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
                 if (wr < 0)   { quit_flag = 1; break; }
             }
             g_waiting_click = 0;
-        } else if (c == 'o' || (c == 'a' && g_window_mode == 2)) {
+        } else if (c == 'o') {
             p++;
             push_backlog();
             clear_text();
@@ -943,15 +1048,44 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
             p++;
             int max_lines = (g_window_mode == 2) ? WA_NOVEL_LINES : WA_BOTTOM_LINES;
             if (g_cur_line + 1 < max_lines) g_cur_line++;
-        } else if (c == 'w' && p + 1 < end && p[1] >= '0' && p[1] <= '9') {
-            /* Inline w<N> wait (e.g., #monw50 -> #mon + w50) */
+        } else if (c == 'w') {
+            /* w[N]: character speed (N, or the window default) */
             p++;
-            int ms = parse_int_arg(&p);
-            if (ms > 0 && stop_after_waits <= 0) {
+            int n = 0;
+            g_char_ms = parse_digits(&p, end, &n) ? n : WA_CHAR_MS_DEFAULT;
+        } else if (c == 't') {
+            /* tN: wait N ms */
+            p++;
+            int n = 0;
+            if (parse_digits(&p, end, &n) && n > 0 && stop_after_waits <= 0 && !g_instant) {
                 wa_present();
-                wa_wait_ms_skippable((uint32_t)ms * 10u);
+                wa_wait_ms_skippable((uint32_t)n);
             }
-        } else if (c == 's' || c == 'v' || c == 'e' || c == 'h' || c == 'p' || c == '\r' || c == '\n') {
+        } else if (c == 'c' || c == 'b' || c == 'f' || c == 'x' || c == 'y' || c == 'z' || c == 'j') {
+            /* cN text colour, bN shadow colour, fN font size, x/y position, zN glyph, jN indent */
+            p++;
+            int n = 0, has = parse_digits(&p, end, &n);
+            if (c == 'c') {
+                char esc[3] = { WA_TEXT_COLOR_ESC, (char)((has && n > 0 && n < 256) ? n : 1), 0 };
+                append_sjis_bytes(esc, 2);
+            } else if (c == 'j') {
+                for (int k = 0; k < (has ? n : 1) && k < 40; k++) append_sjis_bytes("\x81\x40", 2);
+            }
+        } else if (c == 's') {           /* s ... e: show instantly */
+            p++;
+            g_instant = 1;
+        } else if (c == 'e') {
+            p++;
+            g_instant = 0;
+        } else if (c == 'i') {           /* i: flush now */
+            p++;
+            if (stop_after_waits <= 0) wa_present();
+        } else if (c == 'h' || c == 'd' || c == 'u' || c == 'q' || c == 'a') {
+            /* clear the window (a/h/d/u: new page; q: back to the top-left) */
+            p++;
+            push_backlog();
+            clear_text();
+        } else if (c == 'g' || c == 'n' || c == 'v' || c == ' ' || c == '\r' || c == '\n') {
             p++;
         } else if (c >= 0x81 && p + 1 < end) {
             /* 2-byte Shift-JIS character */
@@ -961,9 +1095,9 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
                 WaInput in;
                 wa_poll_input(&in);
                 if (in.quit) { quit_flag = 1; break; }
-                if (!in.key_skip && !g_skip_read) {
+                if (!in.key_skip && !g_skip_read && !g_instant && g_char_ms > 0) {
                     wa_present();
-                    wa_sleep_ms(18);
+                    wa_sleep_ms((uint32_t)g_char_ms);
                 }
             }
         } else {

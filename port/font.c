@@ -326,10 +326,19 @@ static const uint8_t *next_sjis(const uint8_t *p, uint16_t *code, int *wide) {
     return p + 1;
 }
 
+static uint32_t g_text_pal[256];
+
+void wa_text_set_palette(const uint32_t argb[256]) {
+    memcpy(g_text_pal, argb, sizeof(g_text_pal));
+}
+
 int wa_text_len(const char *sjis) {
     const uint8_t *p = (const uint8_t *)sjis;
     int n = 0;
-    while (p && *p) { uint16_t c; int w; p = next_sjis(p, &c, &w); n++; }
+    while (p && *p) {
+        if (*p == (uint8_t)WA_TEXT_COLOR_ESC) { p += p[1] ? 2 : 1; continue; }
+        uint16_t c; int w; p = next_sjis(p, &c, &w); n++;
+    }
     return n;
 }
 
@@ -353,7 +362,14 @@ int wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
     if (!argb || !sjis) return x;
     const uint8_t *p = (const uint8_t *)sjis;
     int n = 0;
+    const uint32_t base_col = color_argb;
     while (*p && (max_chars < 0 || n < max_chars)) {
+        if (*p == (uint8_t)WA_TEXT_COLOR_ESC) {
+            uint8_t idx = p[1];
+            color_argb = (idx <= 1 || !g_text_pal[idx]) ? base_col : g_text_pal[idx];
+            p += idx ? 2 : 1;
+            continue;
+        }
         uint16_t code; int wide;
         p = next_sjis(p, &code, &wide);
         WaGlyph g;
