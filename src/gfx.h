@@ -48,6 +48,8 @@ void wa_gfx_blit_gad(const uint8_t *gad, size_t gad_size, uint32_t frame,
 void wa_gfx_set_setp(int preset, int first_idx);
 int  wa_gfx_get_setp(void);
 void wa_gfx_set_darken(int amt, int first_idx);
+/* White flash level (0 = off) for the MES 'f' command (0x40ba00). */
+void wa_gfx_set_flash(int amt);
 
 /* Render g_wa_fb + g_wa_pal_cur into a 640x480 ARGB8888 texture buffer. */
 void wa_gfx_render_argb(uint32_t *argb);

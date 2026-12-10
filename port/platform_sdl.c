@@ -21,6 +21,7 @@
 #include "sysui.h"
 #include "schedule.h"
 #include "mapsel.h"
+#include "panel.h"
 #include "x86_logic.h"
 #include "script.h"
 #include "scan.h"
@@ -399,7 +400,7 @@ int main(int argc, char **argv) {
     const char *dump_save0_bmp = NULL;
     const char *dump_op_dir = NULL;
     const char *dump_sysui_what = NULL, *dump_sysui_bmp = NULL;
-    const char *dump_schedule_bmp = NULL, *dump_map_bmp = NULL;
+    const char *dump_schedule_bmp = NULL, *dump_map_bmp = NULL, *dump_panel_bmp = NULL;
     int selftest_argi = -1, selftest_eve = 0;
     int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
     const char *scan_out = NULL;
@@ -452,6 +453,9 @@ int main(int argc, char **argv) {
             selftest_argi = i;
             g_headless = 1;
             break;
+        } else if (strcmp(argv[i], "--dump-panel") == 0 && i + 1 < argc) {
+            dump_panel_bmp = argv[++i];
+            g_headless = 1;
         } else if (strcmp(argv[i], "--dump-map") == 0 && i + 1 < argc) {
             dump_map_bmp = argv[++i];
             g_headless = 1;
@@ -540,6 +544,14 @@ int main(int argc, char **argv) {
         if (wa_load_slot(game_dir, 0) == 0) {
             wa_eve_run(2);
             wa_save_screenshot_bmp(dump_save0_bmp);
+        }
+    }
+
+    if (dump_panel_bmp) {
+        if (wa_load_slot(game_dir, 0) == 0) {
+            wa_eve_run(2);
+            wa_panel_set(1, 1);
+            wa_save_screenshot_bmp(dump_panel_bmp);
         }
     }
 

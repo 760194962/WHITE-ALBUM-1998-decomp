@@ -8,6 +8,7 @@
 #include "gfx.h"
 #include "wa.h"
 #include "x86_logic.h"
+#include "panel.h"
 #include "exe_data.h"
 
 #include <ctype.h>
@@ -44,7 +45,6 @@ static int        g_window_mode = 0; /* 0=bottom box, 1=mini, 2=full-screen nove
 static int        g_ui_hidden   = 0; /* B button / right-click pure background toggle */
 static int        g_waiting_click = 0;
 static int        g_time_panel  = 0;
-static int        g_param_panel = 0;
 static char       g_speaker_sjis[64];
 static char       g_lines[WA_MAX_LINES][WA_LINE_BYTES];
 static int        g_line_cols[WA_MAX_LINES];
@@ -54,6 +54,7 @@ static int        g_last_choice = 0;
 static int        g_pending_kg_id  = -1;
 static int        g_pending_kg_pos = 0;
 static int        g_setp        = 0;  /* #setp colour preset (0..17) */
+static int        g_cur_mus     = -1; /* music track started by #bgx */
 static int        g_skip_read   = 0;  /* 見た文章を速く */
 static int        g_pending_load = -1;
 static uint8_t   *g_cur_gad = NULL;   /* n2cur000.gad key-wait cursor */
@@ -575,14 +576,57 @@ static void handle_command(const char **pp, int *quit_flag) {
     } else if (strcmp(cmd, "setp") == 0) {
         int v = parse_int_arg(&p);
         g_setp = (v >= 0 && v < 18) ? v : 0;
+    } else if (strcmp(cmd, "p") == 0) {
+        /* p tone fade: 0x40baa0(tone, frames) - colour tone preset (night, dusk, sepia ...) */
+        int v = parse_int_arg(&p);
+        int frames = parse_int_arg(&p);
+        g_setp = (v >= 0 && v < 18) ? v : 0;
+        if (frames > 0 && !g_wa_scan) { wa_present(); wa_wait_ms_skippable((uint32_t)frames * 16u); }
+    } else if (strcmp(cmd, "f") == 0) {
+        /* f flash: 0x40ba00 - 0: brighten 0xe6 at once, 100 ms, back; 1: brighten 0xc8, fade back */
+        int v = parse_int_arg(&p);
+        if (!g_wa_scan) {
+            wa_gfx_set_flash(v == 1 ? 0xc8 : 0xe6);
+            wa_present();
+            wa_wait_ms_skippable(v == 1 ? 48u : 100u);
+            for (int k = 2; k >= 0; k--) {
+                wa_gfx_set_flash((v == 1 ? 0xc8 : 0xe6) * k / 3);
+                wa_present();
+                wa_wait_ms_skippable(16u);
+            }
+        }
+        wa_gfx_set_flash(0);
+    } else if (strcmp(cmd, "q") == 0) {
+        /* q quake strength 0..4 (0x40b8f0) */
+        int v = parse_int_arg(&p);
+        if (v < 0) v = 0;
+        if (v > 4) v = 4;
+        if (!g_wa_scan) wa_fx_shake(3 + v * 3, 250 + v * 100);
+    } else if (strcmp(cmd, "bgx") == 0 || strcmp(cmd, "bgy") == 0) {
+        /* bgx id [music]: 0x40ccd0 - change music if it differs, then the background */
+        int id = parse_int_arg(&p);
+        int mus = parse_int_arg(&p);
+        if (mus >= 0 && mus != g_cur_mus) { wa_bgm_play(mus, 1); g_cur_mus = mus; }
+        if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1);
+    } else if (strcmp(cmd, "bgplace") == 0) {
+        /* bgplace a b c: bg 1000*a + place table[0x47175c] (0x444010) */
+        int a = parse_int_arg(&p);
+        int t1 = parse_int_arg(&p);
+        int t2 = parse_int_arg(&p);
+        (void)t1;
+        if (a >= 0 && g_wa_exe_version == WA_VER_201) {
+            wa_state_sync_to_raw();
+            int32_t kind = (int32_t)wa_x86_rd(0x47175cu, 4);
+            int32_t base = (int32_t)wa_x86_rd(0x444010u + 4u * (uint32_t)kind, 4);
+            load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 1000 * a + base, t2 > 0 ? 1 : 0);
+        }
     } else if (strcmp(cmd, "ton") == 0) {
         g_time_panel = 1;
     } else if (strcmp(cmd, "toff") == 0) {
         g_time_panel = 0;
-    } else if (strcmp(cmd, "pon") == 0) {
-        g_param_panel = 1;
-    } else if (strcmp(cmd, "poff") == 0) {
-        g_param_panel = 0;
+    } else if (strcmp(cmd, "pon") == 0 || strcmp(cmd, "poff") == 0) {
+        int v = parse_int_arg(&p);
+        wa_panel_set(cmd[1] == 'o' && cmd[2] == 'n', v > 0);
     } else if (strcmp(cmd, "wait") == 0 || strcmp(cmd, "kwait") == 0) {
         int t = parse_int_arg(&p);
         if (t > 0) wa_wait_ms_skippable((uint32_t)t * 16u);
@@ -1329,15 +1373,8 @@ void wa_script_draw_overlay(uint32_t *argb) {
                           26, 20, 16, 0xFFFFFFFFu, 0xFF000000u, buf, -1);
     }
 
-    /* Optional SLG Parameter panel (#pon) */
-    if (g_param_panel) {
-        char buf[64];
-        snprintf(buf, sizeof(buf), "HP:%3d  KRM:%2d", g_wa_state.hp, g_wa_state.karma);
-        blend_rect(argb, WA_SCREEN_W - 180, 14, 164, 28, 12, 24, 52, 190);
-        draw_border(argb, WA_SCREEN_W - 180, 14, 164, 28, 0xFFB8DCFFu);
-        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                          WA_SCREEN_W - 170, 20, 16, 0xFFFFE088u, 0xFF000000u, buf, -1);
-    }
+    /* Date + HP panel (#pon) */
+    wa_panel_draw(argb);
 
     int show_choices = g_choice_active && g_choice_count > 0;
 

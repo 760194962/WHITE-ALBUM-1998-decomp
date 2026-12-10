@@ -238,6 +238,9 @@ void wa_gfx_set_setp(int preset, int first_idx) {
     g_setp_first = first_idx;
 }
 int  wa_gfx_get_setp(void) { return g_setp_preset; }
+static int g_flash_amt = 0;
+void wa_gfx_set_flash(int amt) { g_flash_amt = amt < 0 ? 0 : (amt > 255 ? 255 : amt); }
+
 void wa_gfx_set_darken(int amt, int first_idx) {
     g_dark_amt = amt;
     g_dark_first = first_idx;
@@ -269,6 +272,10 @@ void wa_gfx_render_argb(uint32_t *argb) {
                 if (!op->fr && !op->fg && !op->fb) break;
                 tone_apply(c, op);
             }
+        }
+        if (g_flash_amt > 0 && i >= g_setp_first) {   /* 'f' flash: 0x435c40 mode 0, all channels */
+            WaToneOp w = { (uint8_t)g_flash_amt, 1, 1, 1, 0 };
+            tone_apply(c, &w);
         }
         if (g_dark_amt > 0 && i >= g_dark_first) {
             WaToneOp d = { (uint8_t)g_dark_amt, 1, 1, 1, 1 };
