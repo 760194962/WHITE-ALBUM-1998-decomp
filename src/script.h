@@ -7,8 +7,20 @@ void wa_script_init(void);
 void wa_script_shutdown(void);
 
 /* Execute a block inside WAMES.pak:n2mes%03d.mes.
- * If stop_after_waits > 0 (for headless screenshot testing), stops after N 'k' waits. */
+ * window_mode: 0 = bottom dialogue box (n2mw000.gad),
+ *              1 = system/mini window,
+ *              2 = full-screen novel {a ...} mode.
+ * If stop_after_waits > 0 (for headless screenshot testing), stops after N 'k' waits.
+ * Returns 0 on block completion, 1 if return-to-title requested, -1 on quit. */
+int  wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int window_mode);
 int  wa_script_run_mes(int mes_id, int block_id, int stop_after_waits);
+
+/* Choice result helpers for EVE choice-branch opcodes (0x32, 0x33, 0x3eb). */
+int  wa_script_last_choice(void);
+int  wa_script_run_pending_choice(void);
+
+/* Clear active message text, character sprites, and overlays. */
+void wa_script_clear_screen(void);
 
 /* Draw active message window + speaker name + Japanese dialogue text onto ARGB8888. */
 void wa_script_draw_overlay(uint32_t *argb);

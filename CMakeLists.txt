@@ -22,6 +22,7 @@ set(WA_GAME_SOURCES
     src/game_state.c
     src/title_op.c
     src/script.c
+    src/eve.c
     src/extras.c
 )
 

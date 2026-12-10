@@ -12,6 +12,7 @@
 #include "debug_menu.h"
 #include "disc.h"
 #include "effects.h"
+#include "eve.h"
 #include "exe_data.h"
 #include "extras.h"
 #include "font.h"
@@ -293,6 +294,8 @@ int main(int argc, char **argv) {
     const char *dump_title_bmp = NULL;
     const char *dump_logo_bmp = NULL;
     const char *dump_scene_bmp = NULL;
+    const char *dump_prologue_bmp = NULL;
+    const char *dump_save0_bmp = NULL;
     const char *dump_op_dir = NULL;
     int dump_scene_mes = 10, dump_scene_blk = 1, dump_scene_waits = 2;
 
@@ -320,6 +323,12 @@ int main(int argc, char **argv) {
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-logo") == 0 && i + 1 < argc) {
             dump_logo_bmp = argv[++i];
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--dump-prologue") == 0 && i + 1 < argc) {
+            dump_prologue_bmp = argv[++i];
+            g_headless = 1;
+        } else if (strcmp(argv[i], "--dump-save0") == 0 && i + 1 < argc) {
+            dump_save0_bmp = argv[++i];
             g_headless = 1;
         } else if (strcmp(argv[i], "--dump-op-check") == 0 && i + 1 < argc) {
             dump_op_dir = argv[++i];
@@ -374,6 +383,19 @@ int main(int argc, char **argv) {
         }
         free(bg);
         free(btn);
+    }
+
+    if (dump_prologue_bmp) {
+        wa_state_reset();
+        wa_eve_run(2);
+        wa_save_screenshot_bmp(dump_prologue_bmp);
+    }
+
+    if (dump_save0_bmp) {
+        if (wa_load_slot(game_dir, 0) == 0) {
+            wa_eve_run(2);
+            wa_save_screenshot_bmp(dump_save0_bmp);
+        }
     }
 
     if (dump_scene_bmp) {
@@ -479,14 +501,13 @@ int main(int argc, char **argv) {
         int sel = wa_run_title();
         if (sel < 0 || sel == 4) break; /* Exit */
         if (sel == 0) {
-            wa_state_reset();
-            wa_script_run_mes(10, 0, 0);
-            wa_script_run_mes(10, 1, 0);
+            int rc = wa_eve_run_new_game();
+            if (rc < 0) break;
         } else if (sel == 1) {
-            if (wa_load_slot(game_dir, 0) == 0) {
-                wa_script_run_mes(g_wa_state.cur_mes, g_wa_state.cur_block, 0);
-            } else {
-                wa_script_run_mes(10, 1, 0);
+            int slot = wa_select_save_slot(game_dir, 0);
+            if (slot >= 0 && wa_load_slot(game_dir, slot) == 0) {
+                int rc = wa_eve_resume_loaded();
+                if (rc < 0) break;
             }
         } else if (sel == 2) {
             wa_run_sound_mode();

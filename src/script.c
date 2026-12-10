@@ -1,5 +1,6 @@
 #include "script.h"
 #include "effects.h"
+#include "eve.h"
 #include "font.h"
 #include "game_state.h"
 #include "gfx.h"
@@ -10,9 +11,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define WA_MAX_CHARS   3
-#define WA_MAX_LINES   4
-#define WA_LINE_BYTES  256
+#define WA_MAX_CHARS       3
+#define WA_MAX_LINES       14
+#define WA_BOTTOM_LINES    3
+#define WA_NOVEL_LINES     13
+#define WA_WRAP_COLS       42 /* 21 full-width Japanese chars per line */
+#define WA_LINE_BYTES      256
 
 typedef struct {
     uint8_t *grp;
@@ -27,15 +31,23 @@ static WaCharSlot g_chars[WA_MAX_CHARS];
 
 static uint8_t   *g_mw_gad = NULL;
 static size_t     g_mw_sz  = 0;
+static WaPalEntry g_mw_pal[256];
+static int        g_mw_pal_ready = 0;
 
 static int        g_msg_visible = 0;
+static int        g_window_mode = 0; /* 0=bottom box, 1=mini, 2=full-screen novel */
 static int        g_ui_hidden   = 0; /* B button / right-click pure background toggle */
+static int        g_waiting_click = 0;
 static int        g_time_panel  = 0;
 static int        g_param_panel = 0;
 static char       g_speaker_sjis[64];
 static char       g_lines[WA_MAX_LINES][WA_LINE_BYTES];
+static int        g_line_cols[WA_MAX_LINES];
 static int        g_cur_line = 0;
 static int        g_visible_chars = -1; /* -1 = all */
+static int        g_last_choice = 0;
+static int        g_pending_kg_id  = -1;
+static int        g_pending_kg_pos = 0;
 
 /* Text Backlog / History (X button / PageUp / B key) */
 #define WA_BACKLOG_MAX 64
@@ -60,21 +72,27 @@ static int        g_choice_sel    = 0;
 static char       g_choice_prompt[128];
 static char       g_choice_text[WA_MAX_CHOICES][128];
 
-/* Protagonist default name (Shift-JIS: 冬弥 = 0x93 0x7E 0x96 0xED) */
-static char       g_protag_name[32] = "\x93\x7e\x96\xed";
-
-/* Speaker name table (Shift-JIS, matches WhiteAlb.exe .data):
- *   0=由綺, 1=理奈, 2=美咲, 3=はるか, 4=マナ, 5=弥生, 6=彰, 7=英二, 8=冬弥 */
-static const char *k_speaker_names[9] = {
-    "\x97\x52\x8b\x5d",             /* 0: 由綺 */
-    "\x97\x9d\x93\xde",             /* 1: 理奈 */
-    "\x94\xfc\x8d\xe7",             /* 2: 美咲 */
-    "\x82\xcd\x82\xe9\x82\xa9",     /* 3: はるか */
-    "\x83\x7d\x83\x69",             /* 4: マナ */
-    "\x96\xed\x90\xb6",             /* 5: 弥生 */
-    "\x8f\xb2",                     /* 6: 彰 */
-    "\x89\x70\x93\xf1",             /* 7: 英二 */
-    "\x93\x7e\x96\xed"              /* 8: 冬弥 (protagonist) */
+/* Speaker name table (Shift-JIS, matches WhiteAlb.exe 0x44bcf0 + 0x441370):
+ *   0=由綺, 1=理奈, 2=はるか, 3=美咲, 4=マナ, 5=弥生, 6=彰, 7=英二, 8=主人公,
+ *   9=男, 10=女, 11=？, 12=女の子, 13=親父, 14=のぶこ, 15=イヅミ, 16=マスター */
+static const char * const k_speaker_names[17] = {
+    "\x97\x52\x8b\x5d",                 /* 0: 由綺 */
+    "\x97\x9d\x93\xe0",                 /* 1: 理奈 */
+    "\x82\xcd\x82\xe9\x82\xa9",         /* 2: はるか */
+    "\x94\xfc\x8d\xe7",                 /* 3: 美咲 */
+    "\x83\x7d\x83\x69",                 /* 4: マナ */
+    "\x96\xed\x90\xb6",                 /* 5: 弥生 */
+    "\x8f\xb2",                         /* 6: 彰 */
+    "\x89\x70\x93\xf1",                 /* 7: 英二 */
+    "",                                 /* 8: protagonist */
+    "\x92\x6a",                         /* 9: 男 */
+    "\x8f\x97",                         /* 10: 女 */
+    "\x81\x48",                         /* 11: ？ */
+    "\x8f\x97\x82\xcc\x8e\x71",         /* 12: 女の子 */
+    "\x90\x65\x95\x83",                 /* 13: 親父 */
+    "\x82\xcc\x82\xd4\x82\xb1",         /* 14: のぶこ */
+    "\x83\x43\x83\x64\x83\x7e",         /* 15: イヅミ */
+    "\x83\x7d\x83\x58\x83\x5e\x81\x5b"  /* 16: マスター */
 };
 
 static uint32_t rd_u32(const uint8_t *p) {
@@ -98,6 +116,7 @@ static void clear_chars(void) {
 
 static void clear_text(void) {
     memset(g_lines, 0, sizeof(g_lines));
+    memset(g_line_cols, 0, sizeof(g_line_cols));
     g_cur_line = 0;
     g_visible_chars = -1;
 }
@@ -120,14 +139,33 @@ static void compose_scene(void) {
     }
 }
 
+static void load_c16_into_pal(const char *pak, const char *name, WaPalEntry pal[256]) {
+    size_t sz = 0;
+    uint8_t *buf = wa_pak_load(pak, name, &sz);
+    if (buf) {
+        wa_c16_apply(buf, sz, pal);
+        free(buf);
+    }
+}
+
 void wa_script_init(void) {
     memset(g_chars, 0, sizeof(g_chars));
     for (int i = 0; i < WA_MAX_CHARS; i++) g_chars[i].id = -1;
     clear_text();
     g_speaker_sjis[0] = '\0';
     g_msg_visible = 0;
+    g_window_mode = 0;
+    g_waiting_click = 0;
+    g_last_choice = 0;
+    g_pending_kg_id = -1;
+    g_pending_kg_pos = 0;
 
-    /* Load system palette + message window graphics (WASYS1.pak) */
+    /* Load dedicated message window palette (n2pal000 + n2mw000) & GAD frames */
+    memset(g_mw_pal, 0, sizeof(g_mw_pal));
+    load_c16_into_pal("WASYS1.pak", "n2pal000.c16", g_mw_pal);
+    load_c16_into_pal("WASYS1.pak", "n2mw000.c16",  g_mw_pal);
+    g_mw_pal_ready = 1;
+
     wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
     wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
     if (!g_mw_gad) {
@@ -163,6 +201,27 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
     wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
     wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
     wa_gfx_load_c16(pak, c16_name, 0);
+
+    if (g_pending_kg_id >= 0) {
+        int kid = g_pending_kg_id;
+        int kpos = g_pending_kg_pos;
+        g_pending_kg_id = -1;
+        char cgrp[32], cc16[32];
+        snprintf(cgrp, sizeof(cgrp), "n2ch%04d.grp", kid);
+        snprintf(cc16, sizeof(cc16), "n2ch%04d.c16", kid);
+        size_t csz = 0;
+        uint8_t *cbuf = wa_pak_load("WACH.pak", cgrp, &csz);
+        if (cbuf) {
+            int slot = (kpos >= 0 && kpos < WA_MAX_CHARS) ? kpos : 0;
+            free(g_chars[slot].grp);
+            g_chars[slot].grp = cbuf;
+            g_chars[slot].grp_sz = csz;
+            g_chars[slot].id = kid;
+            g_chars[slot].pos = kpos;
+            wa_gfx_load_c16("WACH.pak", cc16, 0);
+        }
+    }
+
     compose_scene();
     if (fade > 0) wa_gfx_fade_from_black(10);
     else { wa_gfx_pal_commit(); wa_present(); }
@@ -189,11 +248,24 @@ static void load_char_asset(int id, int pos) {
 }
 
 static void append_sjis_bytes(const char *s, size_t len) {
+    int max_lines = (g_window_mode == 2) ? WA_NOVEL_LINES : WA_BOTTOM_LINES;
+    int cols = (len >= 2) ? 2 : 1;
+
+    if (g_cur_line < max_lines && g_line_cols[g_cur_line] + cols > WA_WRAP_COLS) {
+        if (g_cur_line + 1 < max_lines) {
+            g_cur_line++;
+        } else if (g_window_mode != 2) {
+            /* Bottom box full (3 lines): keep inside last line if needed or scroll */
+            return;
+        }
+    }
+
     char *dst = g_lines[g_cur_line];
     size_t cur = strlen(dst);
     if (cur + len >= WA_LINE_BYTES - 1) return;
     memcpy(dst + cur, s, len);
     dst[cur + len] = '\0';
+    g_line_cols[g_cur_line] += cols;
 }
 
 static int parse_int_arg(const char **pp) {
@@ -274,6 +346,12 @@ static void handle_command(const char **pp, int *quit_flag) {
         (void)t1;
         clear_chars();
         if (id >= 0) load_bg_asset("WAHG.pak", "n2hg%03d.grp", "n2hg%03d.c16", id, t2 > 0 ? 1 : 0);
+    } else if (strcmp(cmd, "setkg") == 0) {
+        int id = parse_int_arg(&p);
+        int pos = parse_int_arg(&p);
+        if (pos < 0) pos = 0;
+        g_pending_kg_id = id;
+        g_pending_kg_pos = pos;
     } else if (strcmp(cmd, "kg") == 0 || strcmp(cmd, "mkg") == 0) {
         int id = parse_int_arg(&p);
         int pos = parse_int_arg(&p);
@@ -298,9 +376,10 @@ static void handle_command(const char **pp, int *quit_flag) {
         while (*q == ' ') q++;
         if (*q >= '0' && *q <= '9') {
             int nid = parse_int_arg(&p);
-            if (nid >= 0 && nid < 9) {
-                snprintf(g_speaker_sjis, sizeof(g_speaker_sjis), "%s",
-                         (nid == 8) ? g_protag_name : k_speaker_names[nid]);
+            if (nid == 8) {
+                snprintf(g_speaker_sjis, sizeof(g_speaker_sjis), "%s", g_wa_state.protag_name);
+            } else if (nid >= 0 && nid < 17) {
+                snprintf(g_speaker_sjis, sizeof(g_speaker_sjis), "%s", k_speaker_names[nid]);
             } else {
                 g_speaker_sjis[0] = '\0';
             }
@@ -323,6 +402,7 @@ static void handle_command(const char **pp, int *quit_flag) {
         /* Consume optional numeric args */
         while (*p == ' ' || (*p >= '0' && *p <= '9')) p++;
     } else if (strcmp(cmd, "selmess") == 0 || strcmp(cmd, "selmessex") == 0) {
+        int is_ex = (strcmp(cmd, "selmessex") == 0);
         int idx = parse_int_arg(&p);
         while (*p == ' ') p++;
         if (*p == '{') {
@@ -343,11 +423,18 @@ static void handle_command(const char **pp, int *quit_flag) {
             }
             tmp[ti] = '\0';
             if (*p == '}') p++;
-            if (idx == 0) {
-                snprintf(g_choice_prompt, sizeof(g_choice_prompt), "%s", tmp);
-            } else if (idx >= 1 && idx <= WA_MAX_CHOICES) {
-                snprintf(g_choice_text[idx - 1], sizeof(g_choice_text[0]), "%s", tmp);
-                if (idx > g_choice_count) g_choice_count = idx;
+            if (!is_ex) {
+                if (idx == 0) {
+                    snprintf(g_choice_prompt, sizeof(g_choice_prompt), "%s", tmp);
+                } else if (idx >= 1 && idx <= WA_MAX_CHOICES) {
+                    snprintf(g_choice_text[idx - 1], sizeof(g_choice_text[0]), "%s", tmp);
+                    if (idx > g_choice_count) g_choice_count = idx;
+                }
+            } else {
+                if (idx >= 0 && idx < WA_MAX_CHOICES) {
+                    snprintf(g_choice_text[idx], sizeof(g_choice_text[0]), "%s", tmp);
+                    if (idx + 1 > g_choice_count) g_choice_count = idx + 1;
+                }
             }
         }
     } else if (strcmp(cmd, "ton") == 0) {
@@ -543,7 +630,76 @@ static int wait_for_click(void) {
     }
 }
 
-int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
+static int run_choice_menu(void) {
+    if (g_choice_count <= 0) return -1;
+    g_choice_active = 1;
+    g_choice_sel = 0;
+    int chosen_result = 0;
+    while (1) {
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) {
+            g_choice_active = 0;
+            g_choice_count = 0;
+            return -2;
+        }
+        if (in.key_up) {
+            g_choice_sel = (g_choice_sel + g_choice_count - 1) % g_choice_count;
+            wa_se_play_id(3);
+        } else if (in.key_down) {
+            g_choice_sel = (g_choice_sel + 1) % g_choice_count;
+            wa_se_play_id(3);
+        }
+        int cx = 120, cy0 = 160, cw = 400, ch = 36;
+        for (int i = 0; i < g_choice_count; i++) {
+            int ry = cy0 + i * 44;
+            if (in.mouse_x >= cx && in.mouse_x <= cx + cw &&
+                in.mouse_y >= ry && in.mouse_y <= ry + ch) {
+                g_choice_sel = i;
+                if (in.mouse_left_click) {
+                    wa_se_play_id(0);
+                    chosen_result = i;
+                    g_choice_active = 0;
+                    break;
+                }
+            }
+        }
+        if (!g_choice_active) break;
+        if (in.key_ok) {
+            wa_se_play_id(0);
+            chosen_result = g_choice_sel;
+            g_choice_active = 0;
+            break;
+        }
+        wa_present();
+        wa_sleep_ms(16);
+    }
+    g_choice_active = 0;
+    g_choice_count = 0;
+    g_last_choice = chosen_result;
+    return chosen_result;
+}
+
+int wa_script_last_choice(void) {
+    return g_last_choice;
+}
+
+int wa_script_run_pending_choice(void) {
+    if (g_choice_count <= 0) return -1;
+    return run_choice_menu();
+}
+
+void wa_script_clear_screen(void) {
+    clear_text();
+    clear_chars();
+    g_speaker_sjis[0] = '\0';
+    g_msg_visible = 0;
+    g_waiting_click = 0;
+    compose_scene();
+    wa_present();
+}
+
+int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int window_mode) {
     char mes_name[32];
     snprintf(mes_name, sizeof(mes_name), "n2mes%03d.mes", mes_id);
     size_t sz = 0;
@@ -572,44 +728,65 @@ int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
 
     clear_text();
     g_speaker_sjis[0] = '\0';
+    g_window_mode = window_mode;
+    if (window_mode == 2) g_msg_visible = 1;
+    g_waiting_click = 0;
     g_choice_active = 0;
     g_choice_count  = 0;
     g_choice_sel    = 0;
     g_choice_prompt[0] = '\0';
     int waits_hit = 0;
     int quit_flag = 0;
-    int chosen_result = 0;
+    int ret_title = 0;
 
-    while (p < end && *p && !quit_flag) {
+    while (p < end && *p && !quit_flag && !ret_title) {
         uint8_t c = (uint8_t)*p;
         if (c == '{') {
-            p++;
+            if (p + 1 < end && p[1] == 'a') {
+                g_window_mode = 2;
+                g_msg_visible = 1;
+                clear_text();
+                p += 2;
+            } else {
+                p++;
+            }
         } else if (c == '}') {
             break;
         } else if (c == '#') {
             p++;
             handle_command(&p, &quit_flag);
         } else if (c == '%' && p + 5 < end && p[1] == 'N') {
-            /* %N0000 -> protagonist name */
-            append_sjis_bytes(g_protag_name, strlen(g_protag_name));
+            /* %N0000 -> protagonist given name */
+            append_sjis_bytes(g_wa_state.protag_name, strlen(g_wa_state.protag_name));
             p += 6;
+        } else if (c == '$') {
+            append_sjis_bytes(g_wa_state.protag_name, strlen(g_wa_state.protag_name));
+            p++;
         } else if (c == 'k') {
             p++;
+            g_waiting_click = 1;
             wa_present();
             waits_hit++;
             if (stop_after_waits > 0) {
-                if (waits_hit >= stop_after_waits) break;
+                if (waits_hit >= stop_after_waits) {
+                    g_waiting_click = 0;
+                    break;
+                }
             } else {
                 int wr = wait_for_click();
-                if (wr < 0) { quit_flag = 1; break; }
+                g_waiting_click = 0;
+                if (wr == -2) { ret_title = 1; break; }
+                if (wr < 0)   { quit_flag = 1; break; }
             }
-        } else if (c == 'o') {
+            g_waiting_click = 0;
+        } else if (c == 'o' || (c == 'a' && g_window_mode == 2)) {
             p++;
             push_backlog();
             clear_text();
         } else if (c == 'r') {
             p++;
-            if (g_cur_line + 1 < WA_MAX_LINES) g_cur_line++;
+            int max_lines = (g_window_mode == 2) ? WA_NOVEL_LINES : WA_BOTTOM_LINES;
+            if (g_cur_line + 1 < max_lines) g_cur_line++;
         } else if (c == 'w' && p + 1 < end && p[1] >= '0' && p[1] <= '9') {
             /* Inline w<N> wait (e.g., #monw50 -> #mon + w50) */
             p++;
@@ -618,7 +795,7 @@ int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
                 wa_present();
                 wa_wait_ms_skippable((uint32_t)ms * 10u);
             }
-        } else if (c == 's' || c == 'v' || c == 'e' || c == 'h' || c == '\r' || c == '\n') {
+        } else if (c == 's' || c == 'v' || c == 'e' || c == 'h' || c == 'p' || c == '\r' || c == '\n') {
             p++;
         } else if (c >= 0x81 && p + 1 < end) {
             /* 2-byte Shift-JIS character */
@@ -640,52 +817,23 @@ int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
         }
     }
 
-    /* If the block ended with #selmess choices, run interactive selection */
-    if (!quit_flag && g_choice_count > 0 && stop_after_waits <= 0) {
-        g_choice_active = 1;
-        g_choice_sel = 0;
-        while (!quit_flag) {
-            WaInput in;
-            wa_poll_input(&in);
-            if (in.quit) { quit_flag = 1; break; }
-            if (in.key_up) {
-                g_choice_sel = (g_choice_sel + g_choice_count - 1) % g_choice_count;
-                wa_se_play_id(3);
-            } else if (in.key_down) {
-                g_choice_sel = (g_choice_sel + 1) % g_choice_count;
-                wa_se_play_id(3);
-            }
-            /* Mouse hover/click on choices */
-            int cx = 120, cy0 = 160, cw = 400, ch = 36;
-            for (int i = 0; i < g_choice_count; i++) {
-                int ry = cy0 + i * 44;
-                if (in.mouse_x >= cx && in.mouse_x <= cx + cw &&
-                    in.mouse_y >= ry && in.mouse_y <= ry + ch) {
-                    g_choice_sel = i;
-                    if (in.mouse_left_click) {
-                        wa_se_play_id(0);
-                        chosen_result = i;
-                        g_choice_active = 0;
-                        break;
-                    }
-                }
-            }
-            if (!g_choice_active) break;
-            if (in.key_ok) {
-                wa_se_play_id(0);
-                chosen_result = g_choice_sel;
-                g_choice_active = 0;
-                break;
-            }
-            wa_present();
-            wa_sleep_ms(16);
-        }
-        g_choice_active = 0;
+    /* If the block ended with #selmess/#selmessex choices, run interactive selection */
+    if (!quit_flag && !ret_title && g_choice_count > 0 && stop_after_waits <= 0) {
+        int rc = run_choice_menu();
+        if (rc == -2) quit_flag = 1;
     }
 
-    wa_present();
+    if (stop_after_waits <= 0) {
+        wa_present();
+    }
     free(mes);
-    return quit_flag ? -1 : chosen_result;
+    if (quit_flag) return -1;
+    if (ret_title) return 1;
+    return 0;
+}
+
+int wa_script_run_mes(int mes_id, int block_id, int stop_after_waits) {
+    return wa_script_run_mes_ex(mes_id, block_id, stop_after_waits, 0);
 }
 
 static void blend_rect(uint32_t *argb, int x0, int y0, int w, int h,
@@ -722,11 +870,51 @@ static void draw_border(uint32_t *argb, int x0, int y0, int w, int h, uint32_t c
     }
 }
 
+static void blit_mw_gad_frame(uint32_t *argb, uint32_t frame, int dst_x, int dst_y) {
+    if (!g_mw_gad || !g_mw_pal_ready) return;
+    size_t fsz = 0;
+    const uint8_t *f = wa_gad_get_frame(g_mw_gad, g_mw_sz, frame, &fsz);
+    if (!f || fsz < 4) return;
+    int w = (int)rd_u16(f + 0);
+    int h = (int)rd_u16(f + 2);
+    if (w <= 0 || h <= 0 || fsz < 4u + (size_t)w * (size_t)h) return;
+    const uint8_t *pix = f + 4;
+    for (int y = 0; y < h; y++) {
+        int dy = dst_y + y;
+        if (dy < 0 || dy >= WA_SCREEN_H) continue;
+        uint32_t *row = argb + dy * WA_SCREEN_W;
+        for (int x = 0; x < w; x++) {
+            int dx = dst_x + x;
+            if (dx < 0 || dx >= WA_SCREEN_W) continue;
+            uint8_t idx = pix[y * w + x];
+            if (idx == 0) continue;
+            WaPalEntry c = g_mw_pal[idx];
+            row[dx] = 0xFF000000u | ((uint32_t)c.r << 16) | ((uint32_t)c.g << 8) | (uint32_t)c.b;
+        }
+    }
+}
+
+static void draw_wait_snowflake(uint32_t *argb, int cx, int cy) {
+    static const int8_t dx[13] = { 0, -4, 4, -2, 2, -2, 2, 0, 0, -5, 5, -3, 3 };
+    static const int8_t dy[13] = { 0,  0, 0, -3, 3,  3,-3,-5, 5, -1, 1, -2, 2 };
+    for (int i = 0; i < 13; i++) {
+        int px = cx + dx[i];
+        int py = cy + dy[i];
+        if (px >= 1 && px < WA_SCREEN_W - 1 && py >= 1 && py < WA_SCREEN_H - 1) {
+            argb[(py + 1) * WA_SCREEN_W + px + 1] = 0xFF000000u;
+            argb[py * WA_SCREEN_W + px] = (i == 0) ? 0xFFFFFFFFu : 0xFFB8D8FFu;
+        }
+    }
+}
+
 void wa_script_draw_overlay(uint32_t *argb) {
     if (!argb) return;
 
     /* Pure background mode (B button / right click): hide all dialogue UI */
-    if (g_ui_hidden && !g_backlog_open && !g_menu_open) return;
+    if (g_ui_hidden && !g_backlog_open && !g_menu_open) {
+        wa_eve_draw_overlay(argb);
+        return;
+    }
 
     /* Backlog overlay (X button) */
     if (g_backlog_open) {
@@ -796,7 +984,7 @@ void wa_script_draw_overlay(uint32_t *argb) {
                           WA_SCREEN_W - 170, 20, 16, 0xFFFFE088u, 0xFF000000u, buf, -1);
     }
 
-    /* Interactive #selmess choice overlay */
+    /* Interactive #selmess / #selmessex choice overlay */
     if (g_choice_active && g_choice_count > 0) {
         int cx = 120, cy0 = 160, cw = 400, ch = 36;
         if (g_choice_prompt[0] != '\0') {
@@ -819,30 +1007,66 @@ void wa_script_draw_overlay(uint32_t *argb) {
         }
     }
 
-    if (!g_msg_visible) return;
+    if (g_msg_visible) {
+        int last_x = -1, last_y = -1, last_h = 24;
+        if (g_window_mode == 2) {
+            /* Full-screen {a ...} novel presentation (0x418620) */
+            if (g_bg_grp) {
+                blend_rect(argb, 0, 0, WA_SCREEN_W, WA_SCREEN_H, 0, 0, 0, 128);
+            }
+            for (int i = 0; i < WA_NOVEL_LINES; i++) {
+                if (g_lines[i][0] == '\0') continue;
+                int ly = 36 + i * 30;
+                int ex = wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                                           48, ly, 22, 0xFFFFFFFFu, 0xFF000000u,
+                                           g_lines[i], g_visible_chars);
+                last_x = ex;
+                last_y = ly;
+                last_h = 22;
+            }
+        } else {
+            /* Authentic WhiteAlb 0x418160 bottom message window (n2mw000.gad + cobalt fill) */
+            blend_rect(argb, 52, 358, 538, 109, 10, 26, 152, 208);
+            if (g_speaker_sjis[0] != '\0') {
+                blend_rect(argb, 51, 317, 158, 29, 10, 26, 152, 215);
+            }
 
-    /* Translucent icy-navy message window matching WHITE ALBUM's classic layout */
-    int bx = 24, by = 352, bw = 592, bh = 114;
-    blend_rect(argb, bx, by, bw, bh, 12, 24, 52, 185);
-    draw_border(argb, bx, by, bw, bh, 0xFFB8DCFFu);
-    draw_border(argb, bx + 2, by + 2, bw - 4, bh - 4, 0xFF4A78B0u);
+            if (g_mw_gad && g_mw_pal_ready) {
+                blit_mw_gad_frame(argb, 0u, 8,   353);
+                blit_mw_gad_frame(argb, 1u, 588, 353);
+                blit_mw_gad_frame(argb, 2u, 214, 353);
+                blit_mw_gad_frame(argb, 3u, 52,  467);
+                blit_mw_gad_frame(argb, (g_speaker_sjis[0] != '\0') ? 5u : 4u, 48, 313);
+                blit_mw_gad_frame(argb, 7u,  13,  358);
+                blit_mw_gad_frame(argb, 11u, 13,  415);
+                blit_mw_gad_frame(argb, 15u, 593, 358);
+            } else {
+                draw_border(argb, 52, 358, 538, 109, 0xFFB8DCFFu);
+            }
 
-    /* Speaker name plate */
-    if (g_speaker_sjis[0] != '\0') {
-        int nx = bx + 12, ny = by - 28, nw = 136, nh = 26;
-        blend_rect(argb, nx, ny, nw, nh, 18, 38, 78, 210);
-        draw_border(argb, nx, ny, nw, nh, 0xFFB8DCFFu);
-        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                          nx + 14, ny + 4, 18, 0xFFFFE088u, 0xFF000000u,
-                          g_speaker_sjis, -1);
+            if (g_speaker_sjis[0] != '\0') {
+                wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                                  64, 321, 20, 0xFFFFFFFFu, 0xFF000000u,
+                                  g_speaker_sjis, -1);
+            }
+
+            for (int i = 0; i < WA_BOTTOM_LINES; i++) {
+                if (g_lines[i][0] == '\0') continue;
+                int ly = 370 + i * 28;
+                int ex = wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
+                                           68, ly, 24,
+                                           0xFFFFFFFFu, 0xFF000000u,
+                                           g_lines[i], g_visible_chars);
+                last_x = ex;
+                last_y = ly;
+                last_h = 24;
+            }
+        }
+
+        if (g_waiting_click && last_y >= 0) {
+            draw_wait_snowflake(argb, last_x + 12, last_y + last_h / 2);
+        }
     }
 
-    /* Dialogue lines (20px Japanese TrueType with 1px shadow) */
-    for (int i = 0; i < WA_MAX_LINES; i++) {
-        if (g_lines[i][0] == '\0') continue;
-        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                          bx + 20, by + 12 + i * 25, 20,
-                          0xFFFFFFFFu, 0xFF000000u,
-                          g_lines[i], g_visible_chars);
-    }
+    wa_eve_draw_overlay(argb);
 }
