@@ -1,4 +1,6 @@
 #include "game_state.h"
+extern const char *g_wa_game_dir;
+#include "x86_logic.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -213,4 +215,47 @@ int wa_save_exists(const char *save_dir, int slot) {
     size_t n = fread(hdr, 1, 4, fp);
     fclose(fp);
     return (n == 4 && rd_i32_le(hdr) != 0);
+}
+
+/* WAsav99.sav: the exe's global record (0x4cb8 bytes at 0x46b1e0; 0x425fd0 / 0x426060
+ * with slot 99): clear count at 0x46fe44, ending flags at 0x46fe48[]. */
+#define WA_GLOBAL_VA   0x46b1e0u
+#define WA_GLOBAL_SIZE 0x4cb8u
+
+static void global_path(char *out, size_t n) {
+    if (g_wa_game_dir && g_wa_game_dir[0]) snprintf(out, n, "%s/WAsav99.sav", g_wa_game_dir);
+    else snprintf(out, n, "WAsav99.sav");
+}
+
+int wa_global_load(void) {
+    char path[512];
+    global_path(path, sizeof(path));
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return -1;
+    static uint8_t buf[WA_GLOBAL_SIZE];
+    size_t n = fread(buf, 1, sizeof(buf), fp);
+    fclose(fp);
+    if (n != sizeof(buf)) return -1;
+    for (uint32_t i = 0; i < WA_GLOBAL_SIZE; i++) wa_x86_wr(WA_GLOBAL_VA + i, 1, buf[i]);
+    g_wa_state.has_cleared = wa_x86_rd(0x46fe44u, 4) != 0;
+    return 0;
+}
+
+int wa_global_save(void) {
+    char path[512];
+    global_path(path, sizeof(path));
+    static uint8_t buf[WA_GLOBAL_SIZE];
+    for (uint32_t i = 0; i < WA_GLOBAL_SIZE; i++) buf[i] = (uint8_t)wa_x86_rd(WA_GLOBAL_VA + i, 1);
+    FILE *fp = fopen(path, "wb");
+    if (!fp) return -1;
+    size_t n = fwrite(buf, 1, sizeof(buf), fp);
+    fclose(fp);
+    return n == sizeof(buf) ? 0 : -1;
+}
+
+/* 0x406fb0 prologue: one more clear, and this ending's flag. */
+void wa_global_record_ending(int ending) {
+    wa_x86_wr(0x46fe44u, 4, wa_x86_rd(0x46fe44u, 4) + 1u);
+    if (ending >= 0 && ending < 20) wa_x86_wr(0x46fe48u + 4u * (uint32_t)ending, 4, 1);
+    g_wa_state.has_cleared = 1;
 }

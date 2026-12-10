@@ -2,6 +2,7 @@
 #include "scan.h"
 #include "x86_logic.h"
 #include "dayloop.h"
+#include "ending.h"
 #include "mapsel.h"
 #include "sysui.h"
 #include "effects.h"
@@ -581,8 +582,10 @@ int wa_eve_run(int stop_after_waits) {
 
         case 0x385: /* ending / staff roll (0x406fb0); 0x40b336 then sets the busy flag */
             if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
-            wa_scan_note("eve-stub", "0x385 ending");
-            g_wa_state.has_cleared = 1;
+            wa_scan_note("ui", "0x385 ending");
+            if (stop_after_waits == 0) wa_run_ending(g_wa_state.has_cleared);
+            wa_global_record_ending(a);
+            if (!g_wa_scan) wa_global_save();
             g_wa_game_busy = 1;
             running = 0;
             break;
@@ -598,7 +601,9 @@ int wa_eve_run(int stop_after_waits) {
         }
 
         case 0x386: /* back to logo/title (0x401020) */
-            wa_scan_note("eve-stub", "0x386");
+            wa_scan_note("ui", "0x386 title");
+            g_wa_game_busy = 1;
+            running = 0;
             break;
 
         case 0x7d0: wa_sav_wru8(0x0e50, 1); break;

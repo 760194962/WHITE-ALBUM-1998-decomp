@@ -30,6 +30,7 @@ set(WA_GAME_SOURCES
     src/schedule.c
     src/mapsel.c
     src/panel.c
+    src/ending.c
     src/extras.c
     src/sysui.c
 )

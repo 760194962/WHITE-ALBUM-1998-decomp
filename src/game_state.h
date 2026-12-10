@@ -122,4 +122,9 @@ int  wa_save_slot(const char *save_dir, int slot);
 int  wa_load_slot(const char *save_dir, int slot);
 int  wa_save_exists(const char *save_dir, int slot);
 
+/* WAsav99.sav global record (clear count, ending flags). */
+int  wa_global_load(void);
+int  wa_global_save(void);
+void wa_global_record_ending(int ending);
+
 #endif /* WA_GAME_STATE_H */

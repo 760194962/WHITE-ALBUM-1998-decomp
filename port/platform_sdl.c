@@ -487,6 +487,8 @@ int main(int argc, char **argv) {
         fprintf(stderr, "[WA-PORT] Verified WhiteAlb.exe Ver.%d.%02d (.data: %u B @ 0x%08x)\n",
                 (int)g_wa_exe_version / 100, (int)g_wa_exe_version % 100,
                 g_wa_exe_data_size, g_wa_exe_data_va);
+        if (wa_global_load() == 0)
+            fprintf(stderr, "[WA-PORT] WAsav99.sav: %u clear(s)\n", wa_x86_rd(0x46fe44u, 4));
     }
 
     if (selftest_argi >= 0 && selftest_eve) {

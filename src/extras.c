@@ -1,4 +1,5 @@
 #include "extras.h"
+#include "ending.h"
 #include "effects.h"
 #include "font.h"
 #include "gfx.h"
@@ -115,45 +116,7 @@ void wa_run_sound_mode(void) {
 }
 
 void wa_run_staff_roll(void) {
-    wa_gfx_clear(0);
-    wa_gfx_load_c16("WASTF.pak", "n2stf000.c16", 1);
-    wa_bgm_play(24, 0);
     wa_fx_set_weather(WA_WEATHER_SNOW);
-
-    /* Preload all 55 staff strips (n2stf000..054.grp) */
-    uint8_t *strips[55];
-    size_t   sizes[55];
-    memset(strips, 0, sizeof(strips));
-    memset(sizes, 0, sizeof(sizes));
-
-    for (int i = 0; i < 55; i++) {
-        char name[32];
-        snprintf(name, sizeof(name), "n2stf%03d.grp", i);
-        strips[i] = wa_pak_load("WASTF.pak", name, &sizes[i]);
-    }
-
-    int total_h = 55 * 36;
-    for (int scroll = -WA_SCREEN_H; scroll < total_h + 60; scroll += 2) {
-        WaInput in;
-        wa_poll_input(&in);
-        if (in.quit || in.key_cancel || in.mouse_right_click) break;
-        if (in.key_skip) scroll += 8;
-
-        wa_gfx_clear(0);
-        for (int i = 0; i < 55; i++) {
-            if (!strips[i] || sizes[i] < 4) continue;
-            int y = i * 36 - scroll;
-            if (y < -40 || y >= WA_SCREEN_H) continue;
-            int w = (int)strips[i][0] | ((int)strips[i][1] << 8);
-            int x = (WA_SCREEN_W - w) / 2;
-            wa_gfx_blit_grp(strips[i], sizes[i], x, y, 0);
-        }
-        wa_present();
-        wa_sleep_ms(24);
-    }
-
-    for (int i = 0; i < 55; i++) free(strips[i]);
+    wa_run_ending(1);
     wa_fx_set_weather(WA_WEATHER_NONE);
-    wa_gfx_fade_to_black(10);
-    wa_bgm_stop();
 }
