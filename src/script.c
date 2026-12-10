@@ -1053,6 +1053,11 @@ int wa_script_run_mes_ex(int mes_id, int block_id, int stop_after_waits, int win
             p++;
             int n = 0;
             g_char_ms = parse_digits(&p, end, &n) ? n : WA_CHAR_MS_DEFAULT;
+            /* the exe yields here and comes back one character-time later: "w1000w50" pauses 1 s */
+            if (n > 0 && stop_after_waits <= 0 && !g_instant && !g_skip_read) {
+                wa_present();
+                wa_wait_ms_skippable((uint32_t)n);
+            }
         } else if (c == 't') {
             /* tN: wait N ms */
             p++;
