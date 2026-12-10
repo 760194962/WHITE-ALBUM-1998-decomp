@@ -35,4 +35,9 @@ void wa_script_reset_view(void);
 /* Slot chosen from the in-game ロードする menu (-1 if none); clears it. */
 int  wa_script_take_pending_load(void);
 
+/* Date eyecatch shown when a new day starts (exe 0x406200). */
+void wa_script_date_eyecatch(int day);
+/* Close the message window if it is open (exe 0x417e40). */
+void wa_script_close_window(void);
+
 #endif /* WA_SCRIPT_H */

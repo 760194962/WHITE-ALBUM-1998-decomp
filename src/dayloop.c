@@ -4,6 +4,7 @@
 #include "scan.h"
 #include "schedule.h"
 #include "mapsel.h"
+#include "script.h"
 #include "sysui.h"
 #include "x86_logic.h"
 
@@ -32,7 +33,6 @@ static int g_resume = 0;
 static int32_t R(uint32_t va) { return (int32_t)wa_x86_rd(va, 4); }
 static void W(uint32_t va, int32_t v) { wa_x86_wr(va, 4, (uint32_t)v); wa_state_sync_from_raw(); }
 static void state(int s) { W(VA_MAIN_STATE, s); }
-static void ui(const char *what) { wa_scan_note("ui-stub", what); }
 
 void wa_game_resume_next(void) { g_resume = 1; }
 
@@ -109,7 +109,7 @@ int wa_game_loop(void) {
             break;
         case 0: {
             int day = R(VA_DAY);
-            ui("0x406200 date change");
+            wa_script_date_eyecatch(day);
             W(VA_EVE, -1);
             W(VA_CUR_TYPE, R(VA_DAYTYPE + 4u * (uint32_t)day));
             static const uint32_t k_morning[] = {
@@ -205,7 +205,7 @@ int wa_game_loop(void) {
             ns = 21;
             break;
         case 21:
-            ui("0x417e40 day transition");
+            wa_script_close_window();
             for (uint32_t a = 0x472224u; a < 0x472ae4u; a += 0x118u) wa_x86_wr(a, 4, 1);
             wa_state_sync_from_raw();
             W(VA_OUT_A, -1);

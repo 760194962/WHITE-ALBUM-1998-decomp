@@ -132,6 +132,8 @@ static void clear_text(void) {
     g_visible_chars = -1;
 }
 
+static void close_window(void);
+
 static void compose_scene(void) {
     wa_gfx_clear(0);
     if (g_bg_grp) {
@@ -462,12 +464,14 @@ static void handle_command(const char **pp, int *quit_flag) {
     }
 
     if (strcmp(cmd, "bg") == 0 || strcmp(cmd, "bgex") == 0 || strcmp(cmd, "mbg") == 0) {
+        if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
         (void)t1;
         if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, t2 > 0 ? 1 : 0);
     } else if (strcmp(cmd, "eg") == 0 || strcmp(cmd, "egex") == 0 || strcmp(cmd, "meg") == 0) {
+        if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
@@ -475,6 +479,7 @@ static void handle_command(const char **pp, int *quit_flag) {
         clear_chars();
         if (id >= 0) load_bg_asset("WAEG.pak", "n2eg%03d.grp", "n2eg%03d.c16", id, t2 > 0 ? 1 : 0);
     } else if (strcmp(cmd, "hg") == 0 || strcmp(cmd, "hgex") == 0 || strcmp(cmd, "mhg") == 0) {
+        if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
@@ -603,12 +608,14 @@ static void handle_command(const char **pp, int *quit_flag) {
         if (v > 4) v = 4;
         if (!g_wa_scan) wa_fx_shake(3 + v * 3, 250 + v * 100);
     } else if (strcmp(cmd, "bgx") == 0 || strcmp(cmd, "bgy") == 0) {
+        if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         /* bgx id [music]: 0x40ccd0 - change music if it differs, then the background */
         int id = parse_int_arg(&p);
         int mus = parse_int_arg(&p);
         if (mus >= 0 && mus != g_cur_mus) { wa_bgm_play(mus, 1); g_cur_mus = mus; }
         if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1);
     } else if (strcmp(cmd, "bgplace") == 0) {
+        if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         /* bgplace a b c: bg 1000*a + place table[0x47175c] (0x444010) */
         int a = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
@@ -948,6 +955,52 @@ void wa_script_clear_screen(void) {
     g_msg_visible = 0;
     g_waiting_click = 0;
     compose_scene();
+    wa_present();
+}
+
+/* Date eyecatch between days (exe 0x406200): the screen goes black, WACA
+ * n2ca<day>.grp is shown at (60,55) with its palette for a second, then black again. */
+/* 0x417e40: close the message window if it is open (before a background change). */
+static void close_window(void) {
+    if (g_window_mode != 2 && g_msg_visible) {
+        g_msg_visible = 0;
+        if (!g_wa_scan) { compose_scene(); wa_present(); }
+    }
+}
+
+void wa_script_close_window(void) { close_window(); }
+
+void wa_script_date_eyecatch(int day) {
+    clear_text();
+    clear_chars();
+    g_speaker_sjis[0] = '\0';
+    g_msg_visible = 0;
+    g_waiting_click = 0;
+    g_setp = 0;
+    free(g_bg_grp);
+    g_bg_grp = NULL;
+    g_bg_sz = 0;
+    if (g_wa_scan) return;
+    wa_script_sync_tone();
+    wa_gfx_fade_to_black(12);
+    memset(g_wa_fb, 0, sizeof(g_wa_fb));
+    char grp[32], c16[32];
+    snprintf(grp, sizeof(grp), "n2ca%03d.grp", day);
+    snprintf(c16, sizeof(c16), "n2ca%03d.c16", day);
+    size_t sz = 0;
+    uint8_t *img = wa_pak_load("WACA.pak", grp, &sz);
+    if (img) {
+        wa_gfx_load_c16("WACA.pak", c16, 0);
+        wa_gfx_blit_grp(img, sz, 60, 55, -1);
+        free(img);
+        wa_gfx_fade_from_black(12);
+        wa_wait_ms_skippable(1000);
+        wa_gfx_fade_to_black(12);
+        memset(g_wa_fb, 0, sizeof(g_wa_fb));
+    }
+    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+    wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
+    wa_gfx_pal_commit();
     wa_present();
 }
 
