@@ -203,6 +203,7 @@ int wa_game_loop(void) {
             break;
         case 19:
             if (R(VA_DAYTYPE + 4u * (uint32_t)(R(VA_DAY) + 1)) == 0) {
+                wa_script_scene_bg(2003);   /* 0x424892: 0x40ccd0(0x7d3, 2, 2, music) */
                 wa_x86_call(0x426570, 0);
                 wa_schedule_week();
             }

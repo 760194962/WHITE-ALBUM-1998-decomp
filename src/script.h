@@ -39,5 +39,7 @@ int  wa_script_take_pending_load(void);
 void wa_script_date_eyecatch(int day);
 /* Close the message window if it is open (exe 0x417e40). */
 void wa_script_close_window(void);
+/* Show background id if another scene is up (exe 0x40ccd0), dropping the characters. */
+void wa_script_scene_bg(int id);
 
 #endif /* WA_SCRIPT_H */

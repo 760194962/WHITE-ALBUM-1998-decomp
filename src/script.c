@@ -32,6 +32,7 @@ typedef struct {
 } WaCharSlot;
 
 static uint8_t   *g_bg_grp = NULL;
+static int        g_bg_id = -1;      /* WABG id on screen [0x471380]; -2 for an event picture */
 static int        g_bg_ox = 0, g_bg_oy = 0;   /* background scroll [0x47133c], [0x471334] */
 static int        g_bg_keep_off = 0;          /* next load keeps the scroll (no out-transition) */
 static size_t     g_bg_sz  = 0;
@@ -224,6 +225,7 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
 
     free(g_bg_grp);
     g_bg_grp = buf;
+    g_bg_id = strcmp(pak, "WABG.pak") == 0 ? id : -2;
     /* 0x4052a1: the scroll is reset only when the old picture transitions out */
     if (!g_bg_keep_off) g_bg_ox = g_bg_oy = 0;
     g_bg_keep_off = 0;
@@ -471,6 +473,7 @@ static void handle_command(const char **pp, int *quit_flag) {
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
         g_bg_keep_off = (t1 == 0);
+        clear_chars();   /* a scene change drops the characters (0x404dc0); #setkg brings one back */
         if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, t2 > 0 ? 1 : 0);
     } else if (strcmp(cmd, "eg") == 0 || strcmp(cmd, "egex") == 0 || strcmp(cmd, "meg") == 0) {
         if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
@@ -609,7 +612,10 @@ static void handle_command(const char **pp, int *quit_flag) {
         int id = parse_int_arg(&p);
         int mus = parse_int_arg(&p);
         if (mus >= 0 && mus != g_cur_mus) { wa_bgm_play(mus, 1); g_cur_mus = mus; }
-        if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1);
+        if (id >= 0 && id != g_bg_id) {   /* 0x40ccd0 changes the scene only when it differs */
+            clear_chars();
+            load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1);
+        }
     } else if (strcmp(cmd, "posbg") == 0 || strcmp(cmd, "movebg") == 0) {
         /* posbg x y / movebg x y ms: the script gives the view position, the exe
          * stores the negated offset */
@@ -1007,6 +1013,14 @@ static void close_window(void) {
 }
 
 void wa_script_close_window(void) { close_window(); }
+
+/* 0x40ccd0(id, ...) without music: the day loop puts the room (2003) behind the schedule */
+void wa_script_scene_bg(int id) {
+    if (id == g_bg_id) return;
+    close_window();
+    clear_chars();
+    load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, g_wa_scan ? 0 : 1);
+}
 
 void wa_script_date_eyecatch(int day) {
     clear_text();
