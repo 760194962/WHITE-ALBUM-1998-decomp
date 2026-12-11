@@ -13,6 +13,7 @@
 #include "debug_menu.h"
 #include "disc.h"
 #include "effects.h"
+#include "ending.h"
 #include "eve.h"
 #include "exe_data.h"
 #include "extras.h"
@@ -33,6 +34,8 @@ static SDL_Renderer *g_ren = NULL;
 static SDL_Texture  *g_tex = NULL;
 static uint32_t     *g_argb = NULL;
 static int           g_headless = 0;
+static int           g_vclock = 0;     /* --dump-ending: time moves only by wa_sleep_ms */
+static uint32_t      g_vclock_ms = 0;
 static int           g_quit = 0;
 static int           g_mouse_x = 0, g_mouse_y = 0;
 static int           g_mouse_l = 0, g_mouse_r = 0;
@@ -80,12 +83,14 @@ static int try_load_exe_from_dir(const char *dir, char *err, size_t errlen) {
 
 uint32_t wa_ticks_ms(void) {
     static uint32_t fake = 0;
+    if (g_vclock) return g_vclock_ms;
     /* scan and headless dumps: every timed loop finishes at once */
     if (g_wa_scan || g_headless) return fake += 1000u;
     return SDL_GetTicks();
 }
 
 void wa_sleep_ms(uint32_t ms) {
+    if (g_vclock) g_vclock_ms += ms;
     if (!g_headless) SDL_Delay(ms);
 }
 
@@ -405,6 +410,7 @@ int main(int argc, char **argv) {
     const char *font_path = NULL;
     const char *dump_title_bmp = NULL;
     const char *dump_logo_bmp = NULL;
+    const char *dump_ending_dir = NULL;
     const char *dump_scene_bmp = NULL;
     const char *dump_prologue_bmp = NULL;
     const char *dump_save0_bmp = NULL;
@@ -463,6 +469,10 @@ int main(int argc, char **argv) {
             selftest_argi = i;
             g_headless = 1;
             break;
+        } else if (strcmp(argv[i], "--dump-ending") == 0 && i + 1 < argc) {
+            /* --dump-ending <dir>: the ending on a stepped clock, a picture every 2 s */
+            dump_ending_dir = argv[++i];
+            g_headless = 1;
         } else if (strcmp(argv[i], "--dump-panel") == 0 && i + 1 < argc) {
             dump_panel_bmp = argv[++i];
             g_headless = 1;
@@ -521,6 +531,12 @@ int main(int argc, char **argv) {
         return wa_x86_selftest(argv[i + 1], argv[i + 2], (uint32_t)strtoul(argv[i + 3], NULL, 0), n, a) ? 1 : 0;
     }
 
+    if (dump_ending_dir) {
+        g_vclock = 1;
+        wa_ending_set_shots(dump_ending_dir);
+        wa_run_ending(0);
+        g_vclock = 0;
+    }
     if (dump_logo_bmp) {
         size_t sz = 0;
         uint8_t *grp = wa_pak_load("LEAFLOGO.pak", "leaflogo.grp", &sz);

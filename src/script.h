@@ -50,4 +50,11 @@ void wa_script_set_room_dim(int on);
 /* End of the day (state 21): scene out to black, music faded and stopped. */
 void wa_script_night_out(void);
 
+/* Ending (src/ending.c): layers drawn over the picture, palettes kept over a new
+ * picture's, the scene change 0x404dc0 and the background move 0x405e50. */
+void wa_script_ending_hooks(void (*draw)(void), void (*pal)(void));
+void wa_script_scene(int kind, int id, int out, int in, int col);
+void wa_script_bg_move(int x, int y, int ms_per_px);
+void wa_script_compose(void);
+
 #endif /* WA_SCRIPT_H */

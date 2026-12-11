@@ -7,6 +7,9 @@
 extern uint8_t    g_wa_fb[WA_SCREEN_W * WA_SCREEN_H];
 extern WaPalEntry g_wa_pal[256];        /* logical / target palette */
 extern WaPalEntry g_wa_pal_cur[256];    /* currently displayed palette (for fades) */
+/* Called before each step of a palette fade to redraw the picture (the ending's
+ * layers move during fades, as 0x4251a0 redraws with 0x424c20); NULL: no redraw. */
+extern void (*g_wa_fade_redraw)(void);
 
 void wa_gfx_init(void);
 void wa_gfx_clear(uint8_t color_idx);

@@ -41,6 +41,11 @@ void wa_x86_map_surface(int i, uint8_t *buf, int w, int h) {
     if (i < 0 || i > 1) return;
     g_surf[i] = buf; g_surf_w = w; g_surf_h = h;
 }
+/* A read-only buffer of the port (a picture being drawn) mapped at WA_X86_BLOB_VA. */
+static const uint8_t *g_blob;
+static size_t g_blob_len;
+void wa_x86_map_blob(const uint8_t *buf, size_t len) { g_blob = buf; g_blob_len = buf ? len : 0; }
+
 static uint8_t *surf_at(uint32_t a) {
     for (int i = 0; i < 2; i++) {
         uint32_t base = WA_X86_SURF_VA + (uint32_t)i * 0x00100000u;
@@ -115,6 +120,7 @@ static uint8_t rd8_init(uint32_t a) {
 static uint8_t rd8(uint32_t a) {
     if (a >= STK_TOP - STK_SIZE && a < STK_TOP) return g_stack[a - (STK_TOP - STK_SIZE)];
     if (a >= WA_X86_SURF_VA && a < WA_X86_SURF_VA + 0x00200000u) { uint8_t *s = surf_at(a); return s ? *s : 0; }
+    if (g_blob && a >= WA_X86_BLOB_VA && a < WA_X86_BLOB_VA + g_blob_len) return g_blob[a - WA_X86_BLOB_VA];
     if (g_eve_map && a >= EVE_VA && a < EVE_VA + g_eve_len) return g_eve_map[a - EVE_VA];
     if (a >= WA_X86_SAVE_VA && a < WA_X86_SAVE_VA + WA_SAV_SLOT_SIZE)
         return g_wa_state.raw[a - WA_X86_SAVE_VA];
@@ -154,14 +160,14 @@ void wa_x86_wr(uint32_t va, int size, uint32_t v) {
 }
 
 int32_t wa_x86_call(uint32_t fn, int nargs, ...) {
-    int32_t args[8] = {0};
+    int32_t args[16] = {0};
     if (g_wa_exe_version != WA_VER_201) {   /* lifted addresses are Ver.2.01 only */
         wa_scan_note("x86-bad", "exe not Ver.2.01");
         return 0;
     }
     va_list ap;
     va_start(ap, nargs);
-    for (int i = 0; i < nargs && i < 8; i++) args[i] = va_arg(ap, int32_t);
+    for (int i = 0; i < nargs && i < 16; i++) args[i] = va_arg(ap, int32_t);
     va_end(ap);
 
     wa_state_sync_to_raw();

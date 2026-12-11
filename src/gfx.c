@@ -98,6 +98,8 @@ static void fade_palette_lerp(const WaPalEntry from[256], const WaPalEntry to[25
 
 /* 0x4251a0: the palette moves from where it is to the target, progress
  * t = elapsed / speed out of 255 (255 * speed ms in all); a skip ends it at once. */
+void (*g_wa_fade_redraw)(void);
+
 static void fade_palette_ms(const WaPalEntry from[256], const WaPalEntry to[256], int ms) {
     uint32_t t0 = wa_ticks_ms();
     for (;;) {
@@ -113,6 +115,7 @@ static void fade_palette_ms(const WaPalEntry from[256], const WaPalEntry to[256]
             g_wa_pal_cur[i].b = (uint8_t)((from[i].b * (255 - t) + to[i].b * t) / 255);
             g_wa_pal_cur[i].flags = 1;
         }
+        if (g_wa_fade_redraw) g_wa_fade_redraw();
         wa_present();
         if (t >= 255) return;
         wa_sleep_ms(10);

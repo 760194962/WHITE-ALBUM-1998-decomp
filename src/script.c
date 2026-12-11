@@ -135,6 +135,9 @@ static void move_bg(int x, int y, int t);
 static int g_scr_cleared;      /* 0x4713c4 == 0xc: an exit effect left the screen one colour */
 static int g_scr_colour = 2;   /* 0x4713c8: the palette index it was filled with, 1 white, 2 black */
 
+static void (*g_scene_hook)(void);   /* the ending's layers, drawn over the picture */
+static void (*g_pal_hook)(void);     /* palettes the ending keeps over a new picture's */
+
 static void compose_scene(void) {
     wa_gfx_clear(g_scr_cleared ? (uint8_t)g_scr_colour : 0);
     if (g_bg_grp) {
@@ -151,6 +154,7 @@ static void compose_scene(void) {
         int dy = WA_SCREEN_H - h;
         wa_gfx_blit_grp(g_chars[i].grp, g_chars[i].grp_sz, dx, dy, 0);
     }
+    if (g_scene_hook) g_scene_hook();
 }
 
 static void load_c16_into_pal(const char *pak, const char *name, WaPalEntry pal[256]) {
@@ -238,6 +242,7 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
     wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
     wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
     wa_gfx_load_c16(pak, c16_name, 0);
+    if (g_pal_hook) g_pal_hook();
 
     if (g_pending_kg_id >= 0) {
         int kid = g_pending_kg_id;
@@ -510,6 +515,28 @@ static void scene_change(const char *pak, const char *fmt_grp, const char *fmt_c
     if (in != 0) clear_chars();
     scene_in(pak, fmt_grp, fmt_c16, id, in);
 }
+
+/* ---- for the ending (src/ending.c, exe 0x406fb0) ---- */
+void wa_script_ending_hooks(void (*draw)(void), void (*pal)(void)) {
+    g_scene_hook = draw;
+    g_pal_hook = pal;
+}
+
+/* 0x404dc0(id, out, in, col, kind): kind 0 WABG, 1 WAEG, 2 WAHG, 3 WAED (0x404a80) */
+void wa_script_scene(int kind, int id, int out, int in, int col) {
+    static const char *const pak[4] = {"WABG.pak", "WAEG.pak", "WAHG.pak", "WAED.pak"};
+    static const char *const grp[4] = {"n2bg%04d.grp", "n2eg%03d.grp", "n2hg%03d.grp", "n2ed%03d.grp"};
+    static const char *const c16[4] = {"n2bg%04d.c16", "n2eg%03d.c16", "n2hg%03d.c16", "n2ed%03d.c16"};
+    if (kind < 0 || kind > 3) return;
+    if (out != 0) wa_fx_set_weather(WA_WEATHER_NONE);   /* 0x405287: the weather goes with the old picture */
+    g_bg_keep_off = (out == 0);                         /* 0x4052a1: the scroll stays without an exit */
+    scene_change(pak[kind], grp[kind], c16[kind], id, out, in, col);
+    g_bg_keep_off = 0;
+}
+
+static void move_bg(int x, int y, int t);
+void wa_script_bg_move(int x, int y, int ms_per_px) { move_bg(x, y, ms_per_px); }
+void wa_script_compose(void) { compose_scene(); }
 
 static void load_char_asset(int id, int pos) {
     char grp_name[32], c16_name[32];
