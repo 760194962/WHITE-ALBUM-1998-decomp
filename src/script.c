@@ -274,6 +274,78 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
  * colour on screen. The wipes (4..39) are drawn as the nearest fade for now. */
 static int fx_ms(int e) { return (e == 40 || e == 41) ? 255 * 8 : 255 * 3; }
 
+/* Screen effects 19..21, 38, 39: 0x4252f0 moves a value z from z0 to z1, each
+ * pass adding (time since the start)/ms + 1 (a pass ends with the flip, taken as
+ * 16 ms), while
+ * 0x42a8c0(mode, z, cx, cy) redraws the frame from the one before it (lifted: it
+ * swaps the surfaces 0x46b1b0/0x471340 and draws from the copy); once z passes
+ * z_pal the palette moves between the picture and the colour over 255 * pal ms. */
+typedef struct { int8_t e, mode; int16_t cx, cy; int8_t pal; int16_t z0, z1; int8_t ms; int16_t zp; } WaScrFx;
+static const WaScrFx k_scr_out[] = {   /* 0x40c0d0, 0x40c160, 0x40c1e0, 0x40c4b0, 0x40c260 */
+    {19, 1, 0, 0, 3, 150, 250, 15, 200}, {20, 2, 320, 240, 3, 0, 200, 7, 100},
+    {21, 5, 320, 240, 3, 0, 200, 7, 100}, {38, 7, 0, 0, 4, 0, 640, 2, 0},
+    {39, 2, 320, 240, 2, 0, 200, 4, 100}, {0, 0, 0, 0, 0, 0, 0, 0, 0}
+};
+static const WaScrFx k_scr_in[] = {
+    {19, 1, 0, 0, 3, 250, 150, 15, 250}, {20, 2, 320, 240, 3, 200, 0, 7, 200},
+    {21, 5, 320, 240, 3, 200, 0, 7, 200}, {38, 7, 0, 0, 4, 640, 0, 2, 640},
+    {39, 2, 320, 240, 2, 200, 0, 4, 200}, {0, 0, 0, 0, 0, 0, 0, 0, 0}
+};
+
+static const WaScrFx *scr_find(const WaScrFx *t, int e) {
+    for (; t->e; t++) if (t->e == e) return t;
+    return NULL;
+}
+
+/* to_colour: the palette goes from the picture to the solid colour (out), else
+ * from the colour to the picture (in) */
+static void scr_fx_run(const WaScrFx *f, int white, int to_colour) {
+    static uint8_t src[WA_SCREEN_W * WA_SCREEN_H];
+    WaPalEntry solid[256], from[256];
+    for (int i = 0; i < 256; i++) { solid[i].r = solid[i].g = solid[i].b = white ? 255 : 0; solid[i].flags = 1; }
+    memcpy(from, g_wa_pal_cur, sizeof(from));
+    uint32_t t0 = wa_ticks_ms(), tp = 0, passes = 0;
+    int pal_on = 0, up = f->z1 > f->z0, z = f->z0;
+    for (;;) {
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) return;
+        uint32_t now = wa_ticks_ms() - t0;
+        for (; passes * 16u < now; passes++) {
+            int dz = (int)(passes * 16u / (uint32_t)f->ms) + 1;
+            z = up ? z + dz : z - dz;
+            if (up ? z >= f->z1 : z <= f->z1) { z = f->z1; break; }
+        }
+        if (in.key_skip) z = f->z1;
+        if (!pal_on && (up ? z >= f->zp : z <= f->zp)) { pal_on = 1; tp = now; }
+        int t = pal_on ? (int)((now - tp) * 255u / (255u * (uint32_t)f->pal)) : 0;
+        if (in.key_skip || t > 255) t = 255;
+        const WaPalEntry *a = to_colour ? from : solid, *b = to_colour ? solid : g_wa_pal;
+        for (int i = 0; i < 256; i++) {
+            g_wa_pal_cur[i].r = (uint8_t)((a[i].r * (255 - t) + b[i].r * t) / 255);
+            g_wa_pal_cur[i].g = (uint8_t)((a[i].g * (255 - t) + b[i].g * t) / 255);
+            g_wa_pal_cur[i].b = (uint8_t)((a[i].b * (255 - t) + b[i].b * t) / 255);
+            g_wa_pal_cur[i].flags = 1;
+        }
+        compose_scene();
+        memcpy(src, g_wa_fb, sizeof(src));
+        wa_x86_map_surface(0, g_wa_fb, WA_SCREEN_W, WA_SCREEN_H);
+        wa_x86_map_surface(1, src, WA_SCREEN_W, WA_SCREEN_H);
+        wa_x86_wr(0x46b1b0u, 4, WA_X86_SURF_VA + 0x00100000u);   /* swapped by 0x42a8c0 */
+        wa_x86_wr(0x471340u, 4, WA_X86_SURF_VA);
+        wa_x86_wr(0x472ad8u, 4, WA_SCREEN_W);
+        wa_x86_wr(0x472ae4u, 4, WA_SCREEN_H);
+        wa_x86_wr(0x468224u, 4, 0); wa_x86_wr(0x468220u, 4, 0);
+        wa_x86_wr(0x467dc0u, 4, WA_SCREEN_W - 1); wa_x86_wr(0x467db8u, 4, WA_SCREEN_H - 1);
+        wa_x86_call(0x42a8c0u, 6, f->mode, z, f->cx, f->cy, 0, 0);
+        wa_x86_map_surface(0, NULL, 0, 0);
+        wa_x86_map_surface(1, NULL, 0, 0);
+        wa_present();
+        if (z == f->z1 && t >= 255) return;
+        wa_sleep_ms(10);
+    }
+}
+
 /* The wipes 4..14 and 22..36: 0x404d00 steps the parameter [0x4713cc] from a start
  * to a target every 30 ms while the frame is drawn with 0x4156a0(colour, mode,
  * param, dir, ...) covering it (lifted; it draws into g_wa_fb mapped as the exe's
@@ -344,11 +416,14 @@ static void scene_out(int out, int col) {
     else if (g_bg_id == 0 && out == 2) out = 1;   /* 0x404e41: already black */
     int c = (out == 2 || (out >= 15 && out <= 21) || out == 37 || out == 38 || out == 40) ? 2
           : (out == 3 || out == 39 || out == 41) ? 1 : (col == 1 ? 1 : 2);
-    if (g_wa_scan && out != 1 && out != 2 && out != 3 && out != 40 && out != 41 && !wipe_find(k_wipe_out, out)) {
+    if (g_wa_scan && out != 1 && out != 2 && out != 3 && out != 40 && out != 41 && !wipe_find(k_wipe_out, out)
+        && !scr_find(k_scr_out, out)) {
         char k[16]; snprintf(k, sizeof(k), "out%d", out); wa_scan_note("fx-approx", k);
     }
     const WaWipe *w = wipe_find(k_wipe_out, out);
+    const WaScrFx *sf = scr_find(k_scr_out, out);
     if (!g_wa_scan && w) wipe_run(w, c);
+    else if (!g_wa_scan && sf) scr_fx_run(sf, c == 1, 1);
     else if (!g_wa_scan && out != 1) wa_gfx_fade_solid_ms(c == 1, 1, fx_ms(out));
     free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0;   /* 0x404cc0 */
     g_bg_id = -1;
@@ -367,12 +442,14 @@ static void scene_in(const char *pak, const char *fmt_grp, const char *fmt_c16, 
     int was_cleared = g_scr_cleared;
     load_bg_asset(pak, fmt_grp, fmt_c16, id, -1);
     if (g_wa_scan) {
-        if (in != 1 && white < 0 && !wipe_find(k_wipe_in, in)) { char k[24]; snprintf(k, sizeof(k), "in%d", in); wa_scan_note("fx-approx", k); }
+        if (in != 1 && white < 0 && !wipe_find(k_wipe_in, in) && !scr_find(k_scr_in, in)) { char k[24]; snprintf(k, sizeof(k), "in%d", in); wa_scan_note("fx-approx", k); }
         wa_gfx_pal_commit();
         return;
     }
     if (in == 1) { wa_gfx_pal_commit(); wa_present(); return; }
     const WaWipe *w = wipe_find(k_wipe_in, in);
+    const WaScrFx *sf = scr_find(k_scr_in, in);
+    if (sf) { scr_fx_run(sf, white > 0, 0); compose_scene(); wa_gfx_pal_commit(); wa_present(); return; }
     if (w) { wipe_run(w, was_cleared ? g_scr_colour : 2); compose_scene(); wa_gfx_pal_commit(); wa_present(); return; }
     if (white < 0) white = was_cleared && g_scr_colour == 1;   /* a wipe: nearest fade */
     wa_gfx_fade_solid_ms(white, 0, fx_ms(in));
@@ -1172,56 +1249,6 @@ void wa_script_scene_bg(int id) {
     scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1, 2, 2);
 }
 
-/* 0x434cb0: the whole screen magnified about (cx, cy): a destination pixel d away
- * from the centre shows the source pixel d * (256 - z) / 256 away (z 0..255). */
-static void zoom_fb(const uint8_t *src, int z) {
-    if (z < 0) z = 0;
-    if (z > 255) z = 255;
-    const int cx = 320, cy = 240;
-    for (int y = 0; y < WA_SCREEN_H; y++) {
-        int sy = cy + (y - cy) * (256 - z) / 256;
-        for (int x = 0; x < WA_SCREEN_W; x++) {
-            int sx = cx + (x - cx) * (256 - z) / 256;
-            g_wa_fb[y * WA_SCREEN_W + x] = src[sy * WA_SCREEN_W + sx];
-        }
-    }
-}
-
-/* 0x4252f0 for effect 0x27 (0x40c260): z runs from z0 to z1 at about 1.25 a ms
- * (dt/4 + 1 a pass of the exe's unthrottled loop), and once it passes z_pal the
- * palette moves between white and the picture over 255 * 2 ms. */
-static void zoom_fx(const uint8_t *src, int z0, int z1, int z_pal, int to_white) {
-    WaPalEntry white[256], from[256];
-    for (int i = 0; i < 256; i++) { white[i].r = white[i].g = white[i].b = 255; white[i].flags = 1; }
-    memcpy(from, g_wa_pal_cur, sizeof(from));
-    uint32_t t0 = wa_ticks_ms(), tp = 0;
-    int pal_on = 0;
-    for (;;) {
-        WaInput in;
-        wa_poll_input(&in);
-        if (in.quit) return;
-        uint32_t now = wa_ticks_ms() - t0;
-        int dz = (int)(now * 5u / 4u);
-        int z = z1 > z0 ? z0 + dz : z0 - dz;
-        int zdone = z1 > z0 ? z >= z1 : z <= z1;
-        if (zdone || in.key_skip) z = z1;
-        if (!pal_on && (z1 > z0 ? z >= z_pal : z <= z_pal)) { pal_on = 1; tp = now; }
-        int t = pal_on ? (int)((now - tp) * 255u / 510u) : 0;
-        if (in.key_skip || t > 255) t = 255;
-        const WaPalEntry *a = to_white ? from : white, *b = to_white ? white : g_wa_pal;
-        for (int i = 0; i < 256; i++) {
-            g_wa_pal_cur[i].r = (uint8_t)((a[i].r * (255 - t) + b[i].r * t) / 255);
-            g_wa_pal_cur[i].g = (uint8_t)((a[i].g * (255 - t) + b[i].g * t) / 255);
-            g_wa_pal_cur[i].b = (uint8_t)((a[i].b * (255 - t) + b[i].b * t) / 255);
-            g_wa_pal_cur[i].flags = 1;
-        }
-        zoom_fb(src, z);
-        wa_present();
-        if (z == z1 && t >= 255) return;
-        wa_sleep_ms(10);
-    }
-}
-
 /* Day loop state 21 (0x4248c7): the window and the panel go, the scene goes out
  * to the black picture (0x404dc0(0, 2, 1, 2)), and the music is faded down and
  * stopped (0x42b0f0(.., 1): 0x42b310 lowers the volume about 2.7 s, waiting;
@@ -1239,6 +1266,7 @@ void wa_script_night_out(void) {
     }
     g_cur_mus = -1;
 }
+
 
 /* 0x406200: the date card between days. */
 void wa_script_date_eyecatch(int day) {
@@ -1261,15 +1289,15 @@ void wa_script_date_eyecatch(int day) {
     size_t sz = 0;
     uint8_t *img = wa_pak_load("WACA.pak", grp, &sz);
     if (img) {
-        static uint8_t card[WA_SCREEN_W * WA_SCREEN_H];
         wa_gfx_load_c16("WACA.pak", c16, 0);
-        memset(g_wa_fb, g_scr_colour, sizeof(g_wa_fb));
-        wa_gfx_blit_grp(img, sz, 60, 55, -1);   /* 0x406235: at (0x3c, 0x37) */
-        free(img);
-        memcpy(card, g_wa_fb, sizeof(card));
-        zoom_fx(card, 200, 0, 200, 0);         /* in 0x27: shrinks in from white */
+        /* the card is a sprite at (0x3c, 0x37) over the white screen (0x406235) */
+        free(g_bg_grp);
+        g_bg_grp = img; g_bg_sz = sz; g_bg_ox = 60; g_bg_oy = 55;
+        g_scr_cleared = 1; g_scr_colour = 1;
+        scr_fx_run(scr_find(k_scr_in, 39), 1, 0);    /* in 0x27: shrinks in from white */
         if (!g_skip_read) wa_wait_ms_skippable(1000);   /* 0x424e30, not while [0x4712fc] skips read text */
-        zoom_fx(card, 0, 200, 100, 1);         /* out 0x27: grows out into white */
+        scr_fx_run(scr_find(k_scr_out, 39), 1, 1);   /* out 0x27: grows out into white */
+        free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0; g_bg_ox = g_bg_oy = 0;
         memset(g_wa_fb, 1, sizeof(g_wa_fb));
         g_scr_cleared = 1;
         g_scr_colour = 1;
