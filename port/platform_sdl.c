@@ -79,8 +79,9 @@ static int try_load_exe_from_dir(const char *dir, char *err, size_t errlen) {
 
 uint32_t wa_ticks_ms(void) {
     static uint32_t fake = 0;
-    if (g_wa_scan) return fake += 1000u;   /* every timed loop finishes at once */
-    return g_headless ? 0u : SDL_GetTicks();
+    /* scan and headless dumps: every timed loop finishes at once */
+    if (g_wa_scan || g_headless) return fake += 1000u;
+    return SDL_GetTicks();
 }
 
 void wa_sleep_ms(uint32_t ms) {
@@ -553,6 +554,7 @@ int main(int argc, char **argv) {
         if (wa_load_slot(game_dir, 0) == 0) {
             wa_eve_run(2);
             wa_panel_set(1, 1);
+            wa_tpanel_set(1);
             wa_save_screenshot_bmp(dump_panel_bmp);
         }
     }

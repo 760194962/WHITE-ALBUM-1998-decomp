@@ -32,6 +32,8 @@ typedef struct {
 } WaCharSlot;
 
 static uint8_t   *g_bg_grp = NULL;
+static int        g_bg_ox = 0, g_bg_oy = 0;   /* background scroll [0x47133c], [0x471334] */
+static int        g_bg_keep_off = 0;          /* next load keeps the scroll (no out-transition) */
 static size_t     g_bg_sz  = 0;
 static WaCharSlot g_chars[WA_MAX_CHARS];
 
@@ -44,7 +46,6 @@ static int        g_msg_visible = 0;
 static int        g_window_mode = 0; /* 0=bottom box, 1=mini, 2=full-screen novel */
 static int        g_ui_hidden   = 0; /* B button / right-click pure background toggle */
 static int        g_waiting_click = 0;
-static int        g_time_panel  = 0;
 static char       g_speaker_sjis[64];
 static char       g_lines[WA_MAX_LINES][WA_LINE_BYTES];
 static int        g_line_cols[WA_MAX_LINES];
@@ -133,11 +134,12 @@ static void clear_text(void) {
 }
 
 static void close_window(void);
+static void move_bg(int x, int y, int t);
 
 static void compose_scene(void) {
     wa_gfx_clear(0);
     if (g_bg_grp) {
-        wa_gfx_blit_grp(g_bg_grp, g_bg_sz, 0, 0, -1);
+        wa_gfx_blit_grp(g_bg_grp, g_bg_sz, g_bg_ox, g_bg_oy, -1);
     }
     for (int i = 0; i < WA_MAX_CHARS; i++) {
         if (!g_chars[i].grp || g_chars[i].grp_sz < 4) continue;
@@ -228,6 +230,9 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
 
     free(g_bg_grp);
     g_bg_grp = buf;
+    /* 0x4052a1: the scroll is reset only when the old picture transitions out */
+    if (!g_bg_keep_off) g_bg_ox = g_bg_oy = 0;
+    g_bg_keep_off = 0;
     g_bg_sz  = sz;
 
     wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
@@ -468,14 +473,14 @@ static void handle_command(const char **pp, int *quit_flag) {
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
-        (void)t1;
+        g_bg_keep_off = (t1 == 0);
         if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, t2 > 0 ? 1 : 0);
     } else if (strcmp(cmd, "eg") == 0 || strcmp(cmd, "egex") == 0 || strcmp(cmd, "meg") == 0) {
         if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
-        (void)t1;
+        g_bg_keep_off = (t1 == 0);
         clear_chars();
         if (id >= 0) load_bg_asset("WAEG.pak", "n2eg%03d.grp", "n2eg%03d.c16", id, t2 > 0 ? 1 : 0);
     } else if (strcmp(cmd, "hg") == 0 || strcmp(cmd, "hgex") == 0 || strcmp(cmd, "mhg") == 0) {
@@ -483,7 +488,7 @@ static void handle_command(const char **pp, int *quit_flag) {
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
-        (void)t1;
+        g_bg_keep_off = (t1 == 0);
         clear_chars();
         if (id >= 0) load_bg_asset("WAHG.pak", "n2hg%03d.grp", "n2hg%03d.c16", id, t2 > 0 ? 1 : 0);
     } else if (strcmp(cmd, "setkg") == 0) {
@@ -614,23 +619,28 @@ static void handle_command(const char **pp, int *quit_flag) {
         int mus = parse_int_arg(&p);
         if (mus >= 0 && mus != g_cur_mus) { wa_bgm_play(mus, 1); g_cur_mus = mus; }
         if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1);
+    } else if (strcmp(cmd, "posbg") == 0 || strcmp(cmd, "movebg") == 0) {
+        /* posbg x y / movebg x y ms: the script gives the view position, the exe
+         * stores the negated offset */
+        int x = parse_int_arg(&p), y = parse_int_arg(&p);
+        int t = cmd[0] == 'm' ? parse_int_arg(&p) : 0;
+        move_bg(-x, -y, t > 0 ? t : 0);
+        if (!g_wa_scan) { compose_scene(); wa_present(); }
     } else if (strcmp(cmd, "bgplace") == 0) {
         if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         /* bgplace a b c: bg 1000*a + place table[0x47175c] (0x444010) */
         int a = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
-        (void)t1;
+        g_bg_keep_off = (t1 == 0);
         if (a >= 0 && g_wa_exe_version == WA_VER_201) {
             wa_state_sync_to_raw();
             int32_t kind = (int32_t)wa_x86_rd(0x47175cu, 4);
             int32_t base = (int32_t)wa_x86_rd(0x444010u + 4u * (uint32_t)kind, 4);
             load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 1000 * a + base, t2 > 0 ? 1 : 0);
         }
-    } else if (strcmp(cmd, "ton") == 0) {
-        g_time_panel = 1;
-    } else if (strcmp(cmd, "toff") == 0) {
-        g_time_panel = 0;
+    } else if (strcmp(cmd, "ton") == 0 || strcmp(cmd, "toff") == 0) {
+        wa_tpanel_set(cmd[2] == 'n');   /* 0x41f840 */
     } else if (strcmp(cmd, "pon") == 0 || strcmp(cmd, "poff") == 0) {
         int v = parse_int_arg(&p);
         wa_panel_set(cmd[1] == 'o' && cmd[2] == 'n', v > 0);
@@ -960,6 +970,35 @@ void wa_script_clear_screen(void) {
 
 /* Date eyecatch between days (exe 0x406200): the screen goes black, WACA
  * n2ca<day>.grp is shown at (60,55) with its palette for a second, then black again. */
+/* 0x405e50(x, y, ms_per_px): move the background offset to (x, y); with a time,
+ * step along the line one pixel every `ms_per_px` ms (0x4337f0), redrawing as it goes. */
+static void move_bg(int x, int y, int t) {
+    int fx = g_bg_ox, fy = g_bg_oy;
+    if (t > 0 && !g_wa_scan && !g_skip_read) {
+        int dx = x - fx, dy = y - fy;
+        int n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+        uint32_t t0 = wa_ticks_ms();
+        for (;;) {
+            int k = (int)((wa_ticks_ms() - t0) / (uint32_t)t);
+            if (k >= n) break;
+            g_bg_ox = fx + (n ? dx * k / n : 0);
+            g_bg_oy = fy + (n ? dy * k / n : 0);
+            compose_scene();
+            wa_present();
+            WaInput in;
+            wa_poll_input(&in);
+            if (in.quit || in.key_skip) break;
+            wa_sleep_ms(10);
+        }
+    }
+    g_bg_ox = x;
+    g_bg_oy = y;
+    if (g_wa_exe_version == WA_VER_201) {
+        wa_x86_wr(0x47133cu, 4, (uint32_t)x);
+        wa_x86_wr(0x471334u, 4, (uint32_t)y);
+    }
+}
+
 /* 0x417e40: close the message window if it is open (before a background change). */
 static void close_window(void) {
     if (g_window_mode != 2 && g_msg_visible) {
@@ -1260,21 +1299,6 @@ static void blend_rect(uint32_t *argb, int x0, int y0, int w, int h,
     }
 }
 
-static void draw_border(uint32_t *argb, int x0, int y0, int w, int h, uint32_t col) {
-    for (int x = x0; x < x0 + w; x++) {
-        if (x >= 0 && x < WA_SCREEN_W) {
-            if (y0 >= 0 && y0 < WA_SCREEN_H) argb[y0 * WA_SCREEN_W + x] = col;
-            if (y0 + h - 1 >= 0 && y0 + h - 1 < WA_SCREEN_H) argb[(y0 + h - 1) * WA_SCREEN_W + x] = col;
-        }
-    }
-    for (int y = y0; y < y0 + h; y++) {
-        if (y >= 0 && y < WA_SCREEN_H) {
-            if (x0 >= 0 && x0 < WA_SCREEN_W) argb[y * WA_SCREEN_W + x0] = col;
-            if (x0 + w - 1 >= 0 && x0 + w - 1 < WA_SCREEN_W) argb[y * WA_SCREEN_W + x0 + w - 1] = col;
-        }
-    }
-}
-
 /* Generic GAD frame blit through the system/window palette (g_mw_pal). */
 static void blit_gad_pal(uint32_t *argb, const uint8_t *gad, size_t gad_sz, uint32_t frame,
                          int dst_x, int dst_y) {
@@ -1413,18 +1437,8 @@ void wa_script_draw_overlay(uint32_t *argb) {
         return;
     }
 
-    /* Optional SLG Date / Time panel (#ton) */
-    if (g_time_panel) {
-        static const char *slot_lbl[4] = { "AM", "NOON", "EVE", "NIGHT" };
-        char buf[64];
-        snprintf(buf, sizeof(buf), "%02d/%02d [%s]",
-                 g_wa_state.game_month, g_wa_state.game_day,
-                 slot_lbl[g_wa_state.time_slot & 3]);
-        blend_rect(argb, 16, 14, 150, 28, 12, 24, 52, 190);
-        draw_border(argb, 16, 14, 150, 28, 0xFFB8DCFFu);
-        wa_font_draw_sjis(argb, WA_SCREEN_W, WA_SCREEN_H,
-                          26, 20, 16, 0xFFFFFFFFu, 0xFF000000u, buf, -1);
-    }
+    /* Heroine panel (#ton) */
+    wa_tpanel_draw(argb);
 
     /* Date + HP panel (#pon) */
     wa_panel_draw(argb);

@@ -195,3 +195,46 @@ void wa_panel_set(int on, int instant) {
     wa_x86_wr(VA_PANEL_ON, 4, (uint32_t)on);
     wa_state_sync_from_raw();
 }
+
+/* ---- #ton / #toff: the heroine panel at the top right (exe 0x41f840, drawn by
+ * 0x41f2a0). n2tpn000 is the frame (at 0x1ee,0x14, frame [0x457e70]+1); each of the
+ * eight heroines gets an n2tpn001 portrait at the exe's (0x4421a8[i], 0x4421c8[i]),
+ * frame list 0x442188[i] (only the first frame while #ton shows it: 0x457e74 = -1). */
+#define VA_TPN_ON  0x457fa0u
+#define VA_TPN_SEL 0x457e70u
+
+static uint8_t *g_tpn0, *g_tpn1;
+static size_t   g_tpn0_sz, g_tpn1_sz;
+
+void wa_tpanel_set(int on) {
+    if (g_wa_exe_version != WA_VER_201) return;
+    if (on) {
+        /* 0x41f840: entries reset to their first frame, no highlight */
+        for (uint32_t i = 0; i < 8; i++) {
+            uint32_t e = 0x457e78u + 0x24u * i;
+            uint32_t lst = (uint32_t)rdi(0x442188u + 4u * i);
+            wa_x86_wr(e + 0x04, 4, (uint32_t)rdi(lst));
+            wa_x86_wr(e + 0x08, 4, 0);
+            wa_x86_wr(e + 0x00, 4, 0);
+            wa_x86_wr(e + 0x1c, 4, 0xffffffffu);
+            wa_x86_wr(e + 0x20, 4, 0xffffffffu);
+        }
+        wa_x86_wr(0x457fbcu, 4, 0);
+        wa_x86_wr(0x457e74u, 4, 0xffffffffu);
+        wa_x86_wr(0x457fa8u, 4, 0xffffffffu);
+    }
+    wa_x86_wr(VA_TPN_ON, 4, on ? 1u : 0u);
+}
+
+void wa_tpanel_draw(uint32_t *argb) {
+    if (g_wa_exe_version != WA_VER_201 || !rdi(VA_TPN_ON)) return;
+    if (!g_tpn0) g_tpn0 = wa_pak_load("WASYS1.pak", "n2tpn000.gad", &g_tpn0_sz);
+    if (!g_tpn1) g_tpn1 = wa_pak_load("WASYS1.pak", "n2tpn001.gad", &g_tpn1_sz);
+    blit(argb, g_tpn0, g_tpn0_sz, 1, rdi(VA_TPN_SEL) + 1, 0x1ee, 0x14);
+    for (uint32_t i = 0; i < 8; i++) {
+        uint32_t e = 0x457e78u + 0x24u * i;
+        int f = rdi(e) ? rdi(0x442128u + 4u * i)
+              : ((int)i == rdi(0x457fa8u) ? rdi(0x442148u + 4u * i) : rdi(e + 4));
+        blit(argb, g_tpn1, g_tpn1_sz, 1, f, rdi(0x4421a8u + 4u * i), rdi(0x4421c8u + 4u * i));
+    }
+}
