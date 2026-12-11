@@ -274,16 +274,45 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
  * colour on screen. The wipes (4..39) are drawn as the nearest fade for now. */
 static int fx_ms(int e) { return (e == 40 || e == 41) ? 255 * 8 : 255 * 3; }
 
+/* Effect 4 (mode 1 in 0x4156a0): the screen is covered with colour through the
+ * 16x16 dither mask level (0..8) at 0x444820 + level*256, one level per 30 ms
+ * (0x404d00(.., 0x1e, 1, ..)); out runs 0 -> 8, in 7 -> 0 over the new picture. */
+static void dither_cover(int level, int colour) {
+    if (level <= 0) return;
+    if (level >= 8) { memset(g_wa_fb, colour, sizeof(g_wa_fb)); return; }
+    uint8_t m[256];
+    for (uint32_t i = 0; i < 256; i++) m[i] = (uint8_t)wa_x86_rd(0x444820u + (uint32_t)level * 256u + i, 1);
+    for (int y = 0; y < WA_SCREEN_H; y++)
+        for (int x = 0; x < WA_SCREEN_W; x++)
+            if (m[(y & 15) * 16 + (x & 15)]) g_wa_fb[y * WA_SCREEN_W + x] = (uint8_t)colour;
+}
+
+static void dither_fx(int from, int to, int colour) {
+    int step = from < to ? 1 : -1;
+    for (int lv = from;; lv += step) {
+        compose_scene();
+        dither_cover(lv, colour);
+        wa_gfx_pal_commit();
+        wa_present();
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit || lv == to) break;
+        if (in.key_skip) { lv = to - step; continue; }
+        wa_wait_ms_skippable(30);
+    }
+}
+
 static void scene_out(int out, int col) {
     if (g_scr_cleared || out == 0) return;   /* 0x404dee */
     if (g_bg_id == 1) { out = 1; col = 1; }  /* 0x404e1f: from the white picture it is a cut to white */
     else if (g_bg_id == 0 && out == 2) out = 1;   /* 0x404e41: already black */
     int c = (out == 2 || (out >= 15 && out <= 21) || out == 37 || out == 38 || out == 40) ? 2
           : (out == 3 || out == 39 || out == 41) ? 1 : (col == 1 ? 1 : 2);
-    if (g_wa_scan && out != 1 && out != 2 && out != 3 && out != 40 && out != 41) {
+    if (g_wa_scan && out != 1 && out != 2 && out != 3 && out != 4 && out != 40 && out != 41) {
         char k[16]; snprintf(k, sizeof(k), "out%d", out); wa_scan_note("fx-approx", k);
     }
-    if (!g_wa_scan && out != 1) wa_gfx_fade_solid_ms(c == 1, 1, fx_ms(out));
+    if (!g_wa_scan && out == 4) dither_fx(0, 8, c);
+    else if (!g_wa_scan && out != 1) wa_gfx_fade_solid_ms(c == 1, 1, fx_ms(out));
     free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0;   /* 0x404cc0 */
     g_bg_id = -1;
     clear_chars();
@@ -301,11 +330,12 @@ static void scene_in(const char *pak, const char *fmt_grp, const char *fmt_c16, 
     int was_cleared = g_scr_cleared;
     load_bg_asset(pak, fmt_grp, fmt_c16, id, -1);
     if (g_wa_scan) {
-        if (in != 1 && white < 0) { char k[16]; snprintf(k, sizeof(k), "in%d", in); wa_scan_note("fx-approx", k); }
+        if (in != 1 && in != 4 && white < 0) { char k[16]; snprintf(k, sizeof(k), "in%d", in); wa_scan_note("fx-approx", k); }
         wa_gfx_pal_commit();
         return;
     }
     if (in == 1) { wa_gfx_pal_commit(); wa_present(); return; }
+    if (in == 4) { dither_fx(7, 0, was_cleared ? g_scr_colour : 2); return; }
     if (white < 0) white = was_cleared && g_scr_colour == 1;   /* a wipe: nearest fade */
     wa_gfx_fade_solid_ms(white, 0, fx_ms(in));
 }
