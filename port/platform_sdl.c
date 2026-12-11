@@ -200,10 +200,19 @@ void wa_poll_input(WaInput *in) {
     in->key_skip = debug_force_skip_enabled();
 }
 
+static const char *g_demo_shot_dir;   /* --dump-demo: a picture every 250 ms */
+static uint32_t     g_demo_shot_next;
+
 void wa_present(void) {
     if (!g_argb || g_wa_scan) return;
     wa_script_sync_tone();
     wa_gfx_render_argb(g_argb);
+    if (g_demo_shot_dir && g_vclock_ms >= g_demo_shot_next) {
+        char p[512];
+        snprintf(p, sizeof(p), "%s/demo_%06u.bmp", g_demo_shot_dir, (unsigned)g_vclock_ms);
+        wa_save_screenshot_bmp(p);
+        g_demo_shot_next = g_vclock_ms + 250;
+    }
     wa_script_draw_overlay(g_argb);
     debug_menu_draw(g_argb, WA_SCREEN_W, WA_SCREEN_H);
     if (!g_headless && g_tex && g_ren) {
@@ -409,6 +418,7 @@ int main(int argc, char **argv) {
     const char *dump_title_bmp = NULL;
     const char *dump_logo_bmp = NULL;
     const char *dump_ending_dir = NULL;
+    const char *dump_demo_dir = NULL;
     const char *dump_scene_bmp = NULL;
     const char *dump_prologue_bmp = NULL;
     const char *dump_save0_bmp = NULL;
@@ -467,6 +477,9 @@ int main(int argc, char **argv) {
             selftest_argi = i;
             g_headless = 1;
             break;
+        } else if (strcmp(argv[i], "--dump-demo") == 0 && i + 1 < argc) {
+            /* --dump-demo <dir>: the map and schedule demos (EVE 0x3e9 / 0x3ea) on a stepped clock */
+            dump_demo_dir = argv[++i];
         } else if (strcmp(argv[i], "--dump-ending") == 0 && i + 1 < argc) {
             /* --dump-ending <dir>: the ending on a stepped clock, a picture every 2 s */
             dump_ending_dir = argv[++i];
@@ -534,6 +547,23 @@ int main(int argc, char **argv) {
         wa_ending_set_shots(dump_ending_dir);
         wa_run_ending(0);
         g_vclock = 0;
+    }
+    if (dump_demo_dir) {
+        g_vclock = 1;
+        g_demo_shot_dir = dump_demo_dir;
+        wa_state_reset();
+        wa_state_sync_to_raw();
+        wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+        wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 1);
+        wa_gfx_pal_commit();
+        for (int n = 0; n < 6; n++) fprintf(stderr, "map demo %d: place %d\n", n, wa_map_demo(n));
+        wa_schedule_demo(0);
+        fprintf(stderr, "schedule demo: day %d types", (int)wa_x86_rd(0x47198cu, 4));
+        for (int d = 9; d <= 15; d++) fprintf(stderr, " %d", (int)wa_x86_rd(0x47199cu + 4u * (uint32_t)d, 4));
+        fprintf(stderr, "\n");
+        g_demo_shot_dir = NULL;
+        g_vclock = 0;
+        return 0;
     }
     if (dump_logo_bmp) {
         size_t sz = 0;

@@ -7,6 +7,7 @@
  * event, and applies 0x40c760 (affection for the meeting), like the original.
  * Sprites: WASYS1.pak n2tpn000..004.gad; layout tables come from the exe. */
 #include "mapsel.h"
+#include "demo_input.h"
 #include "game_state.h"
 #include "gfx.h"
 #include "scan.h"
@@ -96,7 +97,8 @@ static int nav(int cur, int dir) {
     return cur;
 }
 
-static int pick_interactive(void) {
+/* demo_va: 0 for the player, else an input script (0x41fcb0 with 0x406c60) */
+static int pick_interactive(uint32_t demo_va) {
     char name[32];
     for (int k = 0; k < 5; k++) {
         snprintf(name, sizeof(name), "n2tpn%03d.gad", k);
@@ -107,14 +109,27 @@ static int pick_interactive(void) {
     memcpy(bg, g_wa_fb, sizeof(g_wa_fb));
 
     int hover = -1, pressed = -1, choice = -1, lmx = -1, lmy = -1;
+    WaDemoIn demo;
+    if (demo_va) wa_demo_in_begin(&demo, demo_va);
     uint32_t t0 = wa_ticks_ms();
     while (choice < 0) {
         int tick = (int)((wa_ticks_ms() - t0) / 33u);
-        draw_map(bg, hover, pressed, tick);
+        draw_map(bg, hover, demo_va && demo.held ? hover : pressed, tick);
         wa_present();
         WaInput in;
         wa_poll_input(&in);
         if (in.quit) break;
+        if (demo_va) {
+            /* 0x41fd38: keys move the cursor; a press held until "decide" picks */
+            int was_held = demo.held, code = wa_demo_in_step(&demo);
+            int d = code == WA_DEMO_UP ? 0 : code == WA_DEMO_DOWN ? 2 :
+                    code == WA_DEMO_LEFT || code == WA_DEMO_RIGHT ? 1 : -1;
+            if (d >= 0) { hover = nav(hover, d); wa_se_play_id(3); }
+            if (code == WA_DEMO_OK && was_held && open_at(hover)) choice = hover;
+            if (code == WA_DEMO_END) break;
+            wa_sleep_ms(16);
+            continue;
+        }
         if (in.mouse_x != lmx || in.mouse_y != lmy || in.mouse_left_click) {
             lmx = in.mouse_x; lmy = in.mouse_y;
             int h = hit(in.mouse_x, in.mouse_y);
@@ -163,7 +178,7 @@ int wa_map_select(void) {
         c = wa_scan_route_topic(rdi(VA_HEROINE), mask);
         if (c < 0 && n) c = cand[wa_scan_pick_choice(n)];
     } else {
-        c = pick_interactive();
+        c = pick_interactive(0);
     }
     if (c < 0) return -1;
 
@@ -180,6 +195,31 @@ int wa_map_select(void) {
     wri(0x47142cu, eve);
     wa_state_sync_from_raw();          /* before the call: it syncs the struct back over raw */
     wa_x86_call(0x40c760u, 2, h, c);
+    return c;
+}
+
+/* 0x41fe80 (EVE 0x3e9 n): the map with every place open, worked by the input
+ * script n (0x442208 for 0 and >5, else 0x442228 / 258 / 298 / 2d8 / 300);
+ * the place is left in [0x471760] and nothing else changes. */
+int wa_map_demo(int n) {
+    static const uint32_t k_script[6] = { 0x442208u, 0x442228u, 0x442258u, 0x442298u, 0x4422d8u, 0x442300u };
+    uint32_t va = n >= 0 && n <= 5 ? k_script[n] : k_script[0];
+    wri(0x457e74u, -1);
+    wri(0x457fa8u, -1);
+    wri(0x457e70u, -1);
+    wri(0x457e60u, 0);
+    for (int k = 0; k < 8; k++) {
+        uint32_t tbl = (uint32_t)rdi(T_ANIM + 4u * (uint32_t)k);
+        wri(PLACE(k, 0x04), rdi(tbl));
+        wri(PLACE(k, 0x08), 0);
+        wri(PLACE(k, 0x00), 0);
+        wri(PLACE(k, 0x1c), -1);
+        wri(PLACE(k, 0x20), -1);
+    }
+    int c = -1;
+    if (g_wa_scan) wa_scan_note("ui", "map demo");
+    else c = pick_interactive(va);
+    wri(0x471760u, c);
     return c;
 }
 

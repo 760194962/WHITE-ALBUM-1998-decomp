@@ -29,6 +29,7 @@ set(WA_GAME_SOURCES
     src/dayloop.c
     src/schedule.c
     src/mapsel.c
+    src/demo_input.c
     src/panel.c
     src/ending.c
     src/extras.c

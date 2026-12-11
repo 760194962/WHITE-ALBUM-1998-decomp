@@ -11,6 +11,7 @@
  * says whether a slot can take a card and 0x420110 maps a card to a day type;
  * they run lifted (src/x86_logic.c). Only drawing and input are the port's. */
 #include "schedule.h"
+#include "demo_input.h"
 #include "game_state.h"
 #include "gfx.h"
 #include "panel.h"
@@ -320,6 +321,80 @@ static void auto_fill(void) {
     }
 }
 
+/* The screen until "decide": the player's input, or with demo_va an input
+ * script (0x421f00 reads it through 0x406c60). */
+static void run_screen(uint32_t demo_va) {
+    wa_panel_set(1, 0);   /* 0x421b3f: the date and gauge slide in over the room */
+    gfx_load();
+    WaPalEntry pal_save[256];
+    memcpy(pal_save, g_wa_pal, sizeof(pal_save));
+    uint8_t *bg = (uint8_t *)malloc(sizeof(g_wa_fb));
+    if (!bg) { gfx_free(); return; }
+    memcpy(bg, g_wa_fb, sizeof(g_wa_fb));
+    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+    wa_gfx_load_c16("WASYS1.pak", "n2spn000.c16", 1);
+    wa_script_set_room_dim(1);   /* 0x421ae0: 0x435c40(150) on the room colours */
+
+    int hover = -1, anim = 0, lmx = -1, lmy = -1, decided = 0, help = -1;
+    WaDemoIn demo;
+    if (demo_va) wa_demo_in_begin(&demo, demo_va);
+    uint32_t t0 = wa_ticks_ms();
+    while (!decided) {
+        anim = (int)((wa_ticks_ms() - t0) / 100u);   /* 0x420dc0: one step per 100 ms */
+        if (hover >= 0 && !item(hover, F_VIS)) hover = -1;   /* its page went away */
+        int hb = help_block(hover);
+        if (hb != help) { help = hb; wa_script_show_text(1, help); }
+        draw_screen(bg, hover, anim);
+        wa_present();
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) break;
+        if (demo_va) {
+            int code = wa_demo_in_step(&demo);
+            if (code >= WA_DEMO_UP && code <= WA_DEMO_RIGHT) {
+                hover = focus_move(hover, code - WA_DEMO_UP);   /* up, down, left, right */
+                wa_se_play_id(3);
+            } else if (code == WA_DEMO_OK && hover >= 0 && clickable(hover)) {
+                wa_se_play_id(0);
+                decided = activate(hover);
+            } else if (code == WA_DEMO_CANCEL) {
+                set_page(0);
+            } else if (code == WA_DEMO_END) {
+                decided = 1;
+            }
+            wa_sleep_ms(16);
+            continue;
+        }
+        if (in.mouse_x != lmx || in.mouse_y != lmy || in.mouse_left_click) {
+            lmx = in.mouse_x; lmy = in.mouse_y;
+            int h = hit(in.mouse_x, in.mouse_y);
+            if (h != hover && h >= 0) wa_se_play_id(3);
+            hover = h;
+            if (in.mouse_left_click && h >= 0 && clickable(h)) {
+                wa_se_play_id(0);
+                decided = activate(h);
+            }
+        }
+        int dir = in.key_up ? 0 : in.key_down ? 1 : in.key_left ? 2 : in.key_right ? 3 : -1;
+        if (dir >= 0) { hover = focus_move(hover, dir); wa_se_play_id(3); }
+        if (in.key_ok && hover >= 0 && clickable(hover)) {
+            wa_se_play_id(0);
+            decided = activate(hover);
+        }
+        if (in.key_cancel) set_page(0);
+        wa_sleep_ms(16);
+    }
+    if (decided) commit();
+    wa_script_clear_screen_text();
+    wa_script_set_room_dim(0);
+
+    memcpy(g_wa_fb, bg, sizeof(g_wa_fb));
+    free(bg);
+    memcpy(g_wa_pal, pal_save, sizeof(pal_save));
+    wa_gfx_pal_commit();
+    gfx_free();
+}
+
 void wa_schedule_week(void) {
     int day = rdi(VA_DAY);
     if (day == 0) return;
@@ -363,57 +438,30 @@ void wa_schedule_week(void) {
         return;
     }
 
-    wa_panel_set(1, 0);   /* 0x421b3f: the date and gauge slide in over the room */
-    gfx_load();
-    WaPalEntry pal_save[256];
-    memcpy(pal_save, g_wa_pal, sizeof(pal_save));
-    uint8_t *bg = (uint8_t *)malloc(sizeof(g_wa_fb));
-    if (!bg) { gfx_free(); return; }
-    memcpy(bg, g_wa_fb, sizeof(g_wa_fb));
-    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
-    wa_gfx_load_c16("WASYS1.pak", "n2spn000.c16", 1);
-    wa_script_set_room_dim(1);   /* 0x421ae0: 0x435c40(150) on the room colours */
+    run_screen(0);
+}
 
-    int hover = -1, anim = 0, lmx = -1, lmy = -1, decided = 0, help = -1;
-    uint32_t t0 = wa_ticks_ms();
-    while (!decided) {
-        anim = (int)((wa_ticks_ms() - t0) / 100u);   /* 0x420dc0: one step per 100 ms */
-        if (hover >= 0 && !item(hover, F_VIS)) hover = -1;   /* its page went away */
-        int hb = help_block(hover);
-        if (hb != help) { help = hb; wa_script_show_text(1, help); }
-        draw_screen(bg, hover, anim);
-        wa_present();
-        WaInput in;
-        wa_poll_input(&in);
-        if (in.quit) break;
-        if (in.mouse_x != lmx || in.mouse_y != lmy || in.mouse_left_click) {
-            lmx = in.mouse_x; lmy = in.mouse_y;
-            int h = hit(in.mouse_x, in.mouse_y);
-            if (h != hover && h >= 0) wa_se_play_id(3);
-            hover = h;
-            if (in.mouse_left_click && h >= 0 && clickable(h)) {
-                wa_se_play_id(0);
-                decided = activate(h);
-            }
-        }
-        int dir = in.key_up ? 0 : in.key_down ? 1 : in.key_left ? 2 : in.key_right ? 3 : -1;
-        if (dir >= 0) { hover = focus_move(hover, dir); wa_se_play_id(3); }
-        if (in.key_ok && hover >= 0 && clickable(hover)) {
-            wa_se_play_id(0);
-            decided = activate(hover);
-        }
-        if (in.key_cancel) set_page(0);
-        wa_sleep_ms(16);
-    }
-    if (decided) commit();
-    wa_script_clear_screen_text();
-    wa_script_set_room_dim(0);
-
-    memcpy(g_wa_fb, bg, sizeof(g_wa_fb));
-    free(bg);
-    memcpy(g_wa_pal, pal_save, sizeof(pal_save));
-    wa_gfx_pal_commit();
-    gfx_free();
+/* 0x422390 (EVE 0x3ea): a demo of the screen. Day 8, a fresh week of seven
+ * days, worked by the input script at 0x442450 (any non-zero argument is
+ * itself the script's address); "end" decides, and the week is written. */
+void wa_schedule_demo(int script) {
+    wa_state_sync_to_raw();
+    wri(VA_DAY, 8);
+    wri(VA_PASSED, 0);
+    wri(VA_WEEK0, 8);
+    wri(VA_NDAYS, 7);
+    wa_state_sync_from_raw();   /* the day moves to 8 for the game too (calls sync it back) */
+    wa_x86_call(0x420260u, 0);
+    wri(0x458050u, -1);
+    wri(0x45804cu, 0);
+    wri(0x457fccu, 0);
+    wri(0x457fc8u, 0);
+    int cur = IT_SLOT0;
+    for (int s = IT_SLOT0; s < IT_SLOT0 + 7; s++) if (slot_open(s)) { cur = s; break; }
+    wri(VA_CURSOR, cur);
+    set_page(0);
+    if (g_wa_scan) { wa_scan_note("ui", "schedule demo"); return; }
+    run_screen(script ? (uint32_t)script : 0x442450u);
 }
 
 int wa_schedule_dump(const char *path) {

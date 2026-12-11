@@ -44,9 +44,9 @@
 
 | opcode | 用次 | exe 里实际做的事 |
 |---|---:|---|
-| 0x3e9 | 6 | 日期 / 时间画面（加载 `WASYS1:n2tpn%03d.gad`） |
-| 0x3ea | 1 | 状态 / 日程面板（`n2spn%03d.gad` + `WASWP:n2swp%03d.grp` + 音效） |
-| 0x3ec | 8 | 带 PCM 和调色板切换的演出（0x406dd0，待查） |
+| 0x3e9 | 6 | 地图画面演示（0x41fe80：八个地点全开，按 0x442208 等输入脚本自动操作） |
+| 0x3ea | 1 | 日程画面演示（0x422390：第 8 天的一周，按 0x442450 输入脚本自动排日程并写入） |
+| 0x3ec | 8 | 演示结束清理（0x406dd0：停天气、音乐，清画面） |
 | 0x386 | 9 | 回到 Leaf logo / 标题（0x401020，同时读注册表设置） |
 | 0x385 | 10 | 结局 / staff roll（0x406fb0） |
 
@@ -185,7 +185,7 @@ white-album-port --dir <原版游戏目录> --scan <输出前缀> [选项策略]
 仍然近似或未做：
 
 - `#m/#d`、`#pcml/#pcmf` 的循环 / 淡出、`#kgc/#mkg/#doki` 的过渡。
-- EVE `0x3e9 / 0x3ea / 0x3ec`（扫描的游玩路径中没有执行到）。
+- EVE `0x3e9 / 0x3ea / 0x3ec` 已按原版实现（src/mapsel.c `wa_map_demo`、src/schedule.c `wa_schedule_demo`、src/demo_input.c 回放 0x406c60 的输入脚本）。它们只出现在 EVE 0 的演示块 9–16（由块 7 的循环调用），原版代码和脚本里都没有进入块 6/7 的地方，所以游戏中不会执行；`--dump-demo <dir>` 可离线跑一遍并截图。
 - 结局的原版时间轴（背景切换、角色卡 WACAT）。
 - 路线验证：`--scan … -1` 加 `WA_SCAN_SEED=n` 可以换随机路径；`WA_SCAN_ROUTE=tools/re/route_<名>.txt` 按攻略排日程（`week` / `day`）、选话题（`topic 女主 话题…`，0 世間話 1 芸能 2 文学 6 おしゃれ）和选项（`choice`，用过的让位给没用过的）。六个女主结局都已走到：
 

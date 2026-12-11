@@ -4,6 +4,7 @@
 #include "dayloop.h"
 #include "ending.h"
 #include "mapsel.h"
+#include "schedule.h"
 #include "sysui.h"
 #include "effects.h"
 #include "font.h"
@@ -593,16 +594,26 @@ int wa_eve_run(int stop_after_waits) {
             g_wa_game_busy = 1;
             running = 0;
             break;
-        case 0x3e9: /* date/time screen, n2tpn*.gad (0x41fe80) */
-        case 0x3ea: /* status/schedule panel, n2spn*.gad + n2swp*.grp (0x422390) */
-        case 0x3ec: /* PCM + palette sequence (0x406dd0) */
-        {
+        /* The demo blocks of EVE 0 (9..16, run from block 7's loop) use these;
+         * nothing in the exe enters that loop. 0x3e9 / 0x3ea keep the EVE
+         * position over the screen (0x408dc0 / 0x408e50). */
+        case 0x3e9: /* map demo (0x41fe80) */
             if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
-            char k[24];
-            snprintf(k, sizeof(k), "0x%x", (unsigned)op);
-            wa_scan_note("eve-stub", k);
+            wa_map_demo((int)a);
             break;
-        }
+        case 0x3ea: /* schedule demo (0x422390) */
+            if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
+            wa_schedule_demo((int)a);
+            break;
+        case 0x3ec: /* end of a demo (0x406dd0): weather, music and screen off */
+            if (fetch_i32(slot, &cur_ip, &a) != 0) return -1;
+            wa_fx_stop_all(0);
+            if (!g_wa_scan) wa_bgm_stop();
+            wa_x86_wr(0x468904u, 4, 0);
+            wa_x86_wr(0x471444u, 4, 0);
+            wa_x86_wr(0x471420u, 4, 0xffffffffu);
+            wa_script_clear_screen();
+            break;
 
         case 0x386: /* back to logo/title (0x401020) */
             wa_scan_note("ui", "0x386 title");
