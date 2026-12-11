@@ -205,13 +205,13 @@ static void draw_screen(const uint8_t *bg, int hover, int anim) {
             }
         }
     }
-    /* highlights: sheet 1 frames 0..4 (hover) and 5..9 (cursor slot), pulsing */
-    static const int k_pulse[8] = { 0, 1, 2, 3, 4, 3, 2, 1 };
+    /* highlights (0x420a8e): the cursor slot pulses through the frames listed at
+     * 0x442370 (a full outline), the hovered item through 0x442390 (corners) */
     int cur = rdi(VA_CURSOR);
     if (cur >= 0 && cur < N_ITEMS)
-        draw_frame(1, 5 + k_pulse[anim & 7], item(cur, F_X) - 5, item(cur, F_Y) - 5, 0);
+        draw_frame(1, rdi(0x442370u + 4u * (uint32_t)(anim & 7)), item(cur, F_X) - 5, item(cur, F_Y) - 5, 0);
     if (hover >= 0)
-        draw_frame(1, k_pulse[anim & 7], item(hover, F_X) - 5, item(hover, F_Y) - 5, 0);
+        draw_frame(1, rdi(0x442390u + 4u * (uint32_t)(anim & 7)), item(hover, F_X) - 5, item(hover, F_Y) - 5, 0);
 }
 
 static int clickable(int i) {
@@ -377,7 +377,7 @@ void wa_schedule_week(void) {
     int hover = -1, anim = 0, lmx = -1, lmy = -1, decided = 0, help = -1;
     uint32_t t0 = wa_ticks_ms();
     while (!decided) {
-        anim = (int)((wa_ticks_ms() - t0) / 80u);
+        anim = (int)((wa_ticks_ms() - t0) / 100u);   /* 0x420dc0: one step per 100 ms */
         if (hover >= 0 && !item(hover, F_VIS)) hover = -1;   /* its page went away */
         int hb = help_block(hover);
         if (hb != help) { help = hb; wa_script_show_text(1, help); }

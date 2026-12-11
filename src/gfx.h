@@ -21,6 +21,8 @@ void wa_gfx_fade_from_black(int steps);
 void wa_gfx_fade_to_black(int steps);
 void wa_gfx_fade_from_white(int steps);
 void wa_gfx_fade_to_white(int steps);
+/* Time-based palette fade (0x4251a0) to (to_solid) or from a solid black/white over ms. */
+void wa_gfx_fade_solid_ms(int white, int to_solid, int ms);
 
 /* Blit a standard GRP buffer { uint16_t w, h; uint8_t pixels[w*h]; }.
  * If trans_idx >= 0, pixels equal to trans_idx are skipped. */

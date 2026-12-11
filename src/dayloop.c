@@ -214,7 +214,7 @@ int wa_game_loop(void) {
             ns = 21;
             break;
         case 21:
-            wa_script_close_window();
+            wa_script_night_out();
             for (uint32_t a = 0x472224u; a < 0x472ae4u; a += 0x118u) wa_x86_wr(a, 4, 1);
             wa_state_sync_from_raw();
             W(VA_OUT_A, -1);

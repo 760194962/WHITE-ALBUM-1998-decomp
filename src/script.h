@@ -47,5 +47,7 @@ void wa_script_show_text(int mes, int blk);
 void wa_script_clear_screen_text(void);
 /* Dim the room behind the weekly schedule (palette 0x24..0xb3, tone 150). */
 void wa_script_set_room_dim(int on);
+/* End of the day (state 21): scene out to black, music faded and stopped. */
+void wa_script_night_out(void);
 
 #endif /* WA_SCRIPT_H */

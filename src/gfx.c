@@ -96,6 +96,37 @@ static void fade_palette_lerp(const WaPalEntry from[256], const WaPalEntry to[25
     }
 }
 
+/* 0x4251a0: the palette moves from where it is to the target, progress
+ * t = elapsed / speed out of 255 (255 * speed ms in all); a skip ends it at once. */
+static void fade_palette_ms(const WaPalEntry from[256], const WaPalEntry to[256], int ms) {
+    uint32_t t0 = wa_ticks_ms();
+    for (;;) {
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) return;
+        int t = ms > 0 ? (int)((wa_ticks_ms() - t0) * 255u / (uint32_t)ms) : 255;
+        if (in.key_skip) t = 255;   /* also set while scanning */
+        if (t > 255) t = 255;
+        for (int i = 0; i < 256; i++) {
+            g_wa_pal_cur[i].r = (uint8_t)((from[i].r * (255 - t) + to[i].r * t) / 255);
+            g_wa_pal_cur[i].g = (uint8_t)((from[i].g * (255 - t) + to[i].g * t) / 255);
+            g_wa_pal_cur[i].b = (uint8_t)((from[i].b * (255 - t) + to[i].b * t) / 255);
+            g_wa_pal_cur[i].flags = 1;
+        }
+        wa_present();
+        if (t >= 255) return;
+        wa_sleep_ms(10);
+    }
+}
+
+void wa_gfx_fade_solid_ms(int white, int to_solid, int ms) {
+    WaPalEntry solid[256], from[256];
+    uint8_t v = white ? 255 : 0;
+    for (int i = 0; i < 256; i++) { solid[i].r = solid[i].g = solid[i].b = v; solid[i].flags = 1; }
+    if (to_solid) { memcpy(from, g_wa_pal_cur, sizeof(from)); fade_palette_ms(from, solid, ms); }
+    else fade_palette_ms(solid, g_wa_pal, ms);
+}
+
 void wa_gfx_fade_from_black(int steps) {
     WaPalEntry black[256];
     memset(black, 0, sizeof(black));

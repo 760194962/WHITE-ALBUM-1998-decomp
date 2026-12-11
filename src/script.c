@@ -132,8 +132,11 @@ static void clear_text(void) {
 static void close_window(void);
 static void move_bg(int x, int y, int t);
 
+static int g_scr_cleared;      /* 0x4713c4 == 0xc: an exit effect left the screen one colour */
+static int g_scr_colour = 2;   /* 0x4713c8: the palette index it was filled with, 1 white, 2 black */
+
 static void compose_scene(void) {
-    wa_gfx_clear(0);
+    wa_gfx_clear(g_scr_cleared ? (uint8_t)g_scr_colour : 0);
     if (g_bg_grp) {
         wa_gfx_blit_grp(g_bg_grp, g_bg_sz, g_bg_ox, g_bg_oy, -1);
     }
@@ -256,9 +259,62 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
         }
     }
 
+    g_scr_cleared = 0;
     compose_scene();
+    if (fade < 0) return;   /* scene_change() shows it */
     if (fade > 0) wa_gfx_fade_from_black(10);
     else { wa_gfx_pal_commit(); wa_present(); }
+}
+
+/* ---- 0x404dc0 scene change: exit effect, new picture, entry effect ----
+ * out 0 keeps the picture, 1 clears at once, 2/3 fade the palette to black/white
+ * over 255*3 ms (0x40baa0 -> 0x4251a0), 40/41 the same over 255*8 ms. The screen is
+ * then left filled with palette index 1 (white) or 2 (black) (0x404cc0) and the
+ * next exit effect is skipped. in 0 loads nothing, 1 cuts, 2/3 fade in from the
+ * colour on screen. The wipes (4..39) are drawn as the nearest fade for now. */
+static int fx_ms(int e) { return (e == 40 || e == 41) ? 255 * 8 : 255 * 3; }
+
+static void scene_out(int out, int col) {
+    if (g_scr_cleared || out == 0) return;   /* 0x404dee */
+    if (g_bg_id == 1) { out = 1; col = 1; }  /* 0x404e1f: from the white picture it is a cut to white */
+    else if (g_bg_id == 0 && out == 2) out = 1;   /* 0x404e41: already black */
+    int c = (out == 2 || (out >= 15 && out <= 21) || out == 37 || out == 38 || out == 40) ? 2
+          : (out == 3 || out == 39 || out == 41) ? 1 : (col == 1 ? 1 : 2);
+    if (g_wa_scan && out != 1 && out != 2 && out != 3 && out != 40 && out != 41) {
+        char k[16]; snprintf(k, sizeof(k), "out%d", out); wa_scan_note("fx-approx", k);
+    }
+    if (!g_wa_scan && out != 1) wa_gfx_fade_solid_ms(c == 1, 1, fx_ms(out));
+    free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0;   /* 0x404cc0 */
+    g_bg_id = -1;
+    clear_chars();
+    g_scr_cleared = 1;
+    g_scr_colour = c;
+    compose_scene();
+    if (!g_wa_scan) { wa_gfx_pal_commit(); wa_present(); }
+}
+
+static void scene_in(const char *pak, const char *fmt_grp, const char *fmt_c16, int id, int in) {
+    if (in == 0 || id < 0) return;            /* 0x4052b7: nothing is loaded */
+    int white = -1;                           /* the colour it rises from (0x405854) */
+    if (in == 2 || (in >= 15 && in <= 21) || in == 37 || in == 38 || in == 40) white = g_scr_colour == 1;
+    else if (in == 3 || in == 39 || in == 41) white = g_scr_colour != 2;
+    int was_cleared = g_scr_cleared;
+    load_bg_asset(pak, fmt_grp, fmt_c16, id, -1);
+    if (g_wa_scan) {
+        if (in != 1 && white < 0) { char k[16]; snprintf(k, sizeof(k), "in%d", in); wa_scan_note("fx-approx", k); }
+        wa_gfx_pal_commit();
+        return;
+    }
+    if (in == 1) { wa_gfx_pal_commit(); wa_present(); return; }
+    if (white < 0) white = was_cleared && g_scr_colour == 1;   /* a wipe: nearest fade */
+    wa_gfx_fade_solid_ms(white, 0, fx_ms(in));
+}
+
+static void scene_change(const char *pak, const char *fmt_grp, const char *fmt_c16,
+                         int id, int out, int in, int col) {
+    scene_out(out, col);
+    if (in != 0) clear_chars();
+    scene_in(pak, fmt_grp, fmt_c16, id, in);
 }
 
 static void load_char_asset(int id, int pos) {
@@ -473,25 +529,37 @@ static void handle_command(const char **pp, int *quit_flag) {
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
+        int col = parse_int_arg(&p);
+        if (t2 < 0) t2 = t1;              /* #bgex id effect: the same both ways */
+        if (t1 < 0) t1 = 0;
+        if (t2 < 0) t2 = 0;
         g_bg_keep_off = (t1 == 0);
-        clear_chars();   /* a scene change drops the characters (0x404dc0); #setkg brings one back */
-        if (id >= 0) load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, t2 > 0 ? 1 : 0);
+        /* the characters go with the old scene (0x404dc0); #setkg brings one back */
+        scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, t1, t2, col);
     } else if (strcmp(cmd, "eg") == 0 || strcmp(cmd, "egex") == 0 || strcmp(cmd, "meg") == 0) {
         if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
+        int col = parse_int_arg(&p);
+        if (t2 < 0) t2 = t1;              /* #egex id effect: the same both ways */
+        if (t1 < 0) t1 = 0;
+        if (t2 < 0) t2 = 0;
         g_bg_keep_off = (t1 == 0);
-        clear_chars();
-        if (id >= 0) load_bg_asset("WAEG.pak", "n2eg%03d.grp", "n2eg%03d.c16", id, t2 > 0 ? 1 : 0);
+        /* the characters go with the old scene (0x404dc0); #setkg brings one back */
+        scene_change("WAEG.pak", "n2eg%03d.grp", "n2eg%03d.c16", id, t1, t2, col);
     } else if (strcmp(cmd, "hg") == 0 || strcmp(cmd, "hgex") == 0 || strcmp(cmd, "mhg") == 0) {
         if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         int id = parse_int_arg(&p);
         int t1 = parse_int_arg(&p);
         int t2 = parse_int_arg(&p);
+        int col = parse_int_arg(&p);
+        if (t2 < 0) t2 = t1;              /* #hgex id effect: the same both ways */
+        if (t1 < 0) t1 = 0;
+        if (t2 < 0) t2 = 0;
         g_bg_keep_off = (t1 == 0);
-        clear_chars();
-        if (id >= 0) load_bg_asset("WAHG.pak", "n2hg%03d.grp", "n2hg%03d.c16", id, t2 > 0 ? 1 : 0);
+        /* the characters go with the old scene (0x404dc0); #setkg brings one back */
+        scene_change("WAHG.pak", "n2hg%03d.grp", "n2hg%03d.c16", id, t1, t2, col);
     } else if (strcmp(cmd, "setkg") == 0) {
         int id = parse_int_arg(&p);
         int pos = parse_int_arg(&p);
@@ -614,8 +682,8 @@ static void handle_command(const char **pp, int *quit_flag) {
         int mus = parse_int_arg(&p);
         if (mus >= 0 && mus != g_cur_mus) { wa_bgm_play(mus, 1); g_cur_mus = mus; }
         if (id >= 0 && id != g_bg_id) {   /* 0x40ccd0 changes the scene only when it differs */
-            clear_chars();
-            load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1);
+            scene_out(g_bg_id > 0 ? 2 : 0, 2);
+            scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1, 2, 2);
         }
     } else if (strcmp(cmd, "posbg") == 0 || strcmp(cmd, "movebg") == 0) {
         /* posbg x y / movebg x y ms: the script gives the view position, the exe
@@ -635,7 +703,8 @@ static void handle_command(const char **pp, int *quit_flag) {
             wa_state_sync_to_raw();
             int32_t kind = (int32_t)wa_x86_rd(0x47175cu, 4);
             int32_t base = (int32_t)wa_x86_rd(0x444010u + 4u * (uint32_t)kind, 4);
-            load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 1000 * a + base, t2 > 0 ? 1 : 0);
+            scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 1000 * a + base,
+                         t1 < 0 ? 0 : t1, t2 < 0 ? 0 : t2, 2);
         }
     } else if (strcmp(cmd, "ton") == 0 || strcmp(cmd, "toff") == 0) {
         wa_tpanel_set(cmd[2] == 'n');   /* 0x41f840 */
@@ -1030,10 +1099,80 @@ void wa_script_clear_screen_text(void) {
 void wa_script_scene_bg(int id) {
     if (id == g_bg_id) return;
     close_window();
-    clear_chars();
-    load_bg_asset("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, g_wa_scan ? 0 : 1);
+    /* 0x40ccd0(id, 2, 2, music): out to black if a picture is up, in from black */
+    scene_out(g_bg_id > 0 ? 2 : 0, 2);
+    scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1, 2, 2);
 }
 
+/* 0x434cb0: the whole screen magnified about (cx, cy): a destination pixel d away
+ * from the centre shows the source pixel d * (256 - z) / 256 away (z 0..255). */
+static void zoom_fb(const uint8_t *src, int z) {
+    if (z < 0) z = 0;
+    if (z > 255) z = 255;
+    const int cx = 320, cy = 240;
+    for (int y = 0; y < WA_SCREEN_H; y++) {
+        int sy = cy + (y - cy) * (256 - z) / 256;
+        for (int x = 0; x < WA_SCREEN_W; x++) {
+            int sx = cx + (x - cx) * (256 - z) / 256;
+            g_wa_fb[y * WA_SCREEN_W + x] = src[sy * WA_SCREEN_W + sx];
+        }
+    }
+}
+
+/* 0x4252f0 for effect 0x27 (0x40c260): z runs from z0 to z1 at about 1.25 a ms
+ * (dt/4 + 1 a pass of the exe's unthrottled loop), and once it passes z_pal the
+ * palette moves between white and the picture over 255 * 2 ms. */
+static void zoom_fx(const uint8_t *src, int z0, int z1, int z_pal, int to_white) {
+    WaPalEntry white[256], from[256];
+    for (int i = 0; i < 256; i++) { white[i].r = white[i].g = white[i].b = 255; white[i].flags = 1; }
+    memcpy(from, g_wa_pal_cur, sizeof(from));
+    uint32_t t0 = wa_ticks_ms(), tp = 0;
+    int pal_on = 0;
+    for (;;) {
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) return;
+        uint32_t now = wa_ticks_ms() - t0;
+        int dz = (int)(now * 5u / 4u);
+        int z = z1 > z0 ? z0 + dz : z0 - dz;
+        int zdone = z1 > z0 ? z >= z1 : z <= z1;
+        if (zdone || in.key_skip) z = z1;
+        if (!pal_on && (z1 > z0 ? z >= z_pal : z <= z_pal)) { pal_on = 1; tp = now; }
+        int t = pal_on ? (int)((now - tp) * 255u / 510u) : 0;
+        if (in.key_skip || t > 255) t = 255;
+        const WaPalEntry *a = to_white ? from : white, *b = to_white ? white : g_wa_pal;
+        for (int i = 0; i < 256; i++) {
+            g_wa_pal_cur[i].r = (uint8_t)((a[i].r * (255 - t) + b[i].r * t) / 255);
+            g_wa_pal_cur[i].g = (uint8_t)((a[i].g * (255 - t) + b[i].g * t) / 255);
+            g_wa_pal_cur[i].b = (uint8_t)((a[i].b * (255 - t) + b[i].b * t) / 255);
+            g_wa_pal_cur[i].flags = 1;
+        }
+        zoom_fb(src, z);
+        wa_present();
+        if (z == z1 && t >= 255) return;
+        wa_sleep_ms(10);
+    }
+}
+
+/* Day loop state 21 (0x4248c7): the window and the panel go, the scene goes out
+ * to the black picture (0x404dc0(0, 2, 1, 2)), and the music is faded down and
+ * stopped (0x42b0f0(.., 1): 0x42b310 lowers the volume about 2.7 s, waiting;
+ * no fade while read text is skipped). */
+void wa_script_night_out(void) {
+    close_window();
+    wa_panel_set(0, 0);
+    if (g_bg_id != 0) scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 0, 2, 1, 2);
+    if (wa_bgm_pos_ms() >= 0) {
+        if (!g_wa_scan && !g_skip_read) {
+            wa_bgm_fadeout(2700);
+            wa_wait_ms_skippable(2700);
+        }
+        wa_bgm_stop();
+    }
+    g_cur_mus = -1;
+}
+
+/* 0x406200: the date card between days. */
 void wa_script_date_eyecatch(int day) {
     clear_text();
     clear_chars();
@@ -1041,31 +1180,36 @@ void wa_script_date_eyecatch(int day) {
     g_msg_visible = 0;
     g_waiting_click = 0;
     g_setp = 0;
-    free(g_bg_grp);
-    g_bg_grp = NULL;
-    g_bg_sz = 0;
-    if (g_wa_scan) return;
+    if (g_wa_scan) {
+        free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0;
+        g_bg_id = -1;
+        return;
+    }
     wa_script_sync_tone();
-    wa_gfx_fade_to_black(12);
-    memset(g_wa_fb, 0, sizeof(g_wa_fb));
+    scene_out(3, 1);                          /* 0x404dc0(9999, 3, 0, 1, 0): out to white */
     char grp[32], c16[32];
     snprintf(grp, sizeof(grp), "n2ca%03d.grp", day);
     snprintf(c16, sizeof(c16), "n2ca%03d.c16", day);
     size_t sz = 0;
     uint8_t *img = wa_pak_load("WACA.pak", grp, &sz);
     if (img) {
+        static uint8_t card[WA_SCREEN_W * WA_SCREEN_H];
         wa_gfx_load_c16("WACA.pak", c16, 0);
-        wa_gfx_blit_grp(img, sz, 60, 55, -1);
+        memset(g_wa_fb, g_scr_colour, sizeof(g_wa_fb));
+        wa_gfx_blit_grp(img, sz, 60, 55, -1);   /* 0x406235: at (0x3c, 0x37) */
         free(img);
-        wa_gfx_fade_from_black(12);
-        wa_wait_ms_skippable(1000);
-        wa_gfx_fade_to_black(12);
-        memset(g_wa_fb, 0, sizeof(g_wa_fb));
+        memcpy(card, g_wa_fb, sizeof(card));
+        zoom_fx(card, 200, 0, 200, 0);         /* in 0x27: shrinks in from white */
+        if (!g_skip_read) wa_wait_ms_skippable(1000);   /* 0x424e30, not while [0x4712fc] skips read text */
+        zoom_fx(card, 0, 200, 100, 1);         /* out 0x27: grows out into white */
+        memset(g_wa_fb, 1, sizeof(g_wa_fb));
+        g_scr_cleared = 1;
+        g_scr_colour = 1;
     }
     wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
     wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
-    wa_gfx_pal_commit();
-    wa_present();
+    /* 0x404dc0(1, 0, 1, 1, 0): the white picture n2bg0001, cut */
+    scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 1, 0, 1, 1);
 }
 
 #define WA_CHAR_MS_DEFAULT 18
