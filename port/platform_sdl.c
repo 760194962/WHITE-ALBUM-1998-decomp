@@ -749,6 +749,7 @@ int main(int argc, char **argv) {
         if (sel < 0 || sel == 4) break; /* 終了 */
         if (sel == 0) {
             int slot = wa_sysui_new_game();
+            if (slot >= 0) wa_script_sys_palette();   /* 0x423ead */
             if (slot == -2) break;
             if (slot >= 0) {
                 int rc = wa_eve_run_new_game();
@@ -758,6 +759,7 @@ int main(int argc, char **argv) {
             int slot = wa_sysui_pick_load();
             if (slot == -2) break;
             if (slot >= 0 && wa_load_slot(game_dir, slot) == 0) {
+                wa_script_sys_palette();   /* 0x423ead */
                 int rc = wa_eve_resume_loaded();
                 if (rc < 0) break;
             }

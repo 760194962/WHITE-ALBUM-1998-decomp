@@ -30,6 +30,7 @@ typedef struct {
     size_t   grp_sz;
     int      id;
     int      pos;   /* 0=center, 1=left, 2=right */
+    int      lvl;   /* +0x24: tone table while fading (0x444820 + 256 * lvl), -1 none */
 } WaCharSlot;
 
 static uint8_t   *g_bg_grp = NULL;
@@ -49,6 +50,8 @@ static int        g_window_mode = 0; /* 0=bottom box, 1=mini, 2=full-screen nove
 static int        g_ui_hidden   = 0; /* B button / right-click pure background toggle */
 static int        g_waiting_click = 0;
 static char       g_speaker_sjis[64];
+static int        g_mw_tail = 0;      /* [0x45327c] == 2: the speaker is the one on screen */
+static int        g_shown_char = -1;  /* [0x471394]: the last character put up */
 static char       g_lines[WA_MAX_LINES][WA_LINE_BYTES];
 static int        g_line_cols[WA_MAX_LINES];
 static int        g_cur_line = 0;
@@ -119,7 +122,9 @@ static void clear_chars(void) {
         g_chars[i].grp_sz = 0;
         g_chars[i].id = -1;
         g_chars[i].pos = 0;
+        g_chars[i].lvl = -1;
     }
+    g_shown_char = -1;   /* 0x40635f */
 }
 
 static void clear_text(void) {
@@ -138,6 +143,22 @@ static int g_scr_colour = 2;   /* 0x4713c8: the palette index it was filled with
 static void (*g_scene_hook)(void);   /* the ending's layers, drawn over the picture */
 static void (*g_pal_hook)(void);     /* palettes the ending keeps over a new picture's */
 
+/* 0x406594: a character's x comes from the exe's tables, by person (id / 100)
+ * and pose (id % 100): [0x43d970 + 4 * (person * 10 + [0x43dfb0 + 4 * (person * 40 + pose)])],
+ * entry 0 when either is 40 or more; y is the screen height less the picture's. */
+static int char_x(int id, int w, int pos) {
+    int person = id / 100, pose = id % 100;
+    uint32_t k = (person < 40 && pose < 40) ? wa_x86_rd(0x43dfb0u + 4u * (uint32_t)(person * 40 + pose), 4)
+                                            : wa_x86_rd(0x43dfb0u, 4);
+    uint32_t va = (person < 40 && pose < 40) ? 0x43d970u + 4u * (uint32_t)(person * 10 + (int)k)
+                                             : 0x43d970u + 4u * k;
+    if (k < 400u && va < 0x43dfb0u) return (int)wa_x86_rd(va, 4);
+    int cx = WA_SCREEN_W / 2;   /* no exe data */
+    if (pos == 1) cx = WA_SCREEN_W / 4 + 20;
+    else if (pos == 2) cx = (WA_SCREEN_W * 3) / 4 - 20;
+    return cx - w / 2;
+}
+
 static void compose_scene(void) {
     wa_gfx_clear(g_scr_cleared ? (uint8_t)g_scr_colour : 0);
     if (g_bg_grp) {
@@ -148,12 +169,24 @@ static void compose_scene(void) {
         if (!g_chars[i].grp || g_chars[i].grp_sz < 4) continue;
         int w = (int)rd_u16(g_chars[i].grp + 0);
         int h = (int)rd_u16(g_chars[i].grp + 2);
-        int cx = WA_SCREEN_W / 2;
-        if (g_chars[i].pos == 1) cx = WA_SCREEN_W / 4 + 20;
-        else if (g_chars[i].pos == 2) cx = (WA_SCREEN_W * 3) / 4 - 20;
-        int dx = cx - w / 2;
+        int dx = char_x(g_chars[i].id, w, g_chars[i].pos);
         int dy = WA_SCREEN_H - h;
-        wa_gfx_blit_grp(g_chars[i].grp, g_chars[i].grp_sz, dx, dy, 0);
+        if (g_chars[i].lvl >= 0 && g_chars[i].lvl < 0x68) {
+            /* 0x4327b0 -> 0x433ef0 with the level (+0x24) and +0x28 = 0 (0x406978): drawn through the level's dither */
+            wa_x86_map_surface(0, g_wa_fb, WA_SCREEN_W, WA_SCREEN_H);
+            wa_x86_wr(0x46b1b0u, 4, WA_X86_SURF_VA);
+            wa_x86_wr(0x472ad8u, 4, WA_SCREEN_W);
+            wa_x86_wr(0x472ae4u, 4, WA_SCREEN_H);
+            wa_x86_wr(0x468224u, 4, 0); wa_x86_wr(0x468220u, 4, 0);
+            wa_x86_wr(0x467dc0u, 4, WA_SCREEN_W - 1); wa_x86_wr(0x467db8u, 4, WA_SCREEN_H - 1);
+            wa_x86_map_blob(g_chars[i].grp, g_chars[i].grp_sz);
+            wa_x86_call(0x433ef0u, 13, (int32_t)(WA_X86_BLOB_VA + 4u), w, h, 0, 0, dx, dy, 1,
+                        (int32_t)(0x444820u + 256u * (uint32_t)g_chars[i].lvl), 0, -1, 0, 0);   /* +0x28 = 0 while fading: the dither steps */
+            wa_x86_map_blob(NULL, 0);
+            wa_x86_map_surface(0, NULL, 0, 0);
+        } else {
+            wa_gfx_blit_grp(g_chars[i].grp, g_chars[i].grp_sz, dx, dy, 0);
+        }
     }
     if (g_scene_hook) g_scene_hook();
     wa_fx_mark_after(g_wa_fb);
@@ -170,7 +203,7 @@ static void load_c16_into_pal(const char *pak, const char *name, WaPalEntry pal[
 
 void wa_script_init(void) {
     memset(g_chars, 0, sizeof(g_chars));
-    for (int i = 0; i < WA_MAX_CHARS; i++) g_chars[i].id = -1;
+    for (int i = 0; i < WA_MAX_CHARS; i++) { g_chars[i].id = -1; g_chars[i].lvl = -1; }
     clear_text();
     g_speaker_sjis[0] = '\0';
     g_msg_visible = 0;
@@ -262,6 +295,8 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
             g_chars[slot].grp_sz = csz;
             g_chars[slot].id = kid;
             g_chars[slot].pos = kpos;
+            g_chars[slot].lvl = -1;
+            g_shown_char = kid;   /* 0x406602 */
             wa_gfx_load_c16("WACH.pak", cc16, 0);
         }
     }
@@ -540,6 +575,38 @@ static void move_bg(int x, int y, int t);
 void wa_script_bg_move(int x, int y, int ms_per_px) { move_bg(x, y, ms_per_px); }
 void wa_script_compose(void) { compose_scene(); }
 
+static void load_char_asset(int id, int pos);
+static int g_kg_load_lvl = -1;   /* the level a character is put up at */
+
+/* Fade steps of 0x406720: one level every `step` ms, the scene redrawn. */
+static void kg_steps(int from, int to, int step) {
+    int d = to > from ? 1 : -1;
+    for (int l = from; l != to; l += d) {
+        g_chars[0].lvl = l;
+        compose_scene();
+        wa_present();
+        wa_wait_ms_skippable((uint32_t)step);
+    }
+}
+
+/* 0x406926: a different person comes up: the one there fades out (levels
+ * 0..7) and goes, the new one fades in (8..1) in slot 0. The same person in
+ * another pose changes at once here (the exe crossfades, 0x406794). */
+static void kg_fade(int id, int step) {
+    int anim = !g_wa_scan && !g_skip_read;
+    int same = g_chars[0].grp && g_chars[0].id >= 0 && g_chars[0].id / 100 == id / 100;
+    if (same && g_chars[0].id == id) return;
+    if (!same && g_chars[0].grp && anim) kg_steps(0, 8, step);
+    if (!same) clear_chars();
+    g_kg_load_lvl = (!same && anim) ? 8 : -1;
+    load_char_asset(id, 0);
+    g_kg_load_lvl = -1;
+    if (!same && anim && g_chars[0].grp) kg_steps(8, 0, step);
+    g_chars[0].lvl = -1;
+    compose_scene();
+    wa_present();
+}
+
 static void load_char_asset(int id, int pos) {
     char grp_name[32], c16_name[32];
     snprintf(grp_name, sizeof(grp_name), "n2ch%04d.grp", id);
@@ -559,6 +626,8 @@ static void load_char_asset(int id, int pos) {
     g_chars[slot].grp_sz = sz;
     g_chars[slot].id = id;
     g_chars[slot].pos = pos;
+    g_chars[slot].lvl = g_kg_load_lvl;
+    g_shown_char = id;   /* 0x406602 */
 
     wa_gfx_load_c16("WACH.pak", c16_name, 1);
     compose_scene();
@@ -790,10 +859,16 @@ static void handle_command(const char **pp, int *quit_flag) {
         g_pending_kg_id = id;
         g_pending_kg_pos = pos;
     } else if (strcmp(cmd, "kg") == 0 || strcmp(cmd, "mkg") == 0) {
+        /* 0x42fae5 / 0x42f98e: #kg id [speed] -> 0x406720(id, 40 / 120 / 80 ms a
+         * step, kg closes the window first), then 300 ms (0x424e30) */
         int id = parse_int_arg(&p);
-        int pos = parse_int_arg(&p);
-        if (pos < 0) pos = 0;
-        if (id >= 0) load_char_asset(id, pos);
+        int sp = parse_int_arg(&p);
+        int step = sp == 0 ? 40 : sp == 1 ? 120 : 80;
+        if (id >= 0) {
+            if (cmd[0] == 'k') { g_msg_visible = 0; clear_text(); g_speaker_sjis[0] = '\0'; }
+            kg_fade(id, step);
+            if (!g_wa_scan && !g_skip_read) wa_wait_ms_skippable(300);
+        }
     } else if (strcmp(cmd, "kgc") == 0 || strcmp(cmd, "mkgc") == 0) {
         int pos = parse_int_arg(&p);
         (void)pos;
@@ -814,6 +889,9 @@ static void handle_command(const char **pp, int *quit_flag) {
         if (*q >= '0' && *q <= '9') {
             int nid = parse_int_arg(&p);
             speaker_name(nid, g_speaker_sjis, sizeof(g_speaker_sjis));
+            /* 0x4180ca: one of the eight who is the character on screen speaks
+             * from a balloon (window mode 2), not under a name plate */
+            g_mw_tail = nid >= 0 && nid < 8 && g_shown_char >= 0 && (g_shown_char / 100) % 10 == nid;
         } else {
             g_speaker_sjis[0] = '\0';
         }
@@ -822,9 +900,14 @@ static void handle_command(const char **pp, int *quit_flag) {
         int lp  = parse_int_arg(&p);
         if (trk > 0) wa_bgm_play(trk, lp != 0 ? 1 : 0);
     } else if (strcmp(cmd, "muss") == 0) {
-        int ms = parse_int_arg(&p);
-        if (ms > 0) wa_bgm_fadeout(ms * 100);
-        else wa_bgm_stop();
+        /* 0x42b0f0(hwnd, f): with f the music playing fades out (0x42b310,
+         * about 2.7 s, the script waiting) unless read text is being skipped;
+         * then it stops */
+        int f = parse_int_arg(&p);
+        if (wa_bgm_pos_ms() >= 0) {
+            if (f && !g_wa_scan && !g_skip_read) { wa_bgm_fadeout(2700); wa_wait_ms_skippable(2700); }
+            wa_bgm_stop();
+        }
     } else if (strcmp(cmd, "pcm") == 0) {           /* 0x430f64: 0x425980(n, 0), once */
         int id = parse_int_arg(&p);
         if (id >= 0) { wa_se_play_id(id); g_se_last = id; }
@@ -1226,12 +1309,15 @@ static int wait_for_click(void) {
     }
 }
 
-/* Choices are drawn in place of the message text: "１．…" lines at (60, 362 + 26*i). */
+/* 0x418960: the prompt (choice 0) stays on the first line at (0x3c, 0x16a);
+ * the choices go under it at (0x54, 0x184 + 0x1a * i). */
+#define CHOICE_X 84
+#define CHOICE_Y 388
 static int choice_hit(int mx, int my) {
     for (int i = 0; i < g_choice_count; i++) {
         int len = wa_text_len(g_choice_text[i]);
-        int y = 362 + i * 26;
-        if (mx >= 60 && mx < 60 + len * 24 && my >= y && my < y + 26) return i;
+        int y = CHOICE_Y + i * 26;
+        if (mx >= CHOICE_X && mx < CHOICE_X + len * 24 && my >= y && my < y + 26) return i;
     }
     return -1;
 }
@@ -1433,6 +1519,14 @@ void wa_script_night_out(void) {
 }
 
 
+/* 0x4259b0(wasys1.pak, n2pal%03d.c16, 0 / 1, 0): the system colours (0 black,
+ * 1 white, ...) and 228..235; loaded when the title starts or loads a game
+ * (0x423ead) and after each date card (0x4062dc). */
+void wa_script_sys_palette(void) {
+    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+    wa_gfx_load_c16("WASYS1.pak", "n2pal001.c16", 0);
+}
+
 /* 0x406200: the date card between days. */
 void wa_script_date_eyecatch(int day) {
     clear_text();
@@ -1467,7 +1561,7 @@ void wa_script_date_eyecatch(int day) {
         g_scr_cleared = 1;
         g_scr_colour = 1;
     }
-    wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
+    wa_script_sys_palette();
     wa_gfx_load_c16("WASYS1.pak", "n2mw000.c16", 0);
     /* 0x404dc0(1, 0, 1, 1, 0): the white picture n2bg0001, cut */
     scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 1, 0, 1, 1);
@@ -1922,17 +2016,24 @@ void wa_script_draw_overlay(uint32_t *argb) {
             /* Bottom message window (n2mw000.gad), text at (60,362) 24px pitch, 26px lines */
             if (g_mw_gad && g_mw_pal_ready) {
                 mw_dither_body(argb, 52, 358, 589, 466);
-                if (g_speaker_sjis[0] != '\0') mw_dither_body(argb, 51, 317, 209, 346);
+                int mode = g_speaker_sjis[0] == '\0' ? 0 : g_mw_tail ? 2 : 1;
+                if (mode == 1) mw_dither_body(argb, 51, 317, 209, 346);
+                else if (mode == 2)   /* 0x4181d5: the balloon's 24 strips */
+                    for (uint32_t k = 0; k < 24; k++)
+                        mw_dither_body(argb, 0x61 + (int)wa_x86_rd(0x441398u + 4u * k, 4),
+                                       0x14e + (int)wa_x86_rd(0x441458u + 4u * k, 4),
+                                       0x61 + (int)wa_x86_rd(0x4413f8u + 4u * k, 4),
+                                       0x14e + (int)wa_x86_rd(0x4414b8u + 4u * k, 4));
                 blit_mw_gad_frame(argb, 0u, 8,   353);
                 blit_mw_gad_frame(argb, 1u, 588, 353);
                 blit_mw_gad_frame(argb, 2u, 214, 353);
                 blit_mw_gad_frame(argb, 3u, 52,  467);
-                blit_mw_gad_frame(argb, (g_speaker_sjis[0] != '\0') ? 5u : 4u, 48, 313);
+                blit_mw_gad_frame(argb, 4u + (uint32_t)mode, 48, 313);   /* 0x4182a6 */
                 blit_mw_gad_frame(argb, 7u,  13,  358);
                 blit_mw_gad_frame(argb, 11u, 13,  415);
                 blit_mw_gad_frame(argb, 15u, 593, 358);
             }
-            if (g_speaker_sjis[0] != '\0')
+            if (g_speaker_sjis[0] != '\0' && !g_mw_tail)
                 draw_text_line(argb, 60, 319, 24, g_speaker_sjis, 0xFFFFFFFFu);
             if (!show_choices) {
                 for (int i = 0; i < WA_BOTTOM_LINES; i++) {
@@ -1945,8 +2046,9 @@ void wa_script_draw_overlay(uint32_t *argb) {
         }
 
         if (show_choices) {
+            if (g_choice_prompt[0]) draw_text_line(argb, 60, 362, 24, g_choice_prompt, 0xFFFFFFFFu);
             for (int i = 0; i < g_choice_count; i++)
-                draw_text_line(argb, 60, 362 + i * 26, 24, g_choice_text[i],
+                draw_text_line(argb, CHOICE_X, CHOICE_Y + i * 26, 24, g_choice_text[i],
                                i == g_choice_sel ? 0xFFFF7D7Du : 0xFFFFFFFFu);
         } else if (g_waiting_click && cur_y >= 0) {
             draw_wait_cursor(argb, cur_x, cur_y);

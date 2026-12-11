@@ -127,6 +127,14 @@ static int slot_event(int code, int again, int next, int *out) {
     return 0;
 }
 
+/* States 2/4/7/9: no event in the slot → skip; else the panel goes
+ * (0x423600(0, 0)) before the slot's event runs. */
+static int slot_next(int none, int ev) {
+    if (R(VA_EVE) == -1) return none;
+    wa_panel_set(0, 0);
+    return ev;
+}
+
 int wa_game_loop(void) {
     int finished = 0;
     while (!g_wa_game_busy && !finished) {
@@ -136,6 +144,15 @@ int wa_game_loop(void) {
             char path[512];
             snprintf(path, sizeof(path), "%s/day%03d.bin", getenv("WA_DUMP_DIR"), R(VA_DAY));
             wa_x86_dump_mem(path);
+        }
+        if (getenv("WA_SAVE_AT") && s == 0) {   /* dev: "day:slot" saves that morning and stops */
+            int d = -1, sl = -1;
+            if (sscanf(getenv("WA_SAVE_AT"), "%d:%d", &d, &sl) == 2 && d == R(VA_DAY)) {
+                wa_state_sync_from_raw();
+                wa_save_slot(g_wa_game_dir, sl);
+                fprintf(stderr, "[save] day %d -> slot %d\n", d, sl);
+                return 0;
+            }
         }
         if (wa_scan_tick()) { wa_scan_note("scan", "step-budget"); return 0; }
         switch (s) {
@@ -159,6 +176,7 @@ int wa_game_loop(void) {
         case 1: {
             int e = R(VA_EVE);
             if (e != -1 && e != 2) {
+                wa_panel_set(0, 0);   /* 0x4242cf */
                 W(VA_SUB_STATE, 9);
                 rc = run_event();
                 int r = R(VA_SUB_STATE);
@@ -174,11 +192,11 @@ int wa_game_loop(void) {
             }
             break;
         }
-        case 2:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cee0, 0); ns = R(VA_EVE) == -1 ? 4 : 3; break;
+        case 2:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cee0, 0); ns = slot_next(4, 3); break;
         case 3:  rc = slot_event(1, 2, 4, &ns); break;
-        case 4:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cf00, 0); ns = R(VA_EVE) == -1 ? 7 : 5; break;
+        case 4:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cf00, 0); ns = slot_next(7, 5); break;
         case 5:  rc = slot_event(2, 4, 7, &ns); break;
-        case 7:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cfa0, 0); ns = R(VA_EVE) == -1 ? 6 : 8; break;
+        case 7:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cfa0, 0); ns = slot_next(6, 8); break;
         case 8:  rc = slot_event(3, 7, 6, &ns); break;
         case 6: {
             uint32_t t = (uint32_t)R(VA_DAYTYPE + 4u * (uint32_t)R(VA_DAY));
@@ -188,7 +206,7 @@ int wa_game_loop(void) {
             ns = 9;
             break;
         }
-        case 9:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cfe0, 0); ns = R(VA_EVE) == -1 ? 11 : 10; break;
+        case 9:  wa_x86_call(0x40cdd0, 0); wa_x86_call(0x40cfe0, 0); ns = slot_next(11, 10); break;
         case 10: rc = slot_event(4, 9, 11, &ns); break;
         case 11:
             wa_x86_call(0x40cdd0, 0);
@@ -198,7 +216,10 @@ int wa_game_loop(void) {
                         R(VA_DAYTYPE + 4u * (uint32_t)R(VA_DAY)), R(0x4717acu + 4u * (uint32_t)R(VA_DAY)),
                         R(0x471758u), R(0x47175cu), R(VA_OUT_A), R(VA_OUT_B));
             if (R(VA_OUT_B) == -1 || R(VA_EVE) == -1 || R(VA_BLK) == -1) ns = 16;
-            else ns = R(VA_OUT_A) != -1 ? 12 : 15;
+            else {
+                wa_panel_set(1, 0);   /* 0x424634 / 0x42464b: 0x423600(1, 0) before the outing */
+                ns = R(VA_OUT_A) != -1 ? 12 : 15;
+            }
             break;
         case 12:
             rc = run_event();
@@ -222,6 +243,7 @@ int wa_game_loop(void) {
                 ns = 18;
             } else {
                 if (special_event()) { day_end_out(); day_fatigue(); }
+                else wa_panel_set(0, 0);   /* 0x42478f */
                 ns = 17;
             }
             break;
@@ -234,8 +256,8 @@ int wa_game_loop(void) {
             ns = 18;
             break;
         case 18:
-            /* 0x42484f: a day with a plan slides the panel out */
-            if (R(VA_DAYTYPE + 4u * (uint32_t)R(VA_DAY)) != 0) wa_panel_set(0, 0);
+            /* 0x42484f: the panel slides out when the next day has a plan */
+            if (R(VA_DAYTYPE + 4u * (uint32_t)(R(VA_DAY) + 1)) != 0) wa_panel_set(0, 0);
             if (R(VA_DAY) == 120) finished = 1;
             ns = 19;
             break;

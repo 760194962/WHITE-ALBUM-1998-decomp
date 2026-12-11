@@ -58,5 +58,6 @@ void wa_script_bg_move(int x, int y, int ms_per_px);
 void wa_script_compose(void);
 /* 0x40cd70(2003, 2, mus): the day end goes out to black; other music stops. */
 void wa_script_day_end_out(int mus);
+void wa_script_sys_palette(void);
 
 #endif /* WA_SCRIPT_H */
