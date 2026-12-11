@@ -8,6 +8,7 @@
 #include "script.h"
 #include "sysui.h"
 #include "x86_logic.h"
+#include "wa.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,23 +56,57 @@ static int run_event(void) {
     return rc;
 }
 
-/* 0x423f70: end-of-day fatigue (the original animates the gauge). */
+/* 0x4237e0 (up) / 0x4238e0 (down): the gauge moves one point every 30 ms
+ * until n points have gone or it is full (99) / empty, between two 600 ms
+ * waits while the panel is up; a panel that was off goes again after. */
+static void hp_anim(int n, int up) {
+    int was_on = R(0x471444u) != 0;
+    if (g_wa_scan) {
+        int hp = R(VA_HP);
+        while (n-- > 0 && (up ? hp != 99 : hp != 0)) hp += up ? 1 : -1;
+        W(VA_HP, hp);
+        return;
+    }
+    wa_panel_set(1, 0);
+    wa_script_compose(); wa_present();
+    if (R(0x471444u)) wa_wait_ms_skippable(600);
+    uint32_t t0 = wa_ticks_ms();
+    while (n > 0 && (up ? R(VA_HP) != 99 : R(VA_HP) != 0)) {
+        if (wa_ticks_ms() - t0 >= 30) {
+            t0 = wa_ticks_ms();
+            W(VA_HP, R(VA_HP) + (up ? 1 : -1));
+            n--;
+        }
+        wa_present();
+        WaInput in;
+        wa_poll_input(&in);
+        if (in.quit) break;
+        wa_sleep_ms(8);
+    }
+    wa_present();
+    if (R(0x471444u)) wa_wait_ms_skippable(600);
+    if (!was_on) wa_panel_set(0, 0);
+}
+
+/* 0x423f70: end-of-day fatigue by the day's type, with the gauge animation. */
 static void day_fatigue(void) {
     if (wa_x86_call(0x426340, 2, 12, 29) == 1 && wa_x86_rd(0x472084u, 1) == 0x0f) return;
     int t = R(VA_DAYTYPE + 4u * (uint32_t)R(VA_DAY));
-    int hp = R(VA_HP), delta = 0;
     switch (t) {
-    case 1: case 3: case 4: delta = -5; break;
-    case 2: delta = 100; break;
-    case 5: wa_x86_call(0x40c7f0, 2, 4, 1); hp = R(VA_HP); delta = -5; break;
-    case 6: delta = -15; break;
-    case 7: case 8: delta = -10; break;
-    default: return;
+    case 1: case 3: case 4: hp_anim(5, 0); break;
+    case 2: hp_anim(100, 1); break;
+    case 5: wa_x86_call(0x40c7f0, 2, 4, 1); hp_anim(5, 0); break;
+    case 6: hp_anim(15, 0); break;
+    case 7: case 8: hp_anim(10, 0); break;
+    default: break;
     }
-    hp += delta;
-    if (hp < 0) hp = 0;
-    if (hp > 99) hp = 99;
-    W(VA_HP, hp);
+}
+
+/* 0x42480d: before the fatigue the scene goes out to black (0x40cd70(2003, 2, 6))
+ * and the panel comes up (0x423600(1, 0)). */
+static void day_end_out(void) {
+    wa_script_day_end_out(6);
+    wa_panel_set(1, 0);
 }
 
 static int special_event(void) {   /* the three day-end events that skip the fatigue screen */
@@ -183,10 +218,10 @@ int wa_game_loop(void) {
             int r = wa_x86_call(0x424010, 0);
             wa_x86_call(0x40d120, 1, r);
             if (R(VA_EVE) == -1) {
-                if (r) day_fatigue();
+                if (r) { day_end_out(); day_fatigue(); }
                 ns = 18;
             } else {
-                if (special_event()) day_fatigue();
+                if (special_event()) { day_end_out(); day_fatigue(); }
                 ns = 17;
             }
             break;
@@ -195,7 +230,7 @@ int wa_game_loop(void) {
             W(VA_SUB_STATE, 6);
             rc = run_event();
             if (R(VA_SUB_STATE) == 8) { ns = 16; break; }
-            if (!g_wa_game_busy && !special_event() && wa_x86_call(0x424010, 0)) day_fatigue();
+            if (!g_wa_game_busy && !special_event() && wa_x86_call(0x424010, 0)) { day_end_out(); day_fatigue(); }
             ns = 18;
             break;
         case 18:

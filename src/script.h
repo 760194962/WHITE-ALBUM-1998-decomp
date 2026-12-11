@@ -56,5 +56,7 @@ void wa_script_ending_hooks(void (*draw)(void), void (*pal)(void));
 void wa_script_scene(int kind, int id, int out, int in, int col);
 void wa_script_bg_move(int x, int y, int ms_per_px);
 void wa_script_compose(void);
+/* 0x40cd70(2003, 2, mus): the day end goes out to black; other music stops. */
+void wa_script_day_end_out(int mus);
 
 #endif /* WA_SCRIPT_H */

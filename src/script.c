@@ -1394,6 +1394,26 @@ void wa_script_scene_bg(int id) {
     scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", id, 1, 2, 2);
 }
 
+/* 0x40cd70(2003, 2, mus): before the day-end gauge the scene goes out to the
+ * black picture unless the room (2003) or black is up (0x404dc0(0, 2, 1, 2)),
+ * and music other than `mus` fades down and stops (0x42b0f0(.., 1)). */
+void wa_script_day_end_out(int mus) {
+    if (g_bg_id != 2003 && g_bg_id != 0) {
+        close_window();
+        scene_change("WABG.pak", "n2bg%04d.grp", "n2bg%04d.c16", 0, 2, 1, 2);
+    }
+    if (g_cur_mus != -1 && g_cur_mus != mus) {
+        if (wa_bgm_pos_ms() >= 0) {
+            if (!g_wa_scan && !g_skip_read) {
+                wa_bgm_fadeout(2700);
+                wa_wait_ms_skippable(2700);
+            }
+            wa_bgm_stop();
+        }
+        g_cur_mus = -1;
+    }
+}
+
 /* Day loop state 21 (0x4248c7): the window and the panel go, the scene goes out
  * to the black picture (0x404dc0(0, 2, 1, 2)), and the music is faded down and
  * stopped (0x42b0f0(.., 1): 0x42b310 lowers the volume about 2.7 s, waiting;
