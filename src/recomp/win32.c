@@ -9,6 +9,7 @@
 #include "recomp.h"
 #include "audio.h"
 #include "font.h"
+#include "overlay.h"
 
 #include <SDL.h>
 #include <ctype.h>
@@ -164,6 +165,7 @@ static SDL_Window *g_win;
 static SDL_Renderer *g_ren;
 static SDL_Texture *g_tex;
 static uint32_t g_fb[640 * 480];
+static uint32_t g_shown[640 * 480];   /* what is on the screen: the picture with the port's menus over it */
 static int g_fb_w = 640, g_fb_h = 480;
 static uint32_t g_wndproc;
 static int g_client_w = 640, g_client_h = 480;
@@ -172,6 +174,8 @@ static int g_invalid;            /* WM_PAINT pending */
 static uint32_t g_dc_pal;        /* palette selected into the window DC */
 static uint32_t g_dc_font;
 static uint8_t g_keys[256];
+static uint32_t g_mouse_lp;      /* last mouse position, as WM_MOUSEMOVE's lParam */
+static int g_mu_game = 256, g_se_game = 256;   /* the game's own volumes (0..256) */
 static int g_quit;
 static char g_title[128] = "WHITE ALBUM";
 
@@ -202,7 +206,7 @@ static void shots(void) {
     if (!init) { init = 1; dir = getenv("RC_SHOTS"); }
     if (!dir || SDL_GetTicks() < next) return;
     next = SDL_GetTicks() + 1000;
-    SDL_Surface *sf = SDL_CreateRGBSurfaceWithFormatFrom(g_fb, 640, 480, 32, 640 * 4, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Surface *sf = SDL_CreateRGBSurfaceWithFormatFrom(g_shown, 640, 480, 32, 640 * 4, SDL_PIXELFORMAT_ARGB8888);
     if (!sf) return;
     char p[1100]; snprintf(p, sizeof p, "%s/%04d.bmp", dir, n++);
     SDL_SaveBMP(sf, p);
@@ -214,9 +218,11 @@ static void present(void) {
     uint32_t h = 2166136261u;
     for (int i = 0; i < 640 * 480; i += 7) h = (h ^ g_fb[i]) * 16777619u;
     if (h != g_fb_hash) { g_fb_hash = h; g_fb_changed = SDL_GetTicks(); }
+    memcpy(g_shown, g_fb, sizeof g_shown);
+    ov_draw(g_shown);
     shots();
     if (!g_tex) return;
-    SDL_UpdateTexture(g_tex, NULL, g_fb, 640 * 4);
+    SDL_UpdateTexture(g_tex, NULL, g_shown, 640 * 4);
     SDL_RenderClear(g_ren);
     SDL_RenderCopy(g_ren, g_tex, NULL, NULL);
     SDL_RenderPresent(g_ren);
@@ -442,8 +448,17 @@ static void blit_dib(int dx, int dy, int dw, int dh, int sx, int sy, int sw, int
 /* RC_KEYS="ms:vk,ms:vk,...": keys pressed at those times and held 150 ms, as a
  * player's finger would (testing) */
 static void script_keys(void) {
-    static const char *p; static int init, held; static uint32_t up_at, click_at, last_key;
+    static const char *p; static int init, held; static uint32_t up_at, click_at, last_key, key_up_at;
+    static int key_up_sc = -1;
     if (!init) { init = 1; p = getenv("RC_KEYS"); }
+    if (key_up_sc >= 0 && SDL_GetTicks() >= key_up_at) {
+        SDL_Event ev; memset(&ev, 0, sizeof ev);
+        ev.type = SDL_KEYUP; ev.key.state = SDL_RELEASED; ev.key.keysym.scancode = (SDL_Scancode)key_up_sc;
+        ev.key.keysym.sym = SDL_GetKeyFromScancode((SDL_Scancode)key_up_sc);
+        SDL_PushEvent(&ev);
+        key_up_sc = -1;
+    }
+    if (key_up_sc >= 0) return;
     if (held && SDL_GetTicks() >= up_at) {
         g_keys[held] &= 1;
         if (held == 1) post(0x202, 0, 0); else post(0x101, (uint32_t)held, 0xc0000001u);
@@ -456,6 +471,19 @@ static void script_keys(void) {
             if (SDL_GetTicks() - g_fb_changed < 600 || SDL_GetTicks() - last_key < 700) break;
             hold = 400;
             goto press;
+        }
+        unsigned sc = 0, khold = 150;
+        int rk = *p == '+';
+        if (sscanf(p + rk, "%u:k:%u:%u", &ms, &sc, &khold) >= 2) {   /* a real key (SDL scancode), through the menus */
+            if (SDL_GetTicks() < (rk ? last_key + ms : ms)) break;
+            SDL_Event ev; memset(&ev, 0, sizeof ev);
+            ev.type = SDL_KEYDOWN; ev.key.state = SDL_PRESSED; ev.key.keysym.scancode = (SDL_Scancode)sc;
+            ev.key.keysym.sym = SDL_GetKeyFromScancode((SDL_Scancode)sc);
+            SDL_PushEvent(&ev);
+            key_up_sc = (int)sc; key_up_at = SDL_GetTicks() + khold; last_key = SDL_GetTicks();
+            p = strchr(p, ',');
+            if (p) p++;
+            break;
         }
         if (sscanf(p, "%u:v:%u:%u", &ms, &mx, &my) == 3) {   /* the mouse to (x, y) */
             if (SDL_GetTicks() < ms) break;
@@ -495,7 +523,9 @@ static void pump(void) {
     SDL_Event e;
     script_keys();
     shots();
+    int was_open = ov_is_open();
     while (SDL_PollEvent(&e)) {
+        if (ov_event(&e)) continue;
         switch (e.type) {
         case SDL_QUIT: post(0x10, 0, 0); g_quit = 1; break;   /* WM_CLOSE */
         case SDL_KEYDOWN: case SDL_KEYUP: {
@@ -510,7 +540,8 @@ static void pump(void) {
         }
         case SDL_MOUSEMOTION: {
             uint32_t mk = (g_keys[1] & 0x80 ? 1u : 0u) | (g_keys[2] & 0x80 ? 2u : 0u);
-            post(0x200, mk, ((uint32_t)(uint16_t)e.motion.y << 16) | (uint16_t)e.motion.x);
+            g_mouse_lp = ((uint32_t)(uint16_t)e.motion.y << 16) | (uint16_t)e.motion.x;
+            post(0x200, mk, g_mouse_lp);
             break;
         }
         case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
@@ -528,6 +559,11 @@ static void pump(void) {
             break;
         default: break;
         }
+    }
+    if (was_open != ov_is_open()) present();   /* the menu opened or closed: show it now */
+    else if (ov_is_open()) {                    /* the game may not repaint while it waits */
+        static uint32_t last;
+        if (SDL_GetTicks() - last >= 50) { last = SDL_GetTicks(); present(); }
     }
     wave_poll();
 }
@@ -937,7 +973,13 @@ void x86_api(uint32_t slot) {
         r = rc_callback(g_wndproc, 4, a);
         break;
     }
-    case API_GetKeyboardState: mem_put(ARG(0), g_keys, 256); r = 1; break;
+    case API_GetKeyboardState: {
+        uint8_t k[256];
+        memcpy(k, g_keys, sizeof k);
+        ov_poll(k);   /* the port's menus, skip and auto-read */
+        mem_put(ARG(0), k, 256);
+        r = 1; break;
+    }
     /* sound */
     case API_waveOutGetNumDevs: case API_auxGetNumDevs: r = 1; break;
     case API_waveOutGetDevCapsA: { uint32_t p = ARG(1); mem_set(p, 0, ARG(2)); WR(p + 0x30, 4, 0xfffu); WR(p + 0x34, 2, 2); WR(p + 0x38, 4, 0x2cu); r = 0; break; }
@@ -964,9 +1006,9 @@ void x86_api(uint32_t slot) {
         r = 0; break;
     }
     case API_waveOutReset: audio_se_stop(); wave_done(); r = 0; break;
-    case API_waveOutSetVolume: audio_se_set_volume((int)((ARG(1) & 0xffffu) >> 8)); r = 0; break;
+    case API_waveOutSetVolume: g_se_game = (int)((ARG(1) & 0xffffu) >> 8); rc_apply_volume(); r = 0; break;
     case API_waveOutGetVolume: if (ARG(1)) WR(ARG(1), 4, 0xffffffffu); r = 0; break;
-    case API_auxSetVolume: { static uint32_t v; v = ARG(1); audio_music_set_volume((int)((v & 0xffffu) >> 8)); r = 0; break; }
+    case API_auxSetVolume: g_mu_game = (int)((ARG(1) & 0xffffu) >> 8); rc_apply_volume(); r = 0; break;
     case API_auxGetVolume: if (ARG(1)) WR(ARG(1), 4, 0xffffffffu); r = 0; break;
     case API_mciSendCommandA: r = mci(ARG(0), ARG(1), ARG(2), ARG(3)); break;
     default:
@@ -982,15 +1024,55 @@ int rc_win32_init(const char *game_dir, const char *save_dir, int scale) {
     snprintf(g_game_dir, sizeof g_game_dir, "%s", game_dir);
     snprintf(g_save_dir, sizeof g_save_dir, "%s", save_dir);
     reg_load();
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS) != 0) return -1;
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0) return -1;
     g_win = SDL_CreateWindow("WHITE ALBUM", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * scale, 480 * scale, SDL_WINDOW_RESIZABLE);
     if (!g_win) return -1;
     g_ren = SDL_CreateRenderer(g_win, -1, 0);
     if (!g_ren) return -1;
     SDL_RenderSetLogicalSize(g_ren, 640, 480);
     g_tex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, 640, 480);
-    return g_tex ? 0 : -1;
+    if (!g_tex) return -1;
+    rc_mkdir(g_save_dir);
+    ov_init(g_save_dir);
+    return 0;
 }
+
+/* ---- for the port's menus (overlay.c) ---- */
+void rc_vk(int vk, int down) {
+    if (vk <= 0 || vk > 0xff) return;
+    if (down) g_keys[vk] = (uint8_t)(0x80 | ((g_keys[vk] & 1) ^ 1));
+    else g_keys[vk] &= 1;
+    post(down ? 0x100u : 0x101u, (uint32_t)vk, down ? 1u : 0xc0000001u);
+}
+
+void rc_rclick(int down) {
+    g_keys[2] = down ? 0x80 : 0;
+    uint32_t mk = (g_keys[1] & 0x80 ? 1u : 0u) | (g_keys[2] & 0x80 ? 2u : 0u);
+    post(down ? 0x204u : 0x205u, mk, g_mouse_lp);
+}
+
+void rc_release_keys(void) {
+    for (int vk = 3; vk < 256; vk++)
+        if (g_keys[vk] & 0x80) { g_keys[vk] &= 1; post(0x101, (uint32_t)vk, 0xc0000001u); }
+    if (g_keys[1] & 0x80) { g_keys[1] = 0; post(0x202, 0, g_mouse_lp); }
+    if (g_keys[2] & 0x80) { g_keys[2] = 0; post(0x205, 0, g_mouse_lp); }
+}
+
+void rc_apply_video(void) {
+    if (!g_win || !g_ren || !g_tex) return;
+    int m = ov_scale_mode();
+    SDL_SetTextureScaleMode(g_tex, m == 0 ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+    SDL_RenderSetIntegerScale(g_ren, m == 2 ? SDL_TRUE : SDL_FALSE);
+    SDL_SetWindowFullscreen(g_win, ov_fullscreen() ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    present();
+}
+
+void rc_apply_volume(void) {
+    audio_music_set_volume(g_mu_game * ov_bgm_pct() / 100);
+    audio_se_set_volume(g_se_game * ov_se_pct() / 100);
+}
+
+int rc_cd_track(void) { return g_cd_track; }
 
 void rc_win32_quit(void) {
     if (g_tex) SDL_DestroyTexture(g_tex);

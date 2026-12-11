@@ -71,6 +71,7 @@ add_executable(white-album-recomp
     src/recomp/wa_exe.c
     src/recomp/rt.c
     src/recomp/win32.c
+    src/recomp/overlay.c
     src/recomp/main.c
     port/exe_data.c
     port/disc.c

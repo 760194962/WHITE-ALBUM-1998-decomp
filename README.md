@@ -58,6 +58,22 @@ white-album-port   --dir "<game directory>"
 `white-album-recomp` writes its saves and settings to `--save` (default
 `wa-save`), never into the game directory.
 
+### The recomp's own menus (`src/recomp/overlay.c`)
+
+Drawn over the game; while one is open the game hears no keys.
+
+- **F1 / pad Start: settings** — BGM and SE volume, auto-read and its speed,
+  scaling (smooth, sharp, integer), fullscreen, and the controls: OK, cancel,
+  right click, hold to skip and auto-read, each on a key and a pad button.
+  Saved in `<save>/recomp.cfg`.
+- **F9 / pad Back: debug** — day, EVE/BLK/MES, music track and weather of the
+  running game; force skip (unread text too); weather now (the exe's own
+  snow, rain and heavy snow); HP and karma.
+
+Default keys: Enter OK, Esc cancel, Backspace right click, left Ctrl hold to
+skip, A auto-read. Skip and auto-read press OK for you while the game waits
+on a message, so choices and menus still stop them.
+
 ## Documentation
 - [WhiteAlb.exe Ver.2.01: what the port works from](docs/exe-analysis.md)
 - [Port gap scan](docs/port-gap-scan.md)

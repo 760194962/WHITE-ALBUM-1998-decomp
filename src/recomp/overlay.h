@@ -1,0 +1,31 @@
+/* The port's own menus over the recompiled game, as in the ToHeart port:
+ * F1 / Start: settings (volumes, auto-read, scaling, controls);
+ * F9 / Back:  debug (force skip, weather, the game's numbers). */
+#ifndef WA_RECOMP_OVERLAY_H
+#define WA_RECOMP_OVERLAY_H
+#include <SDL.h>
+#include <stdint.h>
+
+void ov_init(const char *save_dir);
+int  ov_is_open(void);
+/* Every SDL event goes here first; 1 = taken (the game does not see it). */
+int  ov_event(const SDL_Event *e);
+/* Drawn over a copy of the 640x480 picture, never into the game's own. */
+void ov_draw(uint32_t *argb);
+/* At each GetKeyboardState of the game: the keys it will read, to which the
+ * skip and auto-read presses are added; debug actions run here. */
+void ov_poll(uint8_t keys[256]);
+
+int  ov_scale_mode(void);          /* 0 smooth, 1 sharp, 2 integer */
+int  ov_fullscreen(void);
+int  ov_bgm_pct(void);
+int  ov_se_pct(void);
+
+/* win32.c, for the menus */
+void rc_vk(int vk, int down);      /* a key as the game hears it */
+void rc_rclick(int down);          /* the right button where the mouse is */
+void rc_release_keys(void);        /* every key and button up */
+void rc_apply_video(void);
+void rc_apply_volume(void);
+int  rc_cd_track(void);            /* -1 when no music plays */
+#endif
