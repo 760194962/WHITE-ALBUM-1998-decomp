@@ -167,6 +167,7 @@ static uint32_t g_fb[640 * 480];
 static int g_fb_w = 640, g_fb_h = 480;
 static uint32_t g_wndproc;
 static int g_client_w = 640, g_client_h = 480;
+static int g_adj_w = 6, g_adj_h = 44;   /* window minus client, as the last AdjustWindowRect */
 static int g_invalid;            /* WM_PAINT pending */
 static uint32_t g_dc_pal;        /* palette selected into the window DC */
 static uint32_t g_dc_font;
@@ -208,7 +209,11 @@ static void shots(void) {
     SDL_FreeSurface(sf);
 }
 
+static uint32_t g_fb_hash, g_fb_changed;   /* when the picture last changed (RC_KEYS "s:") */
 static void present(void) {
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < 640 * 480; i += 7) h = (h ^ g_fb[i]) * 16777619u;
+    if (h != g_fb_hash) { g_fb_hash = h; g_fb_changed = SDL_GetTicks(); }
     shots();
     if (!g_tex) return;
     SDL_UpdateTexture(g_tex, NULL, g_fb, 640 * 4);
@@ -437,14 +442,48 @@ static void blit_dib(int dx, int dy, int dw, int dh, int sx, int sy, int sw, int
 /* RC_KEYS="ms:vk,ms:vk,...": keys pressed at those times and held 150 ms, as a
  * player's finger would (testing) */
 static void script_keys(void) {
-    static const char *p; static int init, held; static uint32_t up_at;
+    static const char *p; static int init, held; static uint32_t up_at, click_at, last_key;
     if (!init) { init = 1; p = getenv("RC_KEYS"); }
-    if (held && SDL_GetTicks() >= up_at) { g_keys[held] &= 1; post(0x101, (uint32_t)held, 0xc0000001u); held = 0; }
+    if (held && SDL_GetTicks() >= up_at) {
+        g_keys[held] &= 1;
+        if (held == 1) post(0x202, 0, 0); else post(0x101, (uint32_t)held, 0xc0000001u);
+        held = 0;
+    }
     while (p && *p && !held) {
-        unsigned ms = 0, vk = 0;
-        if (sscanf(p, "%u:%x", &ms, &vk) != 2 || vk > 0xff) { p = NULL; break; }
-        if (SDL_GetTicks() < ms) break;
-        held = (int)vk; up_at = SDL_GetTicks() + 150;
+        unsigned ms = 0, vk = 0, mx = 0, my = 0, hold;
+        if (p[0] == 's' && p[1] == ':') {   /* "s:vk": once the picture has been still 600 ms */
+            if (sscanf(p + 2, "%x", &vk) != 1 || vk > 0xff) { p = NULL; break; }
+            if (SDL_GetTicks() - g_fb_changed < 600 || SDL_GetTicks() - last_key < 700) break;
+            hold = 400;
+            goto press;
+        }
+        if (sscanf(p, "%u:v:%u:%u", &ms, &mx, &my) == 3) {   /* the mouse to (x, y) */
+            if (SDL_GetTicks() < ms) break;
+            post(0x200, 0, (my << 16) | mx);
+            p = strchr(p, ',');
+            if (p) p++;
+            continue;
+        }
+        if (sscanf(p, "%u:m:%u:%u", &ms, &mx, &my) == 3) {   /* the mouse to (x, y), a left click 300 ms later */
+            if (SDL_GetTicks() < ms) break;
+            uint32_t lp = (my << 16) | mx;
+            if (!click_at) { post(0x200, 0, lp); click_at = SDL_GetTicks() + 300; break; }
+            if (SDL_GetTicks() < click_at) break;
+            click_at = 0;
+            g_keys[1] = 0x80; post(0x201, 1, lp);
+            held = 1; up_at = SDL_GetTicks() + 150;
+            p = strchr(p, ',');
+            if (p) p++;
+            continue;
+        }
+        unsigned hl = 150;   /* "ms:vk" or "ms:vk:hold_ms" */
+        int rel = *p == '+';   /* "+ms:vk": ms after the previous key went down */
+        int nf = sscanf(p + rel, "%u:%x:%u", &ms, &vk, &hl);
+        if (nf < 2 || vk > 0xff) { p = NULL; break; }
+        if (SDL_GetTicks() < (rel ? last_key + ms : ms)) break;
+        hold = hl;
+    press:
+        held = (int)vk; up_at = SDL_GetTicks() + hold; last_key = SDL_GetTicks();
         g_keys[vk] = (uint8_t)(0x80 | ((g_keys[vk] & 1) ^ 1));
         post(0x100, vk, 1u);
         p = strchr(p, ',');
@@ -601,6 +640,7 @@ void x86_api(uint32_t slot) {
     case API_OpenFile: {
         char name[260]; str_get(name, ARG(0), sizeof name);
         uint32_t st = ARG(2);
+        if (trace) fprintf(stderr, "[api]   OpenFile \"%s\" style %x\n", name, st);
         FILE *f = NULL;
         if (st & 0x4000u) {   /* OF_EXIST */
             f = open_game_file(name, 0, 0);
@@ -817,8 +857,8 @@ void x86_api(uint32_t slot) {
         uint32_t fl = ARG(6);
         if (!(fl & 1u)) {   /* not SWP_NOSIZE */
             int cx = (int)ARG(4), cy = (int)ARG(5);
-            int fw = 2 * 3, fh = 2 * 3 + 19 + 19;   /* frame, caption, menu: AdjustWindowRect below */
-            g_client_w = cx - fw; g_client_h = cy - fh;
+            g_client_w = cx - g_adj_w; g_client_h = cy - g_adj_h;   /* the frame AdjustWindowRect added */
+            if (getenv("RC_TRACE")) fprintf(stderr, "[recomp] window %dx%d -> client %dx%d\n", cx, cy, g_client_w, g_client_h);
             if (g_client_w < 1) g_client_w = 640;
             if (g_client_h < 1) g_client_h = 480;
             send(0x05, 0, ((uint32_t)g_client_h << 16) | (uint32_t)g_client_w);
@@ -829,6 +869,7 @@ void x86_api(uint32_t slot) {
         uint32_t p = ARG(0);
         int32_t l = (int32_t)RD(p, 4), t = (int32_t)RD(p + 4, 4), rr = (int32_t)RD(p + 8, 4), b = (int32_t)RD(p + 12, 4);
         l -= 3; rr += 3; t -= 3 + 19 + (ARG(2) ? 19 : 0); b += 3;
+        g_adj_w = 6; g_adj_h = 3 + 19 + (ARG(2) ? 19 : 0) + 3;
         WR(p, 4, (uint32_t)l); WR(p + 4, 4, (uint32_t)t); WR(p + 8, 4, (uint32_t)rr); WR(p + 12, 4, (uint32_t)b);
         r = 1; break;
     }
@@ -891,6 +932,7 @@ void x86_api(uint32_t slot) {
     case API_DispatchMessageA: {
         uint32_t m = ARG(0);
         uint32_t a[4] = { RD(m, 4), RD(m + 4, 4), RD(m + 8, 4), RD(m + 12, 4) };
+        if (getenv("RC_TRACE")) fprintf(stderr, "[recomp] dispatch msg %x wp %x lp %x\n", a[1], a[2], a[3]);
         if (a[1] == 0x0f && !g_invalid) { r = 0; break; }   /* painted meanwhile */
         r = rc_callback(g_wndproc, 4, a);
         break;
@@ -931,6 +973,7 @@ void x86_api(uint32_t slot) {
         fprintf(stderr, "[recomp] %s not done\n", k_api[i].name);
         r = 0; break;
     }
+    if (trace && slot != API_mciSendCommandA) fprintf(stderr, "[api]   -> %x\n", r);
     ret(i, r);
 }
 

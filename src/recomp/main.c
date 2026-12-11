@@ -55,9 +55,6 @@ static int watchdog(void *ud) {
         }
         fprintf(stderr, "\n[watch] eax %08x ecx %08x edx %08x ebx %08x esi %08x edi %08x ebp %08x\n",
                 (unsigned)eax, (unsigned)ecx, (unsigned)edx, (unsigned)ebx, (unsigned)esi, (unsigned)edi, (unsigned)ebp);
-        char s1[40] = {0}, s2[40] = {0};
-        for (int k = 0; k < 39; k++) { s1[k] = (char)RD(edi + (uint32_t)k, 1); s2[k] = (char)RD(edi + ebp + (uint32_t)k, 1); }
-        fprintf(stderr, "[watch] [edi] '%.39s' [edi+ebp] '%.39s'\n", s1, s2);
     }
     return 0;
 }

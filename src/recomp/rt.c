@@ -18,8 +18,19 @@ static unsigned g_bad_n;
 
 uint8_t *rc_ptr_slow(uint32_t a, uint32_t n, int write) {
     if (g_bad_n++ < 32)
-        fprintf(stderr, "[recomp] %s of %u bytes at unmapped 0x%08x (esp %08x)\n",
-                write ? "write" : "read", n, a, esp);
+    {
+        fprintf(stderr, "[recomp] %s of %u bytes at unmapped 0x%08x in 0x%x (esp %08x, stack",
+                write ? "write" : "read", n, a, (unsigned)x86_fn, esp);
+        for (uint32_t s = esp, k = 0; s < RC_STK_TOP && k < 8; s += 4) {   /* return addresses */
+            uint32_t v; memcpy(&v, rc_ptr(s, 4, 0), 4);
+            if (v >= 0x401000u && v < 0x43e000u) { fprintf(stderr, " %x", v); k++; }
+        }
+        fprintf(stderr, ") eax %x ebx %x ecx %x edx %x esi %x edi %x ebp %x\n", eax, ebx, ecx, edx, esi, edi, ebp);
+        if (g_bad_n == 1 && getenv("RC_DUMP")) {   /* the structure at esi */
+            for (uint32_t o = 0; o < 0xd0; o += 4) { uint32_t v; memcpy(&v, rc_ptr(esi + o, 4, 0), 4); fprintf(stderr, "%s%08x", o % 32 ? " " : "\n  ", v); }
+            fprintf(stderr, "\n");
+        }
+    }
     memset(g_junk, 0, sizeof(g_junk));
     return g_junk;
 }
