@@ -130,7 +130,7 @@ def sweep(f):
                     a = t; continue
                 tables[a] = jump_table(i, f, body)
                 work.extend(tables[a]); break
-            if m.startswith('j'):
+            if m.startswith('j') or m == 'loop':
                 t = i.operands[0].imm & 0xffffffff
                 if t not in EXITS: work.append(t)
             a += i.size
@@ -193,7 +193,7 @@ def lift(f):
     body, tables = sweep(f)
     targets = set()
     for a, i in body.items():
-        if i.mnemonic.startswith('j') and i.operands[0].type == X86_OP_IMM:
+        if (i.mnemonic.startswith('j') or i.mnemonic == 'loop') and i.operands[0].type == X86_OP_IMM:
             t = i.operands[0].imm & 0xffffffff
             if t in body and t not in EXITS: targets.add(t)
     for ts in tables.values(): targets.update(ts)
@@ -268,10 +268,33 @@ def lift(f):
             c = 'while (ecx) { WR(edi, 1, RD(esi, 1)); edi += 1; esi += 1; ecx--; }'
         elif m == 'rep movsd':
             c = 'while (ecx) { WR(edi, 4, RD(esi, 4)); edi += 4; esi += 4; ecx--; }'
-        elif m == 'stosd' or i.mnemonic == 'rep stosd':
+        elif m == 'stosd':
+            c = 'WR(edi, 4, eax); edi += 4;'
+        elif m == 'rep stosd':
             c = 'while (ecx) { WR(edi, 4, eax); edi += 4; ecx--; }'
-        elif m == 'nop':
+        elif m == 'nop' or m == 'cld':   # string ops run forward (DF clear)
             c = ''
+        elif m == 'stosb':
+            c = 'WR(edi, 1, eax); edi += 1;'
+        elif m == 'stosw':
+            c = 'WR(edi, 2, eax); edi += 2;'
+        elif m == 'lodsb':
+            c = 'eax = (eax & 0xffffff00u) | RD(esi, 1); esi += 1;'
+        elif m == 'movsb':
+            c = 'WR(edi, 1, RD(esi, 1)); edi += 1; esi += 1;'
+        elif m == 'movsd':
+            c = 'WR(edi, 4, RD(esi, 4)); edi += 4; esi += 4;'
+        elif m == 'rep stosw':
+            c = 'while (ecx) { WR(edi, 2, eax); edi += 2; ecx--; }'
+        elif m == 'rcr' and ops[1].type == X86_OP_IMM and ops[1].imm == 1 and ops[0].size == 4:
+            v = get(ops[0], i)
+            c = '{ uint32_t v_ = %s; uint32_t c_ = cf ? 0x80000000u : 0u; cf = v_ & 1u; %s }' % (v, put(ops[0], i, '(v_ >> 1) | c_'))
+        elif m == 'pushf':
+            c = 'PUSH(0u); /* flags: only popped back */'
+        elif m == 'popf':
+            c = 'esp += 4;'
+        elif m == 'loop':
+            c = 'if (--ecx) goto L_%06x;' % (ops[0].imm & 0xffffffff)
         elif m == 'ret':
             n = ops[0].imm if ops else 0
             c = 'esp += %du; return;' % (4 + n)

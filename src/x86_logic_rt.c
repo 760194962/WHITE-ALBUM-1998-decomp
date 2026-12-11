@@ -33,6 +33,25 @@ static uint32_t g_rand_seed = 1;
 static const uint8_t *g_eve_map = NULL;
 static size_t         g_eve_len = 0;
 
+/* A 640x480 8-bit picture of the port mapped where the exe keeps a DIB surface
+ * (bottom-up rows), so lifted drawing code (0x4156a0 wipes) draws into it. */
+static uint8_t *g_surf[2];
+static int g_surf_w, g_surf_h;
+void wa_x86_map_surface(int i, uint8_t *buf, int w, int h) {
+    if (i < 0 || i > 1) return;
+    g_surf[i] = buf; g_surf_w = w; g_surf_h = h;
+}
+static uint8_t *surf_at(uint32_t a) {
+    for (int i = 0; i < 2; i++) {
+        uint32_t base = WA_X86_SURF_VA + (uint32_t)i * 0x00100000u;
+        if (g_surf[i] && a >= base && a < base + (uint32_t)(g_surf_w * g_surf_h)) {
+            uint32_t o = a - base, y = o / (uint32_t)g_surf_w, x = o % (uint32_t)g_surf_w;
+            return &g_surf[i][((uint32_t)g_surf_h - 1u - y) * (uint32_t)g_surf_w + x];
+        }
+    }
+    return NULL;
+}
+
 void wa_x86_srand(uint32_t seed) { g_rand_seed = seed; }
 
 uint32_t msvc_rand(void) {
@@ -95,6 +114,7 @@ static uint8_t rd8_init(uint32_t a) {
 
 static uint8_t rd8(uint32_t a) {
     if (a >= STK_TOP - STK_SIZE && a < STK_TOP) return g_stack[a - (STK_TOP - STK_SIZE)];
+    if (a >= WA_X86_SURF_VA && a < WA_X86_SURF_VA + 0x00200000u) { uint8_t *s = surf_at(a); return s ? *s : 0; }
     if (g_eve_map && a >= EVE_VA && a < EVE_VA + g_eve_len) return g_eve_map[a - EVE_VA];
     if (a >= WA_X86_SAVE_VA && a < WA_X86_SAVE_VA + WA_SAV_SLOT_SIZE)
         return g_wa_state.raw[a - WA_X86_SAVE_VA];
@@ -104,6 +124,7 @@ static uint8_t rd8(uint32_t a) {
 
 static void wr8(uint32_t a, uint8_t v) {
     if (a >= STK_TOP - STK_SIZE && a < STK_TOP) { g_stack[a - (STK_TOP - STK_SIZE)] = v; return; }
+    if (a >= WA_X86_SURF_VA && a < WA_X86_SURF_VA + 0x00200000u) { uint8_t *s = surf_at(a); if (s) *s = v; return; }
     if (a >= WA_X86_SAVE_VA && a < WA_X86_SAVE_VA + WA_SAV_SLOT_SIZE) {
         g_wa_state.raw[a - WA_X86_SAVE_VA] = v;
         return;

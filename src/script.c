@@ -274,31 +274,67 @@ static void load_bg_asset(const char *pak, const char *fmt_grp, const char *fmt_
  * colour on screen. The wipes (4..39) are drawn as the nearest fade for now. */
 static int fx_ms(int e) { return (e == 40 || e == 41) ? 255 * 8 : 255 * 3; }
 
-/* Effect 4 (mode 1 in 0x4156a0): the screen is covered with colour through the
- * 16x16 dither mask level (0..8) at 0x444820 + level*256, one level per 30 ms
- * (0x404d00(.., 0x1e, 1, ..)); out runs 0 -> 8, in 7 -> 0 over the new picture. */
-static void dither_cover(int level, int colour) {
-    if (level <= 0) return;
-    if (level >= 8) { memset(g_wa_fb, colour, sizeof(g_wa_fb)); return; }
-    uint8_t m[256];
-    for (uint32_t i = 0; i < 256; i++) m[i] = (uint8_t)wa_x86_rd(0x444820u + (uint32_t)level * 256u + i, 1);
-    for (int y = 0; y < WA_SCREEN_H; y++)
-        for (int x = 0; x < WA_SCREEN_W; x++)
-            if (m[(y & 15) * 16 + (x & 15)]) g_wa_fb[y * WA_SCREEN_W + x] = (uint8_t)colour;
+/* The wipes 4..14 and 22..36: 0x404d00 steps the parameter [0x4713cc] from a start
+ * to a target every 30 ms while the frame is drawn with 0x4156a0(colour, mode,
+ * param, dir, ...) covering it (lifted; it draws into g_wa_fb mapped as the exe's
+ * surface). Rows: effect, mode, start, dir (-1 keeps it), target, step. */
+typedef struct { int8_t e, mode; int16_t start; int8_t dir; int16_t target; int8_t step; } WaWipe;
+static const WaWipe k_wipe_out[] = {   /* 0x404ec3.. */
+    {4, 1, 0, -1, 8, 1},     {5, 1, 0x34, -1, 0x25, 2}, {6, 1, 0x25, -1, 0x17, 1},
+    {7, 2, 0, 0, 0x32, 2},   {8, 2, 0x32, 1, 0, 2},     {9, 4, 0, 0, 0x28, 2},
+    {10, 4, 0x28, 1, 0, 2},  {11, 3, 0, 0, 0x32, 2},    {12, 3, 0x32, 1, 0, 2},
+    {13, 5, 0, 0, 0x28, 2},  {14, 5, 0x28, 1, 0, 2},
+    {22, 6, 0, -1, 0x18, 1}, {23, 7, 0, -1, 0x13, 1},   {24, 8, 0, -1, 0x1c, 1},
+    {25, 9, 0, -1, 0x17, 1}, {26, 10, 0, -1, 0x1c, 1},  {27, 11, 0, -1, 0x17, 1},
+    {28, 13, 0, 0, 0x5a, 1}, {29, 13, 0x5a, 1, 0, 1},   {30, 14, 0, 0, 0x46, 1},
+    {31, 14, 0x46, 1, 0, 1}, {33, 15, 0, 0, 0x5a, 1},   {34, 15, 0x5a, 1, 0, 1},
+    {35, 16, 0, 0, 0x46, 1}, {36, 16, 0x46, 1, 0, 1},   {0, 0, 0, 0, 0, 0}
+};
+static const WaWipe k_wipe_in[] = {    /* 0x405396.. */
+    {4, 1, 7, -1, 0, 1},     {5, 1, 8, -1, 0x18, 2},    {6, 1, 0x35, -1, 0x43, 1},
+    {7, 2, 0, 1, 0x32, 2},   {8, 2, 0x32, 0, 0, 2},     {9, 4, 0, 1, 0x28, 2},
+    {10, 4, 0x28, 0, 0, 2},  {11, 3, 0, 1, 0x32, 2},    {12, 3, 0x32, 0, 0, 2},
+    {13, 5, 0, 1, 0x28, 2},  {14, 5, 0x28, 0, 0, 2},
+    {22, 6, 0x18, -1, -1, 1}, {23, 7, 0x13, -1, -1, 1}, {24, 8, 0x1c, -1, -1, 1},
+    {25, 9, 0x17, -1, -1, 1}, {26, 10, 0x1c, -1, -1, 1}, {27, 11, 0x17, -1, -1, 1},
+    {28, 13, 0, 1, 0x5a, 1}, {29, 13, 0x5a, 0, 0, 1},   {30, 14, 0, 1, 0x46, 1},
+    {31, 14, 0x46, 0, 0, 1}, {33, 15, 0, 1, 0x5a, 1},   {34, 15, 0x5a, 0, 0, 1},
+    {35, 16, 0, 1, 0x46, 1}, {36, 16, 0x46, 0, 0, 1},   {0, 0, 0, 0, 0, 0}
+};
+static int g_wipe_dir;   /* 0x4713d0 */
+
+static const WaWipe *wipe_find(const WaWipe *t, int e) {
+    for (; t->e; t++) if (t->e == e) return t;
+    return NULL;
 }
 
-static void dither_fx(int from, int to, int colour) {
-    int step = from < to ? 1 : -1;
-    for (int lv = from;; lv += step) {
+static void wipe_cover(int mode, int param, int colour) {
+    wa_x86_map_surface(0, g_wa_fb, WA_SCREEN_W, WA_SCREEN_H);
+    wa_x86_wr(0x46b1b0u, 4, WA_X86_SURF_VA);
+    wa_x86_wr(0x472ad8u, 4, WA_SCREEN_W);
+    wa_x86_wr(0x472ae4u, 4, WA_SCREEN_H);
+    wa_x86_wr(0x468224u, 4, 0); wa_x86_wr(0x468220u, 4, 0);   /* clip (0x433d90) */
+    wa_x86_wr(0x467dc0u, 4, WA_SCREEN_W - 1); wa_x86_wr(0x467db8u, 4, WA_SCREEN_H - 1);
+    wa_x86_call(0x4156a0u, 7, colour, mode, param, g_wipe_dir, 0, 0, 0);
+    wa_x86_map_surface(0, NULL, 0, 0);
+}
+
+/* 0x404d00: draw, wait 30 ms, step; it ends once the parameter reaches the target */
+static void wipe_run(const WaWipe *w, int colour) {
+    if (w->dir >= 0) g_wipe_dir = w->dir;
+    int p = w->start, up = w->start < w->target;
+    if (w->start == w->target) return;
+    for (;;) {
         compose_scene();
-        dither_cover(lv, colour);
+        wipe_cover(w->mode, p, colour);
         wa_gfx_pal_commit();
         wa_present();
         WaInput in;
         wa_poll_input(&in);
-        if (in.quit || lv == to) break;
-        if (in.key_skip) { lv = to - step; continue; }
+        if (in.quit || in.key_skip) break;
         wa_wait_ms_skippable(30);
+        p += up ? w->step : -w->step;
+        if (up ? p >= w->target : p <= w->target) break;
     }
 }
 
@@ -308,10 +344,11 @@ static void scene_out(int out, int col) {
     else if (g_bg_id == 0 && out == 2) out = 1;   /* 0x404e41: already black */
     int c = (out == 2 || (out >= 15 && out <= 21) || out == 37 || out == 38 || out == 40) ? 2
           : (out == 3 || out == 39 || out == 41) ? 1 : (col == 1 ? 1 : 2);
-    if (g_wa_scan && out != 1 && out != 2 && out != 3 && out != 4 && out != 40 && out != 41) {
+    if (g_wa_scan && out != 1 && out != 2 && out != 3 && out != 40 && out != 41 && !wipe_find(k_wipe_out, out)) {
         char k[16]; snprintf(k, sizeof(k), "out%d", out); wa_scan_note("fx-approx", k);
     }
-    if (!g_wa_scan && out == 4) dither_fx(0, 8, c);
+    const WaWipe *w = wipe_find(k_wipe_out, out);
+    if (!g_wa_scan && w) wipe_run(w, c);
     else if (!g_wa_scan && out != 1) wa_gfx_fade_solid_ms(c == 1, 1, fx_ms(out));
     free(g_bg_grp); g_bg_grp = NULL; g_bg_sz = 0;   /* 0x404cc0 */
     g_bg_id = -1;
@@ -330,12 +367,13 @@ static void scene_in(const char *pak, const char *fmt_grp, const char *fmt_c16, 
     int was_cleared = g_scr_cleared;
     load_bg_asset(pak, fmt_grp, fmt_c16, id, -1);
     if (g_wa_scan) {
-        if (in != 1 && in != 4 && white < 0) { char k[16]; snprintf(k, sizeof(k), "in%d", in); wa_scan_note("fx-approx", k); }
+        if (in != 1 && white < 0 && !wipe_find(k_wipe_in, in)) { char k[24]; snprintf(k, sizeof(k), "in%d", in); wa_scan_note("fx-approx", k); }
         wa_gfx_pal_commit();
         return;
     }
     if (in == 1) { wa_gfx_pal_commit(); wa_present(); return; }
-    if (in == 4) { dither_fx(7, 0, was_cleared ? g_scr_colour : 2); return; }
+    const WaWipe *w = wipe_find(k_wipe_in, in);
+    if (w) { wipe_run(w, was_cleared ? g_scr_colour : 2); compose_scene(); wa_gfx_pal_commit(); wa_present(); return; }
     if (white < 0) white = was_cleared && g_scr_colour == 1;   /* a wipe: nearest fade */
     wa_gfx_fade_solid_ms(white, 0, fx_ms(in));
 }

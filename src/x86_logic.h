@@ -37,6 +37,11 @@ void     wa_x86_wr(uint32_t va, int size, uint32_t v);
 /* Original save-block base address in RAM. */
 #define WA_X86_SAVE_VA 0x471360u
 
+/* Two 8-bit pictures can be mapped as the exe's bottom-up DIB surfaces at
+ * WA_X86_SURF_VA and WA_X86_SURF_VA + 1 MiB (for lifted drawing code). */
+#define WA_X86_SURF_VA 0x31000000u
+void wa_x86_map_surface(int i, uint8_t *buf, int w, int h);
+
 /* internal, defined in the generated file */
 extern const X86Static k_x86_static[];
 void x86_dispatch(uint32_t fn);
