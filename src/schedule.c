@@ -14,6 +14,7 @@
 #include "game_state.h"
 #include "gfx.h"
 #include "panel.h"
+#include "script.h"
 #include "scan.h"
 #include "wa.h"
 #include "x86_logic.h"
@@ -32,7 +33,7 @@
 
 #define N_ITEMS     0x4d
 #define ITEM(i, f)  (0x4584c0u + (uint32_t)(i) * 0x30u + (uint32_t)(f))
-enum { F_SHEET = 0x00, F_FRAME = 0x04, F_VIS = 0x08, F_WDAY = 0x14, F_KIND = 0x18,
+enum { F_SHEET = 0x00, F_FRAME = 0x04, F_VIS = 0x08, F_HELP = 0x0c, F_WDAY = 0x14, F_KIND = 0x18,
        F_LAYER = 0x1c, F_X = 0x24, F_Y = 0x28, F_ACT = 0x2c };
 
 /* item ids */
@@ -223,25 +224,33 @@ static int clickable(int i) {
 static int hit(int mx, int my) {
     for (int i = N_ITEMS - 1; i >= 0; i--) {
         int x, y, w, h;
-        if (!clickable(i) || !item_rect(i, &x, &y, &w, &h)) continue;
+        if (!item(i, F_VIS) || !item_rect(i, &x, &y, &w, &h)) continue;
+        if (i >= IT_SLOT0 + n_days() && i < IT_SLOT0 + 7) continue;   /* no slot past the week */
         if (mx >= x && mx < x + w && my >= y && my < y + h) return i;
     }
     return -1;
 }
 
 /* keyboard focus order: right column top-down, then slots */
-static int focus_step(int from, int d) {
-    int order[N_ITEMS], n = 0;
-    for (int col = 2; col >= 1; col--)
-        for (int row = 0; row < 12; row++)
-            for (int i = 0; i < N_ITEMS; i++)
-                if (item(i, F_LAYER) == col && clickable(i) &&
-                    item(i, F_Y) >= 24 + row * 42 && item(i, F_Y) < 66 + row * 42) order[n++] = i;
-    if (!n) return -1;
-    int k = 0;
-    for (int j = 0; j < n; j++) if (order[j] == from) { k = j; break; }
-    if (from < 0) return order[d > 0 ? 0 : n - 1];
-    return order[(k + d + n) % n];
+/* Arrow keys (0x4215a6): 0x421180(dir, 1) walks the exe's 2 x 7 grid at 0x457fd0
+ * (slots | cards and buttons) from the item under the cursor [0x458050]:
+ * 0 up, 1 down (wrapping in the column), 2 left, 3 right (to the other column). */
+static int focus_move(int from, int dir) {
+    wri(0x458050u, from);
+    return wa_x86_call(0x421180u, 2, dir, 1);
+}
+
+/* The help line under the cursor, as 0x421650 picks it from n2mes001 (MES slot 1). */
+static int help_block(int hover) {
+    int page = rdi(VA_PAGE), cur = rdi(VA_CURSOR);
+    int none = page == 0 ? 1 : page == 1 ? 6 : 4;   /* 行動 / アルバイト / 約束を選択 */
+    if (hover < 0) return cur == -1 ? 0 : none;
+    if (hover >= IT_SLOT0 && hover < IT_SLOT0 + n_days()) {
+        if (cur == -1) return 0;
+        int a = item(hover, F_ACT);
+        return a == -1 ? none : item(a, F_HELP);
+    }
+    return item(hover, F_HELP);
 }
 
 /* returns 1 when decided */
@@ -363,11 +372,15 @@ void wa_schedule_week(void) {
     memcpy(bg, g_wa_fb, sizeof(g_wa_fb));
     wa_gfx_load_c16("WASYS1.pak", "n2pal000.c16", 0);
     wa_gfx_load_c16("WASYS1.pak", "n2spn000.c16", 1);
+    wa_script_set_room_dim(1);   /* 0x421ae0: 0x435c40(150) on the room colours */
 
-    int hover = -1, anim = 0, lmx = -1, lmy = -1, decided = 0;
+    int hover = -1, anim = 0, lmx = -1, lmy = -1, decided = 0, help = -1;
     uint32_t t0 = wa_ticks_ms();
     while (!decided) {
         anim = (int)((wa_ticks_ms() - t0) / 80u);
+        if (hover >= 0 && !item(hover, F_VIS)) hover = -1;   /* its page went away */
+        int hb = help_block(hover);
+        if (hb != help) { help = hb; wa_script_show_text(1, help); }
         draw_screen(bg, hover, anim);
         wa_present();
         WaInput in;
@@ -378,23 +391,23 @@ void wa_schedule_week(void) {
             int h = hit(in.mouse_x, in.mouse_y);
             if (h != hover && h >= 0) wa_se_play_id(3);
             hover = h;
-            if (in.mouse_left_click && h >= 0) {
+            if (in.mouse_left_click && h >= 0 && clickable(h)) {
                 wa_se_play_id(0);
                 decided = activate(h);
-                if (hover >= 0 && !clickable(hover)) hover = -1;
             }
         }
-        if (in.key_up || in.key_left) { hover = focus_step(hover, -1); wa_se_play_id(3); }
-        if (in.key_down || in.key_right) { hover = focus_step(hover, 1); wa_se_play_id(3); }
-        if (in.key_ok && hover >= 0) {
+        int dir = in.key_up ? 0 : in.key_down ? 1 : in.key_left ? 2 : in.key_right ? 3 : -1;
+        if (dir >= 0) { hover = focus_move(hover, dir); wa_se_play_id(3); }
+        if (in.key_ok && hover >= 0 && clickable(hover)) {
             wa_se_play_id(0);
             decided = activate(hover);
-            if (!clickable(hover)) hover = focus_step(-1, 1);
         }
         if (in.key_cancel) set_page(0);
         wa_sleep_ms(16);
     }
     if (decided) commit();
+    wa_script_clear_screen_text();
+    wa_script_set_room_dim(0);
 
     memcpy(g_wa_fb, bg, sizeof(g_wa_fb));
     free(bg);

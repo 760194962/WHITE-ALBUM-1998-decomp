@@ -41,5 +41,11 @@ void wa_script_date_eyecatch(int day);
 void wa_script_close_window(void);
 /* Show background id if another scene is up (exe 0x40ccd0), dropping the characters. */
 void wa_script_scene_bg(int id);
+/* Put MES block (mes, blk) in the message window at once, without waiting (help lines). */
+void wa_script_show_text(int mes, int blk);
+/* Empty and hide the message window. */
+void wa_script_clear_screen_text(void);
+/* Dim the room behind the weekly schedule (palette 0x24..0xb3, tone 150). */
+void wa_script_set_room_dim(int on);
 
 #endif /* WA_SCRIPT_H */

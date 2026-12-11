@@ -19,6 +19,7 @@
 #define WA_MAX_CHARS       3
 #define WA_MAX_LINES       14
 #define WA_BOTTOM_LINES    3
+#define WA_WRAP_HELP       50 /* schedule help window: text 24..623 */
 #define WA_NOVEL_LINES     14
 #define WA_WRAP_NOVEL      42 /* novel mode: 21 full-width chars per line */
 #define WA_WRAP_WINDOW     42 /* message window: 21 full-width chars per line (measured) */
@@ -291,7 +292,7 @@ static void append_one(const char *s, size_t len) {
     int max_lines = (g_window_mode == 2) ? WA_NOVEL_LINES : WA_BOTTOM_LINES;
     int cols = (len >= 2) ? 2 : 1;
 
-    int wrap = (g_window_mode == 2) ? WA_WRAP_NOVEL : WA_WRAP_WINDOW;
+    int wrap = (g_window_mode == 2) ? WA_WRAP_NOVEL : (g_window_mode == 3) ? WA_WRAP_HELP : WA_WRAP_WINDOW;
     if (g_cur_line < max_lines && g_line_cols[g_cur_line] + cols > wrap) {
         if (g_cur_line + 1 < max_lines) {
             g_cur_line++;
@@ -1014,6 +1015,17 @@ static void close_window(void) {
 
 void wa_script_close_window(void) { close_window(); }
 
+void wa_script_show_text(int mes, int blk) {
+    wa_script_run_mes_ex(mes, blk, 1, 3);   /* no 'k' in these blocks: runs to the end */
+    g_msg_visible = 1;
+}
+
+void wa_script_clear_screen_text(void) {
+    clear_text();
+    g_msg_visible = 0;
+    g_window_mode = 0;
+}
+
 /* 0x40ccd0(id, ...) without music: the day loop puts the room (2003) behind the schedule */
 void wa_script_scene_bg(int id) {
     if (id == g_bg_id) return;
@@ -1382,7 +1394,15 @@ static void draw_wait_cursor(uint32_t *argb, int x, int y) {
     blit_gad_pal(argb, g_cur_gad, g_cur_sz, frame, x, y);
 }
 
+static int g_room_dim;   /* schedule: the room's colours 0x24..0xb3 at tone 150 (0x421ae0) */
+void wa_script_set_room_dim(int on) { g_room_dim = on; }
+
 void wa_script_sync_tone(void) {
+    if (g_room_dim) {
+        wa_gfx_set_setp(0, 36);
+        wa_gfx_set_darken_range(0x96, 0x24, 0x24 + 0x90 - 1);
+        return;
+    }
     if (wa_sysui_active()) {
         wa_gfx_set_setp(0, 36);
         wa_gfx_set_darken(0, 6);
@@ -1473,6 +1493,26 @@ void wa_script_draw_overlay(uint32_t *argb) {
                     draw_text_line(argb, 26, ly, 28, g_lines[i], 0xFFFFFFFFu);
                 if (i == g_cur_line) { cur_x = 26 + g_line_cols[i] * 14; cur_y = ly; }
             }
+        } else if (g_window_mode == 3) {
+            /* Schedule help window (0x4207c0): a framed box across the screen, no buttons.
+             * Frame lines light / white / light from (13,365) to (626,466), the body
+             * dithered like the message window, text at (24,376) with 24 px lines. */
+            static const uint32_t k_edge[3] = { 0xFF8D94F2u, 0xFFFFFFFFu, 0xFF8D94F2u };
+            mw_dither_body(argb, 16, 368, 624, 464);
+            for (int k = 0; k < 3; k++) {
+                int x0 = 13 + k, x1 = 626 - k, y0 = 365 + k, y1 = 466 - k;
+                for (int x = x0; x <= x1; x++) {
+                    argb[y0 * WA_SCREEN_W + x] = k_edge[k];
+                    argb[y1 * WA_SCREEN_W + x] = k_edge[k];
+                }
+                for (int y = y0; y <= y1; y++) {
+                    argb[y * WA_SCREEN_W + x0] = k_edge[k];
+                    argb[y * WA_SCREEN_W + x1] = k_edge[k];
+                }
+            }
+            for (int i = 0; i < WA_BOTTOM_LINES; i++)
+                if (g_lines[i][0] != '\0')
+                    draw_text_line(argb, 24, 376 + i * 24, 24, g_lines[i], 0xFFFFFFFFu);
         } else {
             /* Bottom message window (n2mw000.gad), text at (60,362) 24px pitch, 26px lines */
             if (g_mw_gad && g_mw_pal_ready) {
