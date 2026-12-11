@@ -184,9 +184,13 @@ white-album-port --dir <原版游戏目录> --scan <输出前缀> [选项策略]
 
 仍然近似或未做：
 
-- `#ton/#toff` 时间面板、`#posbg/#movebg` 卷轴、`#m/#d`、`#pcml/#pcmf` 的循环 / 淡出、`#kgc/#mkg/#doki` 的过渡。
+- `#m/#d`、`#pcml/#pcmf` 的循环 / 淡出、`#kgc/#mkg/#doki` 的过渡。
 - EVE `0x3e9 / 0x3ea / 0x3ec`（扫描的游玩路径中没有执行到）。
 - 结局的原版时间轴（背景切换、角色卡 WACAT）。
-- 路线验证：`--scan … -1` 加 `WA_SCAN_SEED=n` 可以换随机路径。8 个种子都在 119 天后到达普通结局（ending 6，eve016 blk50）；女主结局（eve011–015）需要针对性的选择，自动扫描还没走到过。
+- 路线验证：`--scan … -1` 加 `WA_SCAN_SEED=n` 可以换随机路径；`WA_SCAN_ROUTE=tools/re/route_haruka.txt` 按攻略排日程、选选项，4 个种子中 3 个到达はるか结局（ending 2，eve012）。其余女主线还没验证。
 
-扫描（策略 0）：73 条路径，没有 x86-bad、没有 asset-missing；存档 0 消息窗回归 0.23%。
+已修：`#ton/#toff` 时间面板、`#posbg/#movebg` 卷轴；`#ev_exp_add` 的转写入口错误（女主经验从不增加，后续事件不解锁）；游戏随机数改为按时间播种。
+
+文字：原版用自己窗口的 DC（CS_OWNDC，今天是 32 位色）调 GetGlyphOutline。GDI 对 8 位及以下的 DC 用另一套 hinting，port 原来用的裸内存 DC 是 1 位的，所以部分笔画差一像素。现在选入 32 位 DIB，台词字形与原版截图逐像素一致。Linux / Switch 仍用 stb_truetype（无 hinting），会有细微差别。
+
+扫描（策略 0）：111 条路径，没有 x86-bad；存档 0 消息窗回归 0.08%，剩下的是等待光标的动画帧和消息窗底纹抖动（mw_dither_body 是拟合的近似）。

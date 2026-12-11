@@ -227,6 +227,19 @@ static int gdi_select(int size) {
     if (!g_gdi_dc) {
         g_gdi_dc = CreateCompatibleDC(NULL);
         if (!g_gdi_dc) { g_gdi_failed = 1; return -1; }
+        /* The exe asks its own window DC, which is true colour today. GDI hints
+           glyphs differently for a DC of 8 bits or less (a bare memory DC is
+           1-bit): select a 32-bit DIB so the bitmaps match the original. */
+        BITMAPINFO bi;
+        memset(&bi, 0, sizeof(bi));
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = 8;
+        bi.bmiHeader.biHeight = 8;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        void *px = NULL;
+        HBITMAP bmp = CreateDIBSection(g_gdi_dc, &bi, DIB_RGB_COLORS, &px, NULL, 0);
+        if (bmp) SelectObject(g_gdi_dc, bmp);
     }
     /* "ＭＳ ゴシック" in Shift-JIS (registry font_name default) */
     static const char face[] = "\x82\x6c\x82\x72\x20\x83\x53\x83\x56\x83\x62\x83\x4e";
