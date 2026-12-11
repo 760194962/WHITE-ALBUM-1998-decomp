@@ -277,7 +277,15 @@ int wa_bgm_pos_ms(void) {
     return g_audio_ready ? audio_music_pos_ms() : -1;
 }
 
-void wa_se_play_id(int pcm_id) {
+/* The exe plays every PCM through one waveOut voice (0x425980 -> 0x4369f0): a new
+ * one resets the last. #pmus plays it looping (0x425980(n, 1)). */
+static void se_play(int pcm_id, int loops);
+void wa_se_play_id(int pcm_id) { se_play(pcm_id, 1); }
+void wa_se_loop_id(int pcm_id) { se_play(pcm_id, 0); }
+void wa_se_stop(void) { if (g_audio_ready) audio_se_stop(); }
+int  wa_se_remaining_ms(void) { return g_audio_ready ? audio_se_remaining_ms() : 0; }
+
+static void se_play(int pcm_id, int loops) {
     if (!g_audio_ready) return;
     char name[32];
     snprintf(name, sizeof(name), "n2pcm%03d.wav", pcm_id);
@@ -291,7 +299,7 @@ void wa_se_play_id(int pcm_id) {
                        ((uint32_t)wav[pos + 6] << 16) | ((uint32_t)wav[pos + 7] << 24);
         if (memcmp(wav + pos, "data", 4) == 0 && pos + 8 + csz <= sz) {
             audio_se_load((const int16_t *)(wav + pos + 8), csz / 2u);
-            audio_se_play(1, 0);
+            audio_se_play(loops, 0);
             break;
         }
         pos += 8u + csz;

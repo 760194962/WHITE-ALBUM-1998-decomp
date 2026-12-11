@@ -78,6 +78,9 @@ void     wa_bgm_stop(void);
 void     wa_bgm_fadeout(int ms);
 int      wa_bgm_pos_ms(void);
 void     wa_se_play_id(int pcm_id);
+void     wa_se_loop_id(int pcm_id);
+void     wa_se_stop(void);
+int      wa_se_remaining_ms(void);   /* -1 endless */
 
 /* Phase 2 scenes (src/title_op.c) */
 void     wa_run_leaf_logo(void);

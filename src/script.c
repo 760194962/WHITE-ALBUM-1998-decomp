@@ -318,10 +318,10 @@ static void scr_fx_run(const WaScrFx *f, int white, int to_colour) {
         }
         if (in.key_skip) z = f->z1;
         if (!pal_on && (up ? z >= f->zp : z <= f->zp)) { pal_on = 1; tp = now; }
-        int t = pal_on ? (int)((now - tp) * 255u / (255u * (uint32_t)f->pal)) : 0;
+        int t = !f->pal ? 255 : pal_on ? (int)((now - tp) * 255u / (255u * (uint32_t)f->pal)) : 0;
         if (in.key_skip || t > 255) t = 255;
         const WaPalEntry *a = to_colour ? from : solid, *b = to_colour ? solid : g_wa_pal;
-        for (int i = 0; i < 256; i++) {
+        for (int i = 0; f->pal && i < 256; i++) {
             g_wa_pal_cur[i].r = (uint8_t)((a[i].r * (255 - t) + b[i].r * t) / 255);
             g_wa_pal_cur[i].g = (uint8_t)((a[i].g * (255 - t) + b[i].g * t) / 255);
             g_wa_pal_cur[i].b = (uint8_t)((a[i].b * (255 - t) + b[i].b * t) / 255);
@@ -344,6 +344,53 @@ static void scr_fx_run(const WaScrFx *f, int white, int to_colour) {
         if (z == f->z1 && t >= 255) return;
         wa_sleep_ms(10);
     }
+}
+
+/* #q n (0x40b8f0): the frame is painted shifted by the next (x, y) of level n's
+ * lists every 30 ms ([0x4712e8], [0x4712ec]; the count at 0x4400c8, the lists
+ * through 0x4400e0 / 0x4400f8, an axis whose list is in .bss stays 0). What the
+ * shifted frame leaves uncovered keeps what was painted there before. */
+static void quake(int n) {
+    if (n < 0) n = 0;
+    if (n > 4) n = 4;
+    int cnt = (int)wa_x86_rd(0x4400c8u + 4u * (uint32_t)n, 4);
+    uint32_t px = wa_x86_rd(0x4400e0u + 4u * (uint32_t)n, 4), py = wa_x86_rd(0x4400f8u + 4u * (uint32_t)n, 4);
+    static uint8_t src[WA_SCREEN_W * WA_SCREEN_H];
+    for (int k = 0; k < cnt; k++) {
+        int dx = (int32_t)wa_x86_rd(px + 4u * (uint32_t)k, 4), dy = (int32_t)wa_x86_rd(py + 4u * (uint32_t)k, 4);
+        compose_scene();
+        memcpy(src, g_wa_fb, sizeof(src));
+        for (int y = 0; y < WA_SCREEN_H; y++) {
+            int sy = y - dy;
+            if (sy < 0 || sy >= WA_SCREEN_H) continue;
+            for (int x = 0; x < WA_SCREEN_W; x++) {
+                int sx = x - dx;
+                if (sx >= 0 && sx < WA_SCREEN_W) g_wa_fb[y * WA_SCREEN_W + x] = src[sy * WA_SCREEN_W + sx];
+            }
+        }
+        wa_present();
+        if (wa_wait_ms_skippable(30)) break;
+    }
+    compose_scene();
+    wa_present();
+}
+
+static void scr_fx_run(const WaScrFx *f, int white, int to_colour);
+/* #m n (0x40c520): renderer mode 7 swings to each of level n's amplitudes and back
+ * (0x4252f0 with no palette move, 30 ms; counts at 0x440138, lists through 0x440150) */
+static void sway(int n) {
+    if (n < 0) n = 0;
+    if (n > 4) n = 4;
+    int cnt = (int)wa_x86_rd(0x440138u + 4u * (uint32_t)n, 4);
+    uint32_t pa = wa_x86_rd(0x440150u + 4u * (uint32_t)n, 4);
+    for (int k = 0; k < cnt; k++) {
+        int a = (int32_t)wa_x86_rd(pa + 4u * (uint32_t)k, 4);
+        WaScrFx go = {0, 7, 0, 0, 0, 0, (int16_t)a, 30, -1}, back = {0, 7, 0, 0, 0, (int16_t)a, 0, 30, -1};
+        scr_fx_run(&go, 0, 0);
+        scr_fx_run(&back, 0, 0);
+    }
+    compose_scene();
+    wa_present();
 }
 
 /* The wipes 4..14 and 22..36: 0x404d00 steps the parameter [0x4713cc] from a start
@@ -374,6 +421,8 @@ static const WaWipe k_wipe_in[] = {    /* 0x405396.. */
     {35, 16, 0, 1, 0x46, 1}, {36, 16, 0x46, 0, 0, 1},   {0, 0, 0, 0, 0, 0}
 };
 static int g_wipe_dir;   /* 0x4713d0 */
+static int g_se_last = -1;          /* the PCM now on the one waveOut voice */
+static uint32_t g_twait_t0;         /* [0x464bb0] */
 
 static const WaWipe *wipe_find(const WaWipe *t, int e) {
     for (; t->e; t++) if (t->e == e) return t;
@@ -663,8 +712,8 @@ static void handle_command(const char **pp, int *quit_flag) {
     }
     if (g_wa_scan) {
         static const char *const approx[] = {
-            "pcml", "pcmf", "pcms", "pmuss", "pwait", "twait", "kwait", "ton", "toff", "pon", "poff",
-            "mbg", "meg", "mhg", "mkg", "mkgc", "kgc", "doki", "bgex", "egex", "hgex", NULL };
+            "kwait", "pon", "poff",
+            "mbg", "meg", "mhg", "mkg", "mkgc", "kgc", "bgex", "egex", "hgex", NULL };
         for (int i = 0; approx[i]; i++)
             if (strcmp(cmd, approx[i]) == 0) { wa_scan_note("mes-approx", cmd); break; }
     }
@@ -747,13 +796,50 @@ static void handle_command(const char **pp, int *quit_flag) {
         int ms = parse_int_arg(&p);
         if (ms > 0) wa_bgm_fadeout(ms * 100);
         else wa_bgm_stop();
-    } else if (strcmp(cmd, "pcm") == 0 || strcmp(cmd, "pmus") == 0) {
+    } else if (strcmp(cmd, "pcm") == 0) {           /* 0x430f64: 0x425980(n, 0), once */
         int id = parse_int_arg(&p);
-        if (id >= 0) wa_se_play_id(id);
-    } else if (strcmp(cmd, "pcml") == 0 || strcmp(cmd, "pcmf") == 0 || strcmp(cmd, "pcms") == 0 ||
-               strcmp(cmd, "pmuss") == 0 || strcmp(cmd, "pwait") == 0 || strcmp(cmd, "twait") == 0) {
-        /* Consume optional numeric args */
-        while (*p == ' ' || (*p >= '0' && *p <= '9')) p++;
+        if (id >= 0) { wa_se_play_id(id); g_se_last = id; }
+    } else if (strcmp(cmd, "pmus") == 0) {          /* 0x430dd3: looping, unless already on */
+        int id = parse_int_arg(&p);
+        if (id >= 0 && (int32_t)wa_x86_rd(0x471424u, 4) != id) {
+            wa_se_loop_id(id); g_se_last = id;
+            wa_x86_wr(0x471424u, 4, (uint32_t)id);
+        }
+    } else if (strcmp(cmd, "pcml") == 0) {          /* 0x430f16: only loads the buffer */
+        (void)parse_int_arg(&p);
+    } else if (strcmp(cmd, "pcmf") == 0) {          /* 0x430ebb: 0x425820 frees one buffer, or all */
+        int id = parse_int_arg(&p);
+        if (id < 0 || id == g_se_last) wa_se_stop();
+    } else if (strcmp(cmd, "pcms") == 0 || strcmp(cmd, "pmuss") == 0) {
+        /* 0x430e48 / 0x430d23: the looping one is freed and forgotten */
+        (void)parse_int_arg(&p);
+        if ((int32_t)wa_x86_rd(0x471424u, 4) != -1) {
+            if (g_se_last == (int32_t)wa_x86_rd(0x471424u, 4)) wa_se_stop();
+            wa_x86_wr(0x471424u, 4, 0xffffffffu);
+        }
+    } else if (strcmp(cmd, "pwait") == 0) {         /* 0x4250a0: until the voice is done */
+        if (!g_wa_scan) {
+            for (;;) {
+                int rem = wa_se_remaining_ms();
+                if (rem == 0 || rem < 0) break;    /* an endless loop is not waited on */
+                WaInput in;
+                wa_poll_input(&in);
+                if (in.quit || in.key_skip || g_skip_read) break;
+                compose_scene(); wa_present();
+                wa_sleep_ms(16);
+            }
+        }
+    } else if (strcmp(cmd, "twait") == 0) {
+        /* 0x430a6d: bare, it marks the time; with n it waits until n ms after the mark */
+        const char *q = p;
+        while (*q == ' ') q++;
+        if (*q >= '0' && *q <= '9') {
+            int ms = parse_int_arg(&p);
+            uint32_t el = wa_ticks_ms() - g_twait_t0;
+            if (!g_wa_scan && el < (uint32_t)ms) wa_wait_ms_skippable((uint32_t)ms - el);
+        } else {
+            g_twait_t0 = wa_ticks_ms();
+        }
     } else if (strcmp(cmd, "selmess") == 0 || strcmp(cmd, "selmessex") == 0) {
         int is_ex = (strcmp(cmd, "selmessex") == 0);
         int idx = parse_int_arg(&p);
@@ -815,11 +901,11 @@ static void handle_command(const char **pp, int *quit_flag) {
         }
         wa_gfx_set_flash(0);
     } else if (strcmp(cmd, "q") == 0) {
-        /* q quake strength 0..4 (0x40b8f0) */
         int v = parse_int_arg(&p);
-        if (v < 0) v = 0;
-        if (v > 4) v = 4;
-        if (!g_wa_scan) wa_fx_shake(3 + v * 3, 250 + v * 100);
+        if (!g_wa_scan) quake(v);
+    } else if (strcmp(cmd, "m") == 0) {
+        int v = parse_int_arg(&p);
+        if (!g_wa_scan) sway(v);
     } else if (strcmp(cmd, "bgx") == 0 || strcmp(cmd, "bgy") == 0) {
         if (cmd[0] != 'm') close_window();   /* the m* forms keep the window (no 0x417e40) */
         /* bgx id [music]: 0x40ccd0 - change music if it differs, then the background */
@@ -869,7 +955,14 @@ static void handle_command(const char **pp, int *quit_flag) {
                strcmp(cmd, "snowex_stop") == 0) {
         wa_fx_set_weather(WA_WEATHER_NONE);
     } else if (strcmp(cmd, "doki") == 0) {
-        wa_fx_shake(6, 280);
+        /* 0x4237b0: [0x471448] = n (0 when bare), so the panel face follows the
+         * karma as well as the HP (0x423030); no shake */
+        const char *q = p;
+        while (*q == ' ') q++;
+        int v = (*q >= '0' && *q <= '9') ? parse_int_arg(&p) : 0;
+        wa_x86_wr(0x471448u, 4, (uint32_t)v);
+        compose_scene();
+        wa_present();
     } else if (strncmp(cmd, "ev_", 3) == 0 && g_wa_exe_version == WA_VER_201 && ev_exe(cmd, &p)) {
         /* handled by the original WhiteAlb.exe logic (see ev_exe) */
     } else if (strcmp(cmd, "ev_day_add") == 0 || strcmp(cmd, "ev_day_add_set") == 0) {
