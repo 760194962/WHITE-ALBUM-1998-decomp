@@ -34,6 +34,10 @@ int  wa_font_glyph(uint16_t sjis, int size, WaGlyph *out);
  * The MES 'cN' control (0x42edb0) puts these in; colours come from wa_text_set_palette(). */
 #define WA_TEXT_COLOR_ESC '\x01'
 void wa_text_set_palette(const uint32_t argb[256]);
+/* Clip the text and its shadow to the string's box (x .. x + width - 1,
+ * y .. y + size - 1), as the exe's system screens do; the message window and
+ * the name grid do not. on = 2 clips only y. */
+void wa_text_set_line_clip(int on);
 int  wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
                   const char *sjis, int max_chars, int size, int pitch,
                   uint32_t color_argb, uint32_t shadow_argb);

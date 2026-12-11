@@ -355,19 +355,23 @@ int wa_text_len(const char *sjis) {
     return n;
 }
 
-static void put_glyph(uint32_t *argb, int fb_w, int fb_h, int x, int y,
-                      const WaGlyph *g, uint32_t col) {
+static void put_glyph(uint32_t *argb, int fb_w, int fb_h, int x, int y, int y_end,
+                      int x_end, const WaGlyph *g, uint32_t col) {
     if (!g->bits) return;
     for (int j = 0; j < g->h; j++) {
         int dy = y + g->oy + j;
-        if (dy < 0 || dy >= fb_h) continue;
+        if (dy < 0 || dy >= fb_h || dy >= y_end) continue;
         for (int i = 0; i < g->w; i++) {
             int dx = x + g->ox + i;
-            if (dx < 0 || dx >= fb_w) continue;
+            if (dx < 0 || dx >= fb_w || dx >= x_end) continue;
             if (g->bits[j * g->w + i]) argb[dy * fb_w + dx] = col;
         }
     }
 }
+
+static int g_line_clip = 0;
+
+void wa_text_set_line_clip(int on) { g_line_clip = on; }
 
 int wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
                  const char *sjis, int max_chars, int size, int pitch,
@@ -376,6 +380,21 @@ int wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
     const uint8_t *p = (const uint8_t *)sjis;
     int n = 0;
     const uint32_t base_col = color_argb;
+    /* line clip: the box of the whole string, x .. x + width - 1, y .. y + size - 1 */
+    int x_end = fb_w, y_end = fb_h;
+    if (g_line_clip) {
+        const uint8_t *q = p;
+        int w = 0, k = 0;
+        while (*q && (max_chars < 0 || k < max_chars)) {
+            if (*q == (uint8_t)WA_TEXT_COLOR_ESC) { q += q[1] ? 2 : 1; continue; }
+            uint16_t c; int wd;
+            q = next_sjis(q, &c, &wd);
+            w += wd ? pitch : pitch / 2;
+            k++;
+        }
+        if (g_line_clip != 2) x_end = x + w;
+        y_end = y + size;
+    }
     while (*p && (max_chars < 0 || n < max_chars)) {
         if (*p == (uint8_t)WA_TEXT_COLOR_ESC) {
             uint8_t idx = p[1];
@@ -387,8 +406,8 @@ int wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
         p = next_sjis(p, &code, &wide);
         WaGlyph g;
         if (code != 0x8140 && code != 0x20 && wa_font_glyph(code, size, &g) == 0) {
-            if (shadow_argb) put_glyph(argb, fb_w, fb_h, x + 2, y + 2, &g, shadow_argb);
-            put_glyph(argb, fb_w, fb_h, x, y, &g, color_argb);
+            if (shadow_argb) put_glyph(argb, fb_w, fb_h, x + 2, y + 2, y_end, x_end, &g, shadow_argb);
+            put_glyph(argb, fb_w, fb_h, x, y, y_end, x_end, &g, color_argb);
         }
         x += wide ? pitch : pitch / 2;
         n++;

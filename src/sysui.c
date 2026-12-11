@@ -71,12 +71,20 @@ static int g_last_mx = -1, g_last_my = -1;
 /* Drawing helpers                                                           */
 /* ------------------------------------------------------------------------- */
 
+/* Labels and titles: clipped to their line like the exe's (a shadow loses its
+ * bottom row); the name grid's characters are not. */
+static void txt_clip(uint32_t *a, int x, int y, const char *s, uint32_t col, int size, int clip) {
+    wa_text_set_line_clip(clip);
+    wa_text_draw(a, WA_SCREEN_W, WA_SCREEN_H, x, y, s, -1, size, size, col, C_BLACK);
+    wa_text_set_line_clip(0);
+}
+
 static void txt(uint32_t *a, int x, int y, const char *s, uint32_t col) {
-    wa_text_draw(a, WA_SCREEN_W, WA_SCREEN_H, x, y, s, -1, 24, 24, col, C_BLACK);
+    txt_clip(a, x, y, s, col, 24, 1);
 }
 
 static void txt16(uint32_t *a, int x, int y, const char *s, uint32_t col) {
-    wa_text_draw(a, WA_SCREEN_W, WA_SCREEN_H, x, y, s, -1, 16, 16, col, C_BLACK);
+    txt_clip(a, x, y, s, col, 16, 1);
 }
 
 static int center_x(const char *s) {
@@ -471,7 +479,7 @@ static void draw_name(uint32_t *a) {
             if (cell_blank(r, c)) continue;
             char ch[3] = { cell(r, c)[0], cell(r, c)[1], 0 };
             int sel = (S.area == 1 && S.row == r && S.col == c);
-            txt(a, 24 + c * 26, 82 + r * 26, ch, sel ? C_PINK : C_WHITE);
+            txt_clip(a, 24 + c * 26, 82 + r * 26, ch, sel ? C_PINK : C_WHITE, 24, 0);
         }
     }
 
@@ -738,7 +746,7 @@ static void draw_profile(uint32_t *a) {
         else snprintf(v, sizeof(v), "%s%s", k_blood_letter[S.blood], "\x8c^" /* 型 */); /* "%s%s型" */
         uint32_t col = S.sel == i ? C_PINK : C_WHITE;
         txt(a, 176, 100 + i * 38, k_profile_label[i], col);
-        txt(a, 320, 100 + i * 38, v, col);
+        txt_clip(a, 320, 100 + i * 38, v, col, 24, 2);   /* values: not clipped in x */
     }
     const char *q = "\x88\xc8\x8f\xe3\x82\xcc\x90\xdd\x92\xe8\x82\xc5\x81""A\x82\xe6\x82\xeb\x82\xb5\x82\xa2\x82\xc5\x82\xb7\x82\xa9\x81H" /* 以上の設定で、よろしいですか？ */;
     txt(a, center_x(q), 360, q, C_WHITE);

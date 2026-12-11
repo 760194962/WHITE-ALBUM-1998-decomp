@@ -1324,26 +1324,31 @@ static void blit_gad_pal(uint32_t *argb, const uint8_t *gad, size_t gad_sz, uint
     }
 }
 
-/* Message window body: the scene underneath is turned into a blue ramp by luminance
- * (R*30+G*59+B*11)/100 with a 2x2 ordered dither -- fitted to 99.8% of the body
- * pixels of WhiteAlb.exe Ver.2.01 captures. Inclusive rectangle. */
+/* Message window body: 0x4337b0 rows of 0x433550 through the table 0x4689a0
+ * built by 0x437c00(table, 0xe4, 8). Each colour's luminance L = 30R+59G+11B
+ * (0x437990) gives s = L / (25500 / 29); s >= 29 is the top step, otherwise
+ * step s >> 2 with the next step on (s & 3) of the 2x2 cells (y&1, x&1). */
 static void mw_dither_body(uint32_t *argb, int x0, int y0, int x1, int y1) {
-    static const int k_dither[2][2] = { { 1, 3 }, { 2, 0 } }; /* [y&1][x&1] */
-    uint32_t ramp[8];
+    static const uint8_t k_up[4][4] = {   /* [s & 3][(y&1)*2 + (x&1)] */
+        { 0, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 1, 1, 0 }, { 1, 1, 1, 0 },
+    };
+    uint32_t ramp[8];   /* the 8 window colours 0xe4..0xeb: (16,16,139) .. (82,82,242) */
     for (int k = 0; k < 8; k++) {
-        uint32_t rg = 16u + (uint32_t)(k * 47 / 5);
-        uint32_t b  = 139u + (uint32_t)(k * 44 / 3);
+        uint32_t rg = 16u + (uint32_t)(k * 66 / 7);
+        uint32_t b  = 139u + (uint32_t)(k * 103 / 7);
         ramp[k] = 0xFF000000u | (rg << 16) | (rg << 8) | b;
     }
+    const int div = 25500 / 29;
     for (int y = y0; y <= y1; y++) {
         if (y < 0 || y >= WA_SCREEN_H) continue;
         uint32_t *row = argb + y * WA_SCREEN_W;
         for (int x = x0; x <= x1; x++) {
             if (x < 0 || x >= WA_SCREEN_W) continue;
             uint32_t c = row[x];
-            int lum = (int)(((c >> 16) & 0xFFu) * 30u + ((c >> 8) & 0xFFu) * 59u + (c & 0xFFu) * 11u) / 100;
-            int lev = (lum * 4 / 35 + k_dither[y & 1][x & 1]) / 4;
-            if (lev > 7) lev = 7;
+            int lum = (int)(((c >> 16) & 0xFFu) * 30u + ((c >> 8) & 0xFFu) * 59u + (c & 0xFFu) * 11u);
+            int st = lum / div, lev;
+            if (st >= 29) lev = 7;
+            else lev = (st >> 2) + k_up[st & 3][(y & 1) * 2 + (x & 1)];
             row[x] = ramp[lev];
         }
     }
@@ -1457,8 +1462,8 @@ void wa_script_draw_overlay(uint32_t *argb) {
         } else {
             /* Bottom message window (n2mw000.gad), text at (60,362) 24px pitch, 26px lines */
             if (g_mw_gad && g_mw_pal_ready) {
-                mw_dither_body(argb, 52, 358, 587, 466);
-                if (g_speaker_sjis[0] != '\0') mw_dither_body(argb, 51, 317, 209, 345);
+                mw_dither_body(argb, 52, 358, 589, 466);
+                if (g_speaker_sjis[0] != '\0') mw_dither_body(argb, 51, 317, 209, 346);
                 blit_mw_gad_frame(argb, 0u, 8,   353);
                 blit_mw_gad_frame(argb, 1u, 588, 353);
                 blit_mw_gad_frame(argb, 2u, 214, 353);
