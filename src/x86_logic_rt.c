@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
 uint32_t x86_exit;
@@ -27,7 +28,6 @@ static uint32_t g_sh_page[SH_PAGES];
 static uint8_t *g_sh_mem[SH_PAGES];
 static int      g_sh_n = 0;
 
-static uint32_t g_rand_seed = 1;
 
 /* The running .eve file is mapped here while a lifted opcode handler runs. */
 #define EVE_VA 0x30000000u
@@ -73,11 +73,80 @@ static uint8_t *surf_at(uint32_t a) {
     return NULL;
 }
 
-void wa_x86_srand(uint32_t seed) { g_rand_seed = seed; }
+/* The exe's own random numbers (0x436f30), not the C library's. The state is
+ * [0x4662c0]; mode 2 (every call in the game) steps it: x >>= (x odd ? 1 : 2)
+ * (arithmetic), x *= 33. Modes 0 and 1 (once each at start-up, 0x438364) seed
+ * it from the local time (0x437e30 stores hour, minute, second and ms at
+ * 0x467ad0, 0x465eb8, 0x467ad4, 0x4666c8). A zero state is reseeded. */
+#define VA_RND   0x4662c0u
+#define VA_HOUR  0x467ad0u
+#define VA_MIN   0x465eb8u
+#define VA_SEC   0x467ad4u
+#define VA_MS    0x4666c8u
 
-uint32_t msvc_rand(void) {
-    g_rand_seed = g_rand_seed * 214013u + 2531011u;
-    return (g_rand_seed >> 16) & 0x7fffu;
+static int      g_rand_fake;       /* scans: a fixed "time" from the seed */
+static uint32_t g_rand_fake_seed;
+
+static void rand_time(void) {
+    int32_t h, m, sec, ms;
+    if (g_rand_fake) {
+        uint32_t v = g_rand_fake_seed;
+        ms = (int32_t)(v % 1000u); v /= 1000u;
+        sec = (int32_t)(v % 60u); v /= 60u;
+        m = (int32_t)(v % 60u); v /= 60u;
+        h = (int32_t)(v % 24u);
+    } else {
+        time_t t = time(NULL);
+        struct tm *lt = localtime(&t);
+        h = lt ? lt->tm_hour : 0; m = lt ? lt->tm_min : 0; sec = lt ? lt->tm_sec : 0;
+        ms = (int32_t)(wa_ticks_ms() % 1000u);
+    }
+    wa_x86_wr(VA_HOUR, 4, (uint32_t)h);
+    wa_x86_wr(VA_MIN, 4, (uint32_t)m);
+    wa_x86_wr(VA_SEC, 4, (uint32_t)sec);
+    wa_x86_wr(VA_MS, 4, (uint32_t)ms);
+}
+
+uint32_t wa_exe_rand(uint32_t mode) {
+    int32_t x = (int32_t)wa_x86_rd(VA_RND, 4);
+    if (mode == 2) {
+        x = (x & 1) ? (x >> 1) : (x >> 2);
+        x = (int32_t)((uint32_t)x * 33u);
+    } else {
+        rand_time();
+        uint32_t ms = wa_x86_rd(VA_MS, 4), sec = wa_x86_rd(VA_SEC, 4);
+        uint32_t mi = wa_x86_rd(VA_MIN, 4), h = wa_x86_rd(VA_HOUR, 4);
+        if (mode == 0) x = (int32_t)(ms % 33u + ms + sec + mi + h);
+        if (mode == 1) {   /* 0x436fe2 */
+            uint32_t c = sec + mi + h, d = ms % 33u, a;
+            a = (c + (uint32_t)x) ^ c;
+            c <<= 8; d += sec + mi;
+            a += d; a += c;
+            d <<= 8; a ^= c; a += d;
+            c <<= 8; a += c;
+            d <<= 8; a ^= c; a += d;
+            c <<= 8; d <<= 8;
+            x = (int32_t)(((c + a) ^ c) + d);
+        }
+    }
+    if (x == 0)
+        x = (int32_t)((wa_x86_rd(VA_SEC, 4) + wa_x86_rd(VA_MIN, 4) + wa_x86_rd(VA_HOUR, 4) + 0x186eu) * 33u);
+    wa_x86_wr(VA_RND, 4, (uint32_t)x);
+    return (uint32_t)x;
+}
+
+/* start-up (0x438364): rand(0), rand(1); a seed fixes the "time" (scans) */
+void wa_x86_srand(uint32_t seed) {
+    g_rand_fake = 1;
+    g_rand_fake_seed = seed;
+    wa_exe_rand(0);
+    wa_exe_rand(1);
+}
+
+void wa_x86_srand_clock(void) {
+    g_rand_fake = 0;
+    wa_exe_rand(0);
+    wa_exe_rand(1);
 }
 
 void x86_memcpy(void) {
@@ -250,8 +319,9 @@ int wa_x86_dump_mem(const char *path) {
     wa_state_sync_to_raw();
     uint32_t va = WA_X86_SAVE_VA, sz = WA_SAV_SLOT_SIZE;
     fwrite(&va, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(g_wa_state.raw, 1, sz, f);
-    va = 0xffff0000u; sz = 4;   /* rand seed */
-    fwrite(&va, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(&g_rand_seed, 4, 1, f);
+    va = 0xffff0000u; sz = 4;   /* rand state [0x4662c0] */
+    uint32_t rs = wa_x86_rd(VA_RND, 4);
+    fwrite(&va, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(&rs, 4, 1, f);
     for (int i = 0; i < g_sh_n; i++) {
         va = g_sh_page[i] << 12; sz = 4096;
         fwrite(&va, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(g_sh_mem[i], 1, sz, f);
@@ -268,7 +338,7 @@ int wa_x86_load_mem(const char *in) {
     while (fread(&va, 4, 1, f) == 1 && fread(&sz, 4, 1, f) == 1) {
         uint8_t *b = (uint8_t *)malloc(sz);
         if (!b || fread(b, 1, sz, f) != sz) { free(b); break; }
-        if (va == 0xffff0000u && sz == 4) memcpy(&g_rand_seed, b, 4);
+        if (va == 0xffff0000u && sz == 4) { uint32_t rs; memcpy(&rs, b, 4); wa_x86_wr(VA_RND, 4, rs); }
         else if (va == WA_X86_SAVE_VA) { memcpy(g_wa_state.raw, b, sz); wa_state_sync_from_raw(); }
         else for (uint32_t k = 0; k < sz; k++) {
             uint32_t a = va + k;   /* the save block record is authoritative */

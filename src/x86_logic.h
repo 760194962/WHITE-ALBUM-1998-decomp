@@ -31,7 +31,10 @@ int wa_x86_selftest(const char *in, const char *out, uint32_t fn, int nargs, con
 /* Raw memory access by original address (save block, static tables, scratch RAM). */
 uint32_t wa_x86_rd(uint32_t va, int size);
 /* Seed for the exe's random (0x436f30 mixes in the clock; the port uses an LCG). */
+/* The exe's random numbers (0x436f30): seed as at start-up, from a fixed
+ * "time" (seed; scans) or from the clock. */
 void wa_x86_srand(uint32_t seed);
+void wa_x86_srand_clock(void);
 void     wa_x86_wr(uint32_t va, int size, uint32_t v);
 
 /* Original save-block base address in RAM. */

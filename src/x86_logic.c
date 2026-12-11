@@ -2666,7 +2666,7 @@ L_40c95a:
     esi = (uint32_t)(0xc8u); /* 40c96e: mov esi, 0xc8 */
 L_40c973:
     PUSH(0x2u); /* 40c973: push 2 */
-    eax = msvc_rand(); /* 40c975: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 40c975: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 40c97a: xor edx, edx */
     ecx = (uint32_t)(0x3e8u); /* 40c97c: mov ecx, 0x3e8 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 40c981: div ecx */
@@ -4224,7 +4224,7 @@ static void F_40de70(void) {
     (void)SUB(eax, ecx, 4); /* 40de90: cmp eax, ecx */
     if ((zf || sf != of)) goto L_40dee8; /* 40de92: jle 0x40dee8 */
     PUSH(0x2u); /* 40de94: push 2 */
-    eax = msvc_rand(); /* 40de96: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 40de96: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 40de9b: xor edx, edx */
     ecx = (uint32_t)(0x3e8u); /* 40de9d: mov ecx, 0x3e8 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 40dea2: div ecx */
@@ -6946,7 +6946,7 @@ static void F_4101b0(void) {
     (void)SUB(RD((uint32_t)(ecx*4 + 0x47199cu), 4), 0x5u, 4); /* 41020c: cmp dword ptr [ecx*4 + 0x47199c], 5 */
     if (!zf) goto L_41024c; /* 410214: jne 0x41024c */
     PUSH(0x2u); /* 410216: push 2 */
-    eax = msvc_rand(); /* 410218: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 410218: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 41021d: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 41021f: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 410224: div ecx */
@@ -7954,7 +7954,7 @@ L_410f78:
     (void)SUB(RD((uint32_t)(ecx*4 + 0x47199cu), 4), 0x8u, 4); /* 410f7e: cmp dword ptr [ecx*4 + 0x47199c], 8 */
     if (!zf) goto L_410fce; /* 410f86: jne 0x410fce */
     PUSH(0x2u); /* 410f88: push 2 */
-    eax = msvc_rand(); /* 410f8a: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 410f8a: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 410f8f: xor edx, edx */
     ecx = (uint32_t)(0x3e8u); /* 410f91: mov ecx, 0x3e8 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 410f96: div ecx */
@@ -8018,7 +8018,7 @@ L_41104b:
     (void)SUB(RD((uint32_t)(ecx*4 + 0x47199cu), 4), 0x7u, 4); /* 41105a: cmp dword ptr [ecx*4 + 0x47199c], 7 */
     if (!zf) goto L_4110aa; /* 411062: jne 0x4110aa */
     PUSH(0x2u); /* 411064: push 2 */
-    eax = msvc_rand(); /* 411066: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 411066: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 41106b: xor edx, edx */
     ecx = (uint32_t)(0x3e8u); /* 41106d: mov ecx, 0x3e8 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 411072: div ecx */
@@ -11414,7 +11414,7 @@ static void F_426370(void) {
     while (ecx) { WR(edi, 4, eax); edi += 4; ecx--; } /* 42638a: rep stosd dword ptr es:[edi], eax */
 L_42638c:
     PUSH(0x2u); /* 42638c: push 2 */
-    eax = msvc_rand(); /* 42638e: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42638e: call 0x436f30 */
     edi = (uint32_t)(RD((uint32_t)(esp + 0x20u), 4)); /* 426393: mov edi, dword ptr [esp + 0x20] */
     ecx = (uint32_t)(RD((uint32_t)(esp + 0x1cu), 4)); /* 426397: mov ecx, dword ptr [esp + 0x1c] */
     edi = (uint32_t)(SUB(edi, ecx, 4)); /* 42639b: sub edi, ecx */
@@ -11434,7 +11434,7 @@ L_4263b1:
     (void)SUB(eax, ecx, 4); /* 4263b8: cmp eax, ecx */
     if ((sf == of)) goto L_4263de; /* 4263ba: jge 0x4263de */
     PUSH(0x2u); /* 4263bc: push 2 */
-    eax = msvc_rand(); /* 4263be: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 4263be: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 4263c3: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 4263c5: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4263ca: div ecx */
@@ -11493,7 +11493,7 @@ L_426433:
     esp += 4u; return; /* 426437: ret  */
 L_426438:
     PUSH(0x2u); /* 426438: push 2 */
-    eax = msvc_rand(); /* 42643a: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42643a: call 0x436f30 */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 42643f: add esp, 4 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426442: xor edx, edx */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ebp; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 426444: div ebp */
@@ -11505,7 +11505,7 @@ L_42644c:
     (void)LOG((eax) & (eax), 4); /* 426456: test eax, eax */
     if (!zf) goto L_426492; /* 426458: jne 0x426492 */
     PUSH(0x2u); /* 42645a: push 2 */
-    eax = msvc_rand(); /* 42645c: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42645c: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426461: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 426463: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 426468: div ecx */
@@ -11685,7 +11685,7 @@ L_426623:
     (void)SUB(ecx, 0x8u, 4); /* 426623: cmp ecx, 8 */
     if (zf) goto L_426666; /* 426626: je 0x426666 */
     PUSH(0x2u); /* 426628: push 2 */
-    eax = msvc_rand(); /* 42662a: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42662a: call 0x436f30 */
     ecx = (uint32_t)((uint32_t)(esi + esi*4)); /* 42662f: lea ecx, [esi + esi*4] */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426632: xor edx, edx */
     ecx = (uint32_t)(SHL(ecx, 0x1u, 4)); /* 426634: shl ecx, 1 */
@@ -11777,7 +11777,7 @@ L_4266ff:
     (void)SUB(ebp, 0x1u, 4); /* 4266ff: cmp ebp, 1 */
     if (zf) goto L_426755; /* 426702: je 0x426755 */
     PUSH(0x2u); /* 426704: push 2 */
-    eax = msvc_rand(); /* 426706: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426706: call 0x436f30 */
     ecx = (uint32_t)((uint32_t)(edi + edi*4)); /* 42670b: lea ecx, [edi + edi*4] */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42670e: xor edx, edx */
     ecx = (uint32_t)(SHL(ecx, 0x1u, 4)); /* 426710: shl ecx, 1 */
@@ -11893,21 +11893,21 @@ static void F_426820(void) {
     switch (ecx) { case 0: goto L_42683f; case 1: goto L_426850; case 2: goto L_42687a; case 3: goto L_42685f; case 4: goto L_426878; default: X86_BAD(0x426838u); return; } /* 426838: jmp dword ptr [ecx*4 + 0x42687c] */
 L_42683f:
     PUSH(0x2u); /* 42683f: push 2 */
-    eax = msvc_rand(); /* 426841: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426841: call 0x436f30 */
     eax = (uint32_t)(LOG((eax) & (0x3u), 4)); /* 426846: and eax, 3 */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 426849: add esp, 4 */
     eax = (uint32_t)(ADD(eax, 0x8u, 4)); /* 42684c: add eax, 8 */
     esp += 4u; return; /* 42684f: ret  */
 L_426850:
     PUSH(0x2u); /* 426850: push 2 */
-    eax = msvc_rand(); /* 426852: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426852: call 0x436f30 */
     eax = (uint32_t)(LOG((eax) & (0x3u), 4)); /* 426857: and eax, 3 */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 42685a: add esp, 4 */
     eax = (uint32_t)(INC(eax, 4)); /* 42685d: inc eax */
     esp += 4u; return; /* 42685e: ret  */
 L_42685f:
     PUSH(0x2u); /* 42685f: push 2 */
-    eax = msvc_rand(); /* 426861: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426861: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426866: xor edx, edx */
     ecx = (uint32_t)(0x3u); /* 426868: mov ecx, 3 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42686d: div ecx */
@@ -12079,7 +12079,7 @@ static void F_426aa0(void) {
     (void)SUB(eax, 0x5au, 4); /* 426aa4: cmp eax, 0x5a */
     if ((sf != of)) goto L_426ac4; /* 426aa7: jl 0x426ac4 */
     PUSH(0x2u); /* 426aa9: push 2 */
-    eax = msvc_rand(); /* 426aab: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426aab: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426ab0: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 426ab2: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 426ab7: div ecx */
@@ -12092,7 +12092,7 @@ L_426ac4:
     (void)SUB(eax, 0x50u, 4); /* 426ac4: cmp eax, 0x50 */
     if ((sf != of)) goto L_426ae4; /* 426ac7: jl 0x426ae4 */
     PUSH(0x2u); /* 426ac9: push 2 */
-    eax = msvc_rand(); /* 426acb: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426acb: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426ad0: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 426ad2: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 426ad7: div ecx */
@@ -12105,7 +12105,7 @@ L_426ae4:
     (void)SUB(eax, 0x46u, 4); /* 426ae4: cmp eax, 0x46 */
     if ((sf != of)) goto L_426b04; /* 426ae7: jl 0x426b04 */
     PUSH(0x2u); /* 426ae9: push 2 */
-    eax = msvc_rand(); /* 426aeb: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426aeb: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426af0: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 426af2: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 426af7: div ecx */
@@ -12230,7 +12230,7 @@ L_426c79:
     (void)SUB(ecx, 0x7u, 4); /* 426c79: cmp ecx, 7 */
     if (zf) goto L_426cc8; /* 426c7c: je 0x426cc8 */
     PUSH(0x2u); /* 426c7e: push 2 */
-    eax = msvc_rand(); /* 426c80: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426c80: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426c85: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 426c87: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 426c8c: div ecx */
@@ -12245,7 +12245,7 @@ L_426c9f:
     (void)SUB(ecx, 0x7u, 4); /* 426c9f: cmp ecx, 7 */
     if (zf) goto L_426cc8; /* 426ca2: je 0x426cc8 */
     PUSH(0x2u); /* 426ca4: push 2 */
-    eax = msvc_rand(); /* 426ca6: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 426ca6: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 426cab: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 426cad: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 426cb2: div ecx */
@@ -14800,7 +14800,7 @@ static void F_428fe0(void) {
     goto L_429034; /* 429007: jmp 0x429034 */
 L_429009:
     PUSH(0x2u); /* 429009: push 2 */
-    eax = msvc_rand(); /* 42900b: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42900b: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 429010: xor edx, edx */
     ecx = (uint32_t)(0x2a0u); /* 429012: mov ecx, 0x2a0 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 429017: div ecx */
@@ -14818,7 +14818,7 @@ L_42903e:
     PUSH(0x2u); /* 429041: push 2 */
     esi = (uint32_t)((uint32_t)(edi + eax*4)); /* 429043: lea esi, [edi + eax*4] */
     esi = (uint32_t)(SHL(esi, 0x2u, 4)); /* 429046: shl esi, 2 */
-    eax = msvc_rand(); /* 429049: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 429049: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42904e: xor edx, edx */
     ecx = (uint32_t)(0x168u); /* 429050: mov ecx, 0x168 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 429055: div ecx */
@@ -14835,7 +14835,7 @@ L_429081:
     WR((uint32_t)(esi + 0x459f90u), 4, ebx); /* 429081: mov dword ptr [esi + 0x459f90], ebx */
     PUSH(0x2u); /* 429087: push 2 */
     WR((uint32_t)(esi + 0x459fb4u), 4, ebx); /* 429089: mov dword ptr [esi + 0x459fb4], ebx */
-    eax = msvc_rand(); /* 42908f: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42908f: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 429094: xor edx, edx */
     ecx = (uint32_t)(0xau); /* 429096: mov ecx, 0xa */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42909b: div ecx */
@@ -14846,7 +14846,7 @@ L_4290a5:
     WR((uint32_t)(esi + 0x459f90u), 4, 0x1u); /* 4290a5: mov dword ptr [esi + 0x459f90], 1 */
     PUSH(0x2u); /* 4290af: push 2 */
     WR((uint32_t)(esi + 0x459fb4u), 4, 0x3u); /* 4290b1: mov dword ptr [esi + 0x459fb4], 3 */
-    eax = msvc_rand(); /* 4290bb: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 4290bb: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 4290c0: xor edx, edx */
     ecx = (uint32_t)(0x6u); /* 4290c2: mov ecx, 6 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4290c7: div ecx */
@@ -14855,7 +14855,7 @@ L_4290a5:
 L_4290cf:
     PUSH(0x2u); /* 4290cf: push 2 */
     WR((uint32_t)(esi + 0x459facu), 4, edx); /* 4290d1: mov dword ptr [esi + 0x459fac], edx */
-    eax = msvc_rand(); /* 4290d7: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 4290d7: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 4290dc: xor edx, edx */
     ecx = (uint32_t)(0xa0u); /* 4290de: mov ecx, 0xa0 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4290e3: div ecx */
@@ -14867,7 +14867,7 @@ L_4290f6:
     WR((uint32_t)(esi + 0x459f90u), 4, 0x2u); /* 4290f6: mov dword ptr [esi + 0x459f90], 2 */
     PUSH(0x2u); /* 429100: push 2 */
     WR((uint32_t)(esi + 0x459fb4u), 4, 0x5u); /* 429102: mov dword ptr [esi + 0x459fb4], 5 */
-    eax = msvc_rand(); /* 42910c: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42910c: call 0x436f30 */
     eax = (uint32_t)(LOG((eax) & (0x3u), 4)); /* 429111: and eax, 3 */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 429114: add esp, 4 */
     eax = (uint32_t)(ADD(eax, 0xau, 4)); /* 429117: add eax, 0xa */
@@ -14903,7 +14903,7 @@ static void F_429180(void) {
     eax = (uint32_t)(ADD(eax, 0xffffffd8u, 4)); /* 4291ac: add eax, -0x28 */
     PUSH(0x2u); /* 4291af: push 2 */
     WR((uint32_t)(esi + 0x459f9cu), 4, eax); /* 4291b1: mov dword ptr [esi + 0x459f9c], eax */
-    eax = msvc_rand(); /* 4291b7: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 4291b7: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 4291bc: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 4291be: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4291c3: div ecx */
@@ -14911,7 +14911,7 @@ static void F_429180(void) {
     (void)SUB(edx, 0x1eu, 4); /* 4291c8: cmp edx, 0x1e */
     if (!cf) goto L_42927f; /* 4291cb: jae 0x42927f */
     PUSH(0x2u); /* 4291d1: push 2 */
-    eax = msvc_rand(); /* 4291d3: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 4291d3: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 4291d8: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 4291da: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4291df: div ecx */
@@ -15489,7 +15489,7 @@ static void F_429890(void) {
     PUSH(ebx); /* 429890: push ebx */
     PUSH(esi); /* 429891: push esi */
     PUSH(0x2u); /* 429892: push 2 */
-    eax = msvc_rand(); /* 429894: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 429894: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 429899: xor edx, edx */
     ecx = (uint32_t)(0x2a0u); /* 42989b: mov ecx, 0x2a0 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4298a0: div ecx */
@@ -15504,7 +15504,7 @@ static void F_429890(void) {
     WR((uint32_t)(esi + 0x45c854u), 4, eax); /* 4298b8: mov dword ptr [esi + 0x45c854], eax */
     WR((uint32_t)(esi + 0x45c84cu), 4, eax); /* 4298be: mov dword ptr [esi + 0x45c84c], eax */
     WR((uint32_t)(esi + 0x45c844u), 4, eax); /* 4298c4: mov dword ptr [esi + 0x45c844], eax */
-    eax = msvc_rand(); /* 4298ca: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 4298ca: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 4298cf: xor edx, edx */
     ecx = (uint32_t)(0x78u); /* 4298d1: mov ecx, 0x78 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4298d6: div ecx */
@@ -15516,7 +15516,7 @@ static void F_429890(void) {
     (void)LOG((((ebx >> 0) & 0xffu)) & (0x1u), 1); /* 4298eb: test bl, 1 */
     WR((uint32_t)(esi + 0x45c848u), 4, edx); /* 4298ee: mov dword ptr [esi + 0x45c848], edx */
     if (zf) goto L_429919; /* 4298f4: je 0x429919 */
-    eax = msvc_rand(); /* 4298f6: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 4298f6: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 4298fb: xor edx, edx */
     ecx = (uint32_t)(0xcu); /* 4298fd: mov ecx, 0xc */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 429902: add esp, 4 */
@@ -15526,7 +15526,7 @@ static void F_429890(void) {
     WR((uint32_t)(esi + 0x45c85cu), 4, ecx); /* 429911: mov dword ptr [esi + 0x45c85c], ecx */
     goto L_42993b; /* 429917: jmp 0x42993b */
 L_429919:
-    eax = msvc_rand(); /* 429919: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 429919: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42991e: xor edx, edx */
     ecx = (uint32_t)(0xcu); /* 429920: mov ecx, 0xc */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 429925: div ecx */
@@ -15556,7 +15556,7 @@ L_429988:
     WR((uint32_t)(esi + 0x45c870u), 4, 0x3u); /* 42998e: mov dword ptr [esi + 0x45c870], 3 */
 L_429998:
     PUSH(0x2u); /* 429998: push 2 */
-    eax = msvc_rand(); /* 42999a: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42999a: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42999f: xor edx, edx */
     ecx = (uint32_t)(0xau); /* 4299a1: mov ecx, 0xa */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 4299a6: div ecx */
@@ -16218,7 +16218,7 @@ static void F_42a1a0(void) {
     goto L_42a1f3; /* 42a1cd: jmp 0x42a1f3 */
 L_42a1cf:
     PUSH(0x2u); /* 42a1cf: push 2 */
-    eax = msvc_rand(); /* 42a1d1: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a1d1: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42a1d6: xor edx, edx */
     ecx = (uint32_t)(0x280u); /* 42a1d8: mov ecx, 0x280 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42a1dd: div ecx */
@@ -16247,7 +16247,7 @@ L_42a221:
     WR((uint32_t)(esi + 0x45f620u), 4, 0x1f0u); /* 42a234: mov dword ptr [esi + 0x45f620], 0x1f0 */
     WR((uint32_t)(esi + 0x45f624u), 4, ebx); /* 42a23e: mov dword ptr [esi + 0x45f624], ebx */
     WR((uint32_t)(esi + 0x45f628u), 4, ebx); /* 42a244: mov dword ptr [esi + 0x45f628], ebx */
-    eax = msvc_rand(); /* 42a24a: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a24a: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42a24f: xor edx, edx */
     ecx = (uint32_t)(0x168u); /* 42a251: mov ecx, 0x168 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42a256: div ecx */
@@ -16266,7 +16266,7 @@ L_42a289:
     WR((uint32_t)(esi + 0x45f610u), 4, ebx); /* 42a289: mov dword ptr [esi + 0x45f610], ebx */
     PUSH(0x2u); /* 42a28f: push 2 */
     WR((uint32_t)(esi + 0x45f640u), 4, ebx); /* 42a291: mov dword ptr [esi + 0x45f640], ebx */
-    eax = msvc_rand(); /* 42a297: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a297: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42a29c: xor edx, edx */
     ecx = (uint32_t)(0xau); /* 42a29e: mov ecx, 0xa */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42a2a3: div ecx */
@@ -16277,13 +16277,13 @@ L_42a289:
 L_42a2b3:
     PUSH(0x2u); /* 42a2b3: push 2 */
     WR((uint32_t)(esi + 0x45f610u), 4, edi); /* 42a2b5: mov dword ptr [esi + 0x45f610], edi */
-    eax = msvc_rand(); /* 42a2bb: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a2bb: call 0x436f30 */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 42a2c0: add esp, 4 */
     eax = (uint32_t)(LOG((eax) & (edi), 4)); /* 42a2c3: and eax, edi */
     eax = (uint32_t)(INC(eax, 4)); /* 42a2c5: inc eax */
     PUSH(0x2u); /* 42a2c6: push 2 */
     WR((uint32_t)(esi + 0x45f640u), 4, eax); /* 42a2c8: mov dword ptr [esi + 0x45f640], eax */
-    eax = msvc_rand(); /* 42a2ce: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a2ce: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42a2d3: xor edx, edx */
     ecx = (uint32_t)(0x6u); /* 42a2d5: mov ecx, 6 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42a2da: div ecx */
@@ -16294,13 +16294,13 @@ L_42a2b3:
 L_42a2ea:
     PUSH(0x2u); /* 42a2ea: push 2 */
     WR((uint32_t)(esi + 0x45f610u), 4, 0x2u); /* 42a2ec: mov dword ptr [esi + 0x45f610], 2 */
-    eax = msvc_rand(); /* 42a2f6: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a2f6: call 0x436f30 */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 42a2fb: add esp, 4 */
     eax = (uint32_t)(LOG((eax) & (edi), 4)); /* 42a2fe: and eax, edi */
     eax = (uint32_t)(ADD(eax, 0x2u, 4)); /* 42a300: add eax, 2 */
     PUSH(0x2u); /* 42a303: push 2 */
     WR((uint32_t)(esi + 0x45f640u), 4, eax); /* 42a305: mov dword ptr [esi + 0x45f640], eax */
-    eax = msvc_rand(); /* 42a30b: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a30b: call 0x436f30 */
     eax = (uint32_t)(LOG((eax) & (0x3u), 4)); /* 42a310: and eax, 3 */
     esp = (uint32_t)(ADD(esp, 0x4u, 4)); /* 42a313: add esp, 4 */
     eax = (uint32_t)(ADD(eax, 0xau, 4)); /* 42a316: add eax, 0xa */
@@ -16341,7 +16341,7 @@ static void F_42a370(void) {
     ecx = (uint32_t)(ADD(ecx, 0xffffffecu, 4)); /* 42a3ac: add ecx, -0x14 */
     PUSH(0x2u); /* 42a3af: push 2 */
     WR((uint32_t)(esi + 0x45f634u), 4, ecx); /* 42a3b1: mov dword ptr [esi + 0x45f634], ecx */
-    eax = msvc_rand(); /* 42a3b7: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a3b7: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42a3bc: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 42a3be: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42a3c3: div ecx */
@@ -16361,7 +16361,7 @@ L_42a3e8:
     ecx = (uint32_t)(ADD(ecx, 0xffffffe2u, 4)); /* 42a3ed: add ecx, -0x1e */
     PUSH(0x2u); /* 42a3f0: push 2 */
     WR((uint32_t)(esi + 0x45f634u), 4, ecx); /* 42a3f2: mov dword ptr [esi + 0x45f634], ecx */
-    eax = msvc_rand(); /* 42a3f8: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a3f8: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42a3fd: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 42a3ff: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42a404: div ecx */
@@ -16381,7 +16381,7 @@ L_42a425:
     ecx = (uint32_t)(ADD(ecx, 0xffffffd8u, 4)); /* 42a42a: add ecx, -0x28 */
     PUSH(0x2u); /* 42a42d: push 2 */
     WR((uint32_t)(esi + 0x45f634u), 4, ecx); /* 42a42f: mov dword ptr [esi + 0x45f634], ecx */
-    eax = msvc_rand(); /* 42a435: call 0x436f30 */
+    eax = wa_exe_rand(RD(esp, 4)); /* 42a435: call 0x436f30 */
     edx = (uint32_t)(LOG((edx) ^ (edx), 4)); /* 42a43a: xor edx, edx */
     ecx = (uint32_t)(0x64u); /* 42a43c: mov ecx, 0x64 */
     { uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = ecx; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ % d_); } /* 42a441: div ecx */

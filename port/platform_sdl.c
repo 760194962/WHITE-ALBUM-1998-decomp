@@ -522,7 +522,7 @@ int main(int argc, char **argv) {
         if (selftest_argi < 0) {
             const char *seed = getenv("WA_SCAN_SEED");
             if (scan_out) wa_x86_srand(seed ? (uint32_t)strtoul(seed, NULL, 0) : 1u);
-            else if (!g_headless) wa_x86_srand((uint32_t)time(NULL) ^ SDL_GetTicks());
+            else if (!g_headless) wa_x86_srand_clock();
         }
         if (wa_global_load() == 0)
             fprintf(stderr, "[WA-PORT] WAsav99.sav: %u clear(s)\n", wa_x86_rd(0x46fe44u, 4));

@@ -8,7 +8,7 @@
 extern uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
 extern int zf, sf, cf, of;
 
-uint32_t msvc_rand(void);
+uint32_t wa_exe_rand(uint32_t mode);   /* 0x436f30 */
 void     x86_memcpy(void);   /* args on the emulated stack: (dst, src, n) */
 void     x86_strcpy(void);   /* (dst, src) */
 void     x86_bridge_choice_text(void);   /* 0x418870(idx, text): choice line (0 = prompt) */

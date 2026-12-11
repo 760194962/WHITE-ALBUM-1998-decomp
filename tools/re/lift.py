@@ -6,7 +6,7 @@ an emulated stack, and memory mapped by original address:
   0x471360 .. +WA_SAV_SLOT_SIZE  -> g_wa_state.raw (the save block lives there in RAM)
   small static tables            -> copied as numbers into the generated file
   anything else                  -> sparse shadow RAM (scratch globals)
-CRT rand (0x436f30) is replaced by an MSVC-compatible LCG.
+The exe RNG (0x436f30) calls wa_exe_rand(mode), the same generator in C.
 
 usage: WA_EXE=<WhiteAlb.exe v2.01> py -3 lift.py src/x86_logic.c <root ...> [s:<ui stub> ...]
 (the exact command is in tools/re/lift.sh)
@@ -301,7 +301,7 @@ def lift(f):
             c = 'esp += %du; return;' % (4 + n)
         elif m == 'call':
             t = ops[0].imm & 0xffffffff
-            if t == RAND: c = 'eax = msvc_rand();'
+            if t == RAND: c = 'eax = wa_exe_rand(RD(esp, 4));'
             elif t in BUILTIN: c = 'esp -= 4; %s(); esp += 4;' % BUILTIN[t]
             elif t in STUBS: c = 'eax = 0; /* UI stub */'
             else:
