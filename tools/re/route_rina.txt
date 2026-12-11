@@ -1,0 +1,17 @@
+heroine 1
+week 7 6 7 6 7 6 2
+day 105 2
+day 107 7
+choice 面白かった娯楽小説
+choice 趣味がいいんだね
+choice 買いに行く
+choice もちろん行くよ
+choice おしゃれ
+choice 引き受ける
+choice 行くよ、勿論。
+choice 行く
+choice いる
+choice さようなら…
+choice 考えすぎだよ
+choice 行ける
+choice 追う

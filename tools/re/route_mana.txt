@@ -1,0 +1,32 @@
+heroine 4
+week 3 3 3 3 5 3 2
+day 105 2
+choice よし、やめだ
+choice ついてってもいいかな？
+choice どうして学校に行かないの？
+choice うん。行こう
+choice 一人だよ
+choice 一緒に行こうか？
+choice 演劇部公演
+choice マナちゃんが心配なの
+choice いる
+choice チキンをすすめる
+choice もう少しここにいてもいい
+choice 薬持ってくるから
+choice 判ったよ…
+choice 断る
+choice 彼女の手を取る
+choice 今朝の調子はどう？
+choice 予定をキャンセルする
+choice キスをする
+choice 恋愛のことを…
+choice 買う
+choice あるけど…
+choice つきあってあげるよ
+choice お喋りでもするか
+choice 別にないよ
+choice 家でゆっくりしよう
+choice 一緒に遊びに行こう
+choice 一緒に見に行こう
+choice マナを追いかける
+choice マナを抱く

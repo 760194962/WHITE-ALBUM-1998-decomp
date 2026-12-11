@@ -1,0 +1,17 @@
+heroine 5
+week 7 6 8 6 7 6 2
+topic 5 1
+topic 0 0
+choice 別に…
+choice 引き受ける
+choice 行くよ、勿論。
+choice いる
+choice 少しだけあがっていかない？
+choice 受け容れる
+choice どっか外で年越しするか
+choice 一緒に行きます
+choice 話をする
+choice 芸能
+choice ある
+choice 行けない
+choice やめる

@@ -127,11 +127,14 @@ static int  g_route_week[7] = { -1, -1, -1, -1, -1, -1, -1 };
 static int  g_route_day[200];
 static char g_route_choice[ROUTE_MAX_CHOICES][64];
 static int  g_route_nchoice = 0;
+static unsigned char g_route_used[ROUTE_MAX_CHOICES];   /* a used line yields to unused ones */
+static int  g_route_topic[8][9];      /* per heroine: preferred topics, -1 ends; [7] any */
 
 static void route_load(void) {
     if (g_route_loaded) return;
     g_route_loaded = 1;
     for (int i = 0; i < 200; i++) g_route_day[i] = -1;
+    for (int i = 0; i < 8; i++) g_route_topic[i][0] = -1;
     const char *path = getenv("WA_SCAN_ROUTE");
     if (!path) return;
     FILE *fp = fopen(path, "rb");
@@ -144,6 +147,15 @@ static void route_load(void) {
         else if (sscanf(line, "week %d %d %d %d %d %d %d", &w[0], &w[1], &w[2], &w[3], &w[4], &w[5], &w[6]) == 7)
             memcpy(g_route_week, w, sizeof(w));
         else if (sscanf(line, "day %d %d", &a, &b) == 2 && a >= 0 && a < 200) g_route_day[a] = b;
+        else if (!strncmp(line, "topic ", 6)) {
+            int t[9], k = sscanf(line + 6, "%d %d %d %d %d %d %d %d %d",
+                                 &t[0], &t[1], &t[2], &t[3], &t[4], &t[5], &t[6], &t[7], &t[8]);
+            if (k >= 2) {
+                int h = t[0] < 0 || t[0] > 6 ? 7 : t[0];
+                for (int j = 1; j < k; j++) g_route_topic[h][j - 1] = t[j];
+                g_route_topic[h][k - 1] = -1;
+            }
+        }
         else if (!strncmp(line, "choice ", 7) && g_route_nchoice < ROUTE_MAX_CHOICES)
             snprintf(g_route_choice[g_route_nchoice++], 64, "%s", line + 7);
     }
@@ -152,16 +164,31 @@ static void route_load(void) {
 
 int wa_scan_route_heroine(void) { route_load(); return g_route_heroine; }
 
+int wa_scan_route_topic(int heroine, unsigned open_mask) {
+    route_load();
+    const int *lists[2] = { heroine >= 0 && heroine < 7 ? g_route_topic[heroine] : NULL, g_route_topic[7] };
+    for (int l = 0; l < 2; l++) {
+        if (!lists[l]) continue;
+        for (int j = 0; j < 8 && lists[l][j] >= 0; j++)
+            if (lists[l][j] < 8 && (open_mask >> lists[l][j] & 1u)) return lists[l][j];
+    }
+    return -1;
+}
+
 int wa_scan_route_day_type(int day, int pos) {
     route_load();
     if (day >= 0 && day < 200 && g_route_day[day] >= 0) return g_route_day[day];
     return pos >= 0 && pos < 7 ? g_route_week[pos] : -1;
 }
 
-/* Strip the 「」 brackets and spaces the choice text carries. */
+/* Strip the menu number, the 「」 brackets and the spaces a choice text carries. */
 static void choice_core(const char *s, char *out, size_t n) {
     size_t k = 0;
-    for (const unsigned char *p = (const unsigned char *)s; *p && k + 2 < n;) {
+    const unsigned char *p = (const unsigned char *)s;
+    while (*p == ' ') p++;
+    /* the menu number: a full-width digit and "．" */
+    if (p[0] == 0x82 && p[1] >= 0x4f && p[1] <= 0x58 && p[2] == 0x81 && p[3] == 0x44) p += 4;
+    for (; *p && k + 2 < n;) {
         if (p[0] == 0x81 && (p[1] == 0x75 || p[1] == 0x76 || p[1] == 0x40)) { p += 2; continue; }
         if (*p == ' ' || *p < 0x20) { p++; continue; }
         if ((*p >= 0x81 && *p <= 0x9f) || (*p >= 0xe0 && *p <= 0xfc)) {
@@ -174,7 +201,7 @@ static void choice_core(const char *s, char *out, size_t n) {
 
 int wa_scan_pick_choice_text(int count, const char *const *texts) {
     route_load();
-    int best = -1, best_score = 1 << 30;
+    int best = -1, best_r = -1, best_score = 1 << 30;
     for (int i = 0; i < count; i++) {
         char core[160];
         choice_core(texts[i], core, sizeof(core));
@@ -183,9 +210,10 @@ int wa_scan_pick_choice_text(int count, const char *const *texts) {
             if (!strcmp(core, g_route_choice[r])) score = r;
             else if (strlen(g_route_choice[r]) >= 6 && strstr(core, g_route_choice[r])) score = 1000 + r;
             else continue;
-            if (score < best_score) { best_score = score; best = i; }
+            if (g_route_used[r]) score += 2000;
+            if (score < best_score) { best_score = score; best = i; best_r = r; }
         }
     }
-    if (best >= 0) return best;
+    if (best >= 0) { g_route_used[best_r] = 1; return best; }
     return wa_scan_pick_choice(count);
 }

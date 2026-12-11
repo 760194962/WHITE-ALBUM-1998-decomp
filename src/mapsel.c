@@ -158,7 +158,10 @@ int wa_map_select(void) {
                 if (open_at(k)) fprintf(stderr, " %d:eve%d/blk%d", k, rdi(PLACE(k, 0xc)), rdi(PLACE(k, 0x10)));
             fprintf(stderr, "\n");
         }
-        if (n) c = cand[wa_scan_pick_choice(n)];
+        unsigned mask = 0;
+        for (int k = 0; k < n; k++) mask |= 1u << cand[k];
+        c = wa_scan_route_topic(rdi(VA_HEROINE), mask);
+        if (c < 0 && n) c = cand[wa_scan_pick_choice(n)];
     } else {
         c = pick_interactive();
     }

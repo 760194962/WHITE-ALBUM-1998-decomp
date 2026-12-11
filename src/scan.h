@@ -15,6 +15,7 @@ int  wa_scan_pick_choice(int count);
 /* Route file (WA_SCAN_ROUTE): follow a walkthrough's schedule, places and choices. */
 int  wa_scan_pick_choice_text(int count, const char *const *texts);
 int  wa_scan_route_heroine(void);                 /* -1: none */
+int  wa_scan_route_topic(int heroine, unsigned open_mask); /* route "topic h t..": first open preferred, -1 */
 int  wa_scan_route_day_type(int day, int pos);    /* -1: any */
 int  wa_scan_tick(void);       /* counts one VM step; returns 1 once the step budget is used */
 void wa_scan_begin_entry(int budget);

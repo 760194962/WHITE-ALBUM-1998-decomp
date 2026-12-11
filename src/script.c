@@ -548,7 +548,7 @@ static void handle_command(const char **pp, int *quit_flag) {
             int ti = 0;
             while (*p && *p != '}' && ti < 126) {
                 uint8_t ch = (uint8_t)*p;
-                if (ch >= 0x81 && p[1] && p[1] != '}') {
+                if (ch >= 0x81 && p[1]) {   /* a trail byte may be '}' (図 = 90 7d) */
                     tmp[ti++] = *p++;
                     tmp[ti++] = *p++;
                 } else {

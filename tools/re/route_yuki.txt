@@ -1,0 +1,18 @@
+heroine 0
+week 6 4 7 6 4 6 2
+topic 0 6 0 2
+day 105 6
+choice 別に…
+choice 野外コンサート
+choice 文学
+choice 代わりに借りてくる
+choice 引き受ける
+choice 行くよ、勿論。
+choice おしゃれ
+choice 行こう
+choice 代わりに行ってくれ
+choice でも、仕方ないじゃない
+choice とぼけてみよう
+choice 引き留める
+choice 声をかける
+choice 会おう
