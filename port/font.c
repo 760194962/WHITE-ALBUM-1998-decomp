@@ -219,6 +219,7 @@ static HDC   g_gdi_dc = NULL;
 static HFONT g_gdi_font = NULL;
 static int   g_gdi_size = 0;
 static int   g_gdi_ascent = 0;
+static int   g_gdi_descent = 0;
 static int   g_gdi_failed = 0;
 
 static int gdi_select(int size) {
@@ -253,6 +254,7 @@ static int gdi_select(int size) {
     TEXTMETRICA tm;
     GetTextMetricsA(g_gdi_dc, &tm);
     g_gdi_ascent = tm.tmAscent;
+    g_gdi_descent = tm.tmDescent;
     return 0;
 }
 
@@ -302,6 +304,21 @@ static int stb_glyph(uint16_t code, int size, WaGlyphSlot *s) {
     for (int i = 0; i < gw * gh; i++) s->bits[i] = bmp[i] >= 128;
     stbtt_FreeBitmap(bmp, NULL);
     return 0;
+}
+
+void wa_font_metrics(int size, int *ascent, int *descent) {
+#ifdef _WIN32
+    if (gdi_select(size) == 0) { *ascent = g_gdi_ascent; *descent = g_gdi_descent; return; }
+#endif
+    int a = 0, d = 0, gap = 0;
+    if (g_font_ready) {
+        float scale = stbtt_ScaleForPixelHeight(&g_font_info, (float)size);
+        stbtt_GetFontVMetrics(&g_font_info, &a, &d, &gap);
+        *ascent = (int)(a * scale + 0.5f);
+        *descent = size - *ascent;
+        return;
+    }
+    *ascent = size * 7 / 8; *descent = size - *ascent;
 }
 
 int wa_font_glyph(uint16_t sjis, int size, WaGlyph *out) {

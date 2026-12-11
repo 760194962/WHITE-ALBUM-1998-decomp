@@ -25,6 +25,8 @@ typedef struct {
 } WaGlyph;
 
 int  wa_font_glyph(uint16_t sjis, int size, WaGlyph *out);
+/* tmAscent / tmDescent of that font (GetTextMetricsA). */
+void wa_font_metrics(int size, int *ascent, int *descent);
 
 /* Draw Shift-JIS text with WhiteAlb-style 1-bit glyphs.
  * Full-width chars advance `pitch`, half-width chars advance pitch/2.

@@ -48,6 +48,7 @@ BUILTIN = {0x4370b0: 'x86_memcpy', 0x4325a0: 'x86_strcpy',          # MSVC CRT
            0x437ec0: 'x86_tick_store', 0x437ed0: 'x86_tick_wait'}  # GetTickCount timers
 # EVE dispatcher loop addresses: an opcode handler ends when it jumps to one of these
 EXITS = {0x409013, 0x409018, 0x40b498}
+IAT_LO, IAT_HI = 0x47629c, 0x4764a4   # import address table: calls through it go to src/x86_api.c
 STUBS = set()   # UI functions: calls become no-ops (eax = 0); the port draws its own UI
 TAIL_DIST = 0x400
 
@@ -85,6 +86,10 @@ def table_bound(ins, body):
     if btbl is not None:
         return max(rd(btbl, bound)) + 1
     return bound
+
+def is_table_jmp(ins):
+    op = ins.operands[0]
+    return op.type == X86_OP_MEM and op.mem.scale == 4 and op.mem.base == 0 and op.mem.index != 0
 
 def jump_table(ins, fstart, body=None):
     """indirect jmp [reg*4 + tbl] -> list of targets"""
@@ -129,6 +134,7 @@ def sweep(f):
                     t = op.imm & 0xffffffff
                     if t in EXITS or abs(t - f) > TAIL_DIST: break
                     a = t; continue
+                if not is_table_jmp(i): break   # tail jump through a pointer
                 tables[a] = jump_table(i, f, body)
                 work.extend(tables[a]); break
             if m.startswith('j') or m == 'loop':
@@ -143,8 +149,14 @@ R8 = {'al': ('eax', 0), 'cl': ('ecx', 0), 'dl': ('edx', 0), 'bl': ('ebx', 0),
 R16 = {'ax': 'eax', 'cx': 'ecx', 'dx': 'edx', 'bx': 'ebx', 'si': 'esi', 'di': 'edi', 'bp': 'ebp'}
 static_refs = set()
 
+RC_TEB = 0x00100000   # fs: (the thread information block) in whole-exe mode
+
 def addr_expr(m):
     parts = []
+    seg = CUR.reg_name(m.segment) if m.segment else None
+    if seg == 'fs':
+        if not FULL: raise ValueError('fs: access')
+        parts.append('0x%xu' % RC_TEB)
     if m.base: parts.append(ins_reg(m.base))
     if m.index: parts.append('%s*%d' % (ins_reg(m.index), m.scale))
     disp = m.disp & 0xffffffff
@@ -185,9 +197,32 @@ def size_of(op, ins):
 
 COND = {'je': 'zf', 'jne': '!zf', 'jl': '(sf != of)', 'jge': '(sf == of)', 'jle': '(zf || sf != of)',
         'jg': '(!zf && sf == of)', 'jb': 'cf', 'jae': '!cf', 'ja': '(!cf && !zf)', 'jbe': '(cf || zf)',
-        'js': 'sf', 'jns': '!sf'}
+        'js': 'sf', 'jns': '!sf', 'jo': 'of', 'jno': '!of', 'jp': 'x86_pf()', 'jnp': '!x86_pf()'}
+
+def strop(m):
+    """movs/stos/lods/scas/cmps in b/w/d, with rep/repe/repne (DF clear)."""
+    pre, _, op = m.rpartition(' ')
+    if pre not in ('', 'rep', 'repe', 'repne') or len(op) != 5: return None
+    base, sz = op[:4], {'b': 1, 'w': 2, 'd': 4}.get(op[4])
+    if sz is None or base not in ('movs', 'stos', 'lods', 'scas', 'cmps'): return None
+    acc = {1: '(eax & 0xffu)', 2: '(eax & 0xffffu)', 4: 'eax'}[sz]
+    setacc = {1: 'eax = (eax & 0xffffff00u) | RD(esi, 1);', 2: 'eax = (eax & 0xffff0000u) | RD(esi, 2);', 4: 'eax = RD(esi, 4);'}[sz]
+    one = {'movs': 'WR(edi, %d, RD(esi, %d)); edi += %du; esi += %du;' % (sz, sz, sz, sz),
+           'stos': 'WR(edi, %d, %s); edi += %du;' % (sz, acc, sz),
+           'lods': '%s esi += %du;' % (setacc, sz),
+           'scas': '(void)SUB(%s, RD(edi, %d), %d); edi += %du;' % (acc, sz, sz, sz),
+           'cmps': '(void)SUB(RD(esi, %d), RD(edi, %d), %d); esi += %du; edi += %du;' % (sz, sz, sz, sz, sz)}[base]
+    if not pre: return one
+    stop = {'rep': '', 'repe': ' if (!zf) break;', 'repne': ' if (zf) break;'}[pre]
+    if base in ('scas', 'cmps') and pre == 'rep': stop = ' if (!zf) break;'
+    return 'while (ecx) { %s ecx--;%s }' % (one, stop)
 
 def fname(a): return 'F_%06x' % a
+
+def callpush(i):
+    """The return address slot of a call: in whole-exe mode it holds the real
+    address (stack walks, code that reads its return address)."""
+    return 'PUSH(0x%xu);' % (i.address + i.size) if FULL else 'esp -= 4;'
 
 def lift(f):
     global CUR
@@ -199,6 +234,7 @@ def lift(f):
             if t in body and t not in EXITS: targets.add(t)
     for ts in tables.values(): targets.update(ts)
     out = ['static void %s(void) {' % fname(f)]
+    if FULL: out.append('    x86_fn = 0x%xu;' % f)
     order = sorted(body)
     # a tail jump to lower code (0x40c740 -> jmp 0x40c6f0) puts that block first:
     # enter at the function's own address
@@ -263,6 +299,46 @@ def lift(f):
                 c = put(ops[0], i, '(uint32_t)((int32_t)%s * (int32_t)%s)' % (get(ops[0], i), get(ops[1], i)))
             else:
                 c = put(ops[0], i, '(uint32_t)((int32_t)%s * (int32_t)%s)' % (get(ops[1], i), get(ops[2], i)))
+        elif m == 'not':
+            c = put(ops[0], i, '~(%s)' % get(ops[0], i))
+        elif m == 'xchg':
+            c = '{ uint32_t x_ = %s, y_ = %s; %s %s }' % (get(ops[0], i), get(ops[1], i), put(ops[0], i, 'y_'), put(ops[1], i, 'x_'))
+        elif m == 'cwde':
+            c = 'eax = (uint32_t)(int32_t)(int16_t)eax;'
+        elif m == 'cbw':
+            c = 'eax = (eax & 0xffff0000u) | ((uint32_t)(int16_t)(int8_t)eax & 0xffffu);'
+        elif m == 'cwd':
+            c = 'edx = (edx & 0xffff0000u) | ((eax & 0x8000u) ? 0xffffu : 0u);'
+        elif m == 'leave':
+            c = 'esp = ebp; ebp = RD(esp, 4); esp += 4;'
+        elif m in ('rol', 'ror'):
+            n = ops[0].size * 8
+            cnt = get(ops[1], i) if len(ops) > 1 else '1u'
+            if m == 'rol': e = '((v_ << k_) | (v_ >> ((%d - k_) %% %d)))' % (n, n)
+            else: e = '((v_ >> k_) | (v_ << ((%d - k_) %% %d)))' % (n, n)
+            c = '{ uint32_t v_ = %s & x86_mask(%d); uint32_t k_ = (%s) %% %d; if (k_) { %s cf = %s; } }' % (
+                get(ops[0], i), ops[0].size, cnt, n, put(ops[0], i, e), '(%s) & 1u' % get(ops[0], i) if m == 'rol' else '((%s) >> %d) & 1u' % (get(ops[0], i), n - 1))
+        elif m == 'shld' or m == 'shrd':
+            n = ops[0].size * 8; cnt = get(ops[2], i)
+            if m == 'shld': e = '(a_ << k_) | (b_ >> (%d - k_))' % n
+            else: e = '(a_ >> k_) | (b_ << (%d - k_))' % n
+            c = '{ uint32_t a_ = %s, b_ = %s, k_ = (%s) & 31u; if (k_) { %s zf = (%s) == 0; } }' % (
+                get(ops[0], i), get(ops[1], i), cnt, put(ops[0], i, e), get(ops[0], i))
+        elif m == 'bswap':
+            r = get(ops[0], i)
+            c = '%s = (%s >> 24) | ((%s >> 8) & 0xff00u) | ((%s << 8) & 0xff0000u) | (%s << 24);' % (r, r, r, r, r)
+        elif m == 'sahf':
+            c = '{ uint32_t h_ = (eax >> 8) & 0xffu; cf = h_ & 1u; zf = (h_ >> 6) & 1u; sf = (h_ >> 7) & 1u; }'
+        elif m == 'lahf':
+            c = 'eax = (eax & 0xffff00ffu) | ((uint32_t)((cf ? 1 : 0) | 2 | (zf ? 0x40 : 0) | (sf ? 0x80 : 0)) << 8);'
+        elif m == 'clc': c = 'cf = 0;'
+        elif m == 'stc': c = 'cf = 1;'
+        elif m == 'cmc': c = 'cf = !cf;'
+        elif m == 'int3' or m == 'hlt': c = 'X86_BAD(0x%xu); return;' % a
+        elif m == 'bt':
+            c = 'cf = ((%s) >> ((%s) & 31u)) & 1u;' % (get(ops[0], i), get(ops[1], i))
+        elif strop(m) is not None:
+            c = strop(m)
         elif m == 'rep stosb':
             c = 'while (ecx) { WR(edi, 1, eax); edi += 1; ecx--; }'
         elif m == 'rep movsb':
@@ -299,13 +375,19 @@ def lift(f):
         elif m == 'ret':
             n = ops[0].imm if ops else 0
             c = 'esp += %du; return;' % (4 + n)
+        elif m == 'call' and ops[0].type != X86_OP_IMM:
+            op = ops[0]
+            if op.type == X86_OP_MEM and not op.mem.base and not op.mem.index and IAT_LO <= (op.mem.disp & 0xffffffff) < IAT_HI:
+                c = '%s x86_api(0x%xu);' % (callpush(i), op.mem.disp & 0xffffffff)
+            else:   # through a register or a table: an API pointer kept in a register, or a callback
+                c = '{ uint32_t t_ = %s; %s x86_icall(t_); }' % (get(op, i), callpush(i))
         elif m == 'call':
             t = ops[0].imm & 0xffffffff
             if t == RAND: c = 'eax = wa_exe_rand(RD(esp, 4));'
             elif t in BUILTIN: c = 'esp -= 4; %s(); esp += 4;' % BUILTIN[t]
             elif t in STUBS: c = 'eax = 0; /* UI stub */'
             else:
-                callees.add(t); c = 'esp -= 4; %s();' % fname(t)
+                callees.add(t); c = '%s %s();%s' % (callpush(i), fname(t), (' x86_fn = 0x%xu;' % f) if FULL else '')
         elif m == 'jmp':
             op = ops[0]
             if op.type == X86_OP_IMM:
@@ -315,6 +397,11 @@ def lift(f):
                 elif t in STUBS: c = 'eax = 0; esp += 4; return; /* UI stub (tail) */'
                 else:
                     callees.add(t); c = '%s(); return;' % fname(t)
+            elif not is_table_jmp(i):
+                if op.type == X86_OP_MEM and not op.mem.base and not op.mem.index and IAT_LO <= (op.mem.disp & 0xffffffff) < IAT_HI:
+                    c = 'x86_api(0x%xu); return;' % (op.mem.disp & 0xffffffff)
+                else:
+                    c = '{ uint32_t t_ = %s; x86_icall(t_); return; }' % get(op, i)
             else:
                 reg = i.reg_name(op.mem.index)
                 cases = ' '.join('case %d: goto L_%06x;' % (k, t) for k, t in enumerate(tables[a]))
@@ -337,8 +424,14 @@ def lift(f):
             raise ValueError('missing label %x in %x' % (t, f))
     return text + '\n}\n', callees
 
+FULL = False   # whole-exe mode (tools/re/recomp.sh): nothing replaced, the image is loaded at run time
+
 def main():
+    global RAND, FULL
     outp = sys.argv[1]
+    if 'full' in sys.argv[2:]:
+        FULL = True; RAND = -1; BUILTIN.clear(); EXITS.clear()
+        sys.argv = [a for a in sys.argv if a != 'full']
     roots = [int(x, 16) for x in sys.argv[2:] if not x.startswith(('s:', 'eveops'))]
     # eveops=LO-HI/skip,skip: EVE opcode handlers of that range, found through the
     # dispatcher's byte table 0x40b804 and jump table 0x40b6b4 (ops 0x1ae..0x26f)
@@ -381,7 +474,10 @@ def main():
     L = []
     L.append('/* Generated by tools/re/lift.py from WhiteAlb.exe Ver.2.01 -- do not edit.')
     L.append(' * %d game-logic functions lifted instruction by instruction (see lift.py). */' % len(done))
-    L.append('#include "x86_logic.h"\n#include "x86_rt.h"\n')
+    if FULL:
+        merged = []
+        L[1] = L[1].replace('game-logic functions', 'functions (the whole program)')
+    L.append('#include "recomp_rt.h"\n' if FULL else '#include "x86_logic.h"\n#include "x86_rt.h"\n')
     for i, (lo, hi) in enumerate(merged):
         b = rd(lo, hi - lo)
         L.append('static const uint8_t k_static_%d[%d] = {' % (i, hi - lo))
@@ -398,6 +494,9 @@ def main():
     L.append('const struct X86EveOp { uint16_t op; uint32_t entry; } k_x86_eve_ops[] = {')
     for op, ent in eve_ops: L.append('    { 0x%x, 0x%xu },' % (op, ent))
     L.append('    { 0, 0u }\n};\n')
+    L.append('int x86_dispatch_any(uint32_t fn) {\n    switch (fn) {')
+    for f in sorted(done): L.append('    case 0x%xu: %s(); return 1;' % (f, fname(f)))
+    L.append('    default: return 0;\n    }\n}\n')
     L.append('void x86_dispatch(uint32_t fn) {\n    switch (fn) {')
     for f in sorted(set(roots)): L.append('    case 0x%xu: %s(); return;' % (f, fname(f)))
     L.append('    default: X86_BAD(fn); return;\n    }\n}')

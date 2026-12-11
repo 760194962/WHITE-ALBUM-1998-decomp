@@ -49,6 +49,7 @@ typedef struct {
 
 static Src mu = { .track = -1 }, nx = { .track = -1 };
 static int fade_total, fade_left;       /* frames; 0 = no fade */
+static int mu_vol = 256, se_vol = 256;  /* 0..256 (auxSetVolume / waveOutSetVolume) */
 static int nx_ready;                    /* start nx when the fade ends */
 static int nx_delay;                    /* frames of silence before nx when nothing was playing */
 
@@ -172,6 +173,7 @@ static void mix(void *ud, Uint8 *stream, int bytes) {
                 vol = fade_left * 256 / fade_total;
                 if (fade_left > 0) fade_left--;
             }
+            vol = vol * mu_vol / 256;
             out[(done + i) * 2]     = (int16_t)(buf[i * 2] * vol / 256);
             out[(done + i) * 2 + 1] = (int16_t)(buf[i * 2 + 1] * vol / 256);
         }
@@ -190,7 +192,7 @@ static void mix(void *ud, Uint8 *stream, int bytes) {
             int vol = 256;
             if (se.fadein_total && se.fadein_done < se.fadein_total) vol = se.fadein_done++ * 256 / se.fadein_total;
             if (se.fade_total) { vol = vol * se.fade_left / se.fade_total; if (se.fade_left > 0) se.fade_left--; else { se.playing = 0; break; } }
-            v = v * vol / 256;
+            v = v * vol / 256 * se_vol / 256;
             for (int c = 0; c < 2; c++) {
                 int m = out[i * 2 + c] + v;
                 out[i * 2 + c] = (int16_t)(m > 32767 ? 32767 : m < -32768 ? -32768 : m);
@@ -222,6 +224,21 @@ void audio_quit(void) {
     dev = 0;
     src_close(&mu); src_close(&nx); nx_ready = 0;
     free(se.pcm);
+}
+
+void audio_music_set_volume(int v) { mu_vol = v < 0 ? 0 : v > 256 ? 256 : v; }
+void audio_se_set_volume(int v) { se_vol = v < 0 ? 0 : v > 256 ? 256 : v; }
+
+/* Length of a track in ms (the recompiled exe asks the "CD" for it), -1 if missing. */
+int audio_track_length_ms(int track) {
+    static int cache[100];
+    if (track < 1 || track >= 100) return -1;
+    if (cache[track]) return cache[track];
+    Src s;
+    if (src_open(&s, track, 0) != 0) return cache[track] = -1;
+    int ms = (int)(s.total * 1000 / RATE);
+    src_close(&s);
+    return cache[track] = ms;
 }
 
 int audio_music_play(int track, int loop) {
