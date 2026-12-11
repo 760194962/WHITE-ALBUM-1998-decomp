@@ -24,6 +24,10 @@ static uint32_t      g_rng     = 0x19980501u;
 static uint32_t      g_last_ms = 0;
 static int           g_snow_spawn_ms = 640;
 static uint32_t      g_spawn_accum_ms = 0;
+/* The exe's snow interval: [0x459da0] now and [0x459db0] the target (#snow_wait),
+ * default 80 ms; the port's flakes run at 8x that interval (640 for 80). */
+static int           g_snow_cur = 80, g_snow_target = 80;
+static uint32_t      g_snow_step_ms = 0;
 
 static uint32_t lcg_next(void) {
     g_rng = g_rng * 1664525u + 1013904223u;
@@ -74,6 +78,7 @@ void wa_fx_init(void) {
     g_weather = WA_WEATHER_NONE;
     g_last_ms = 0;
     g_snow_spawn_ms = 640;
+    g_snow_cur = g_snow_target = 80;   /* 0x428d70 */
     g_spawn_accum_ms = 0;
     memset(g_parts, 0, sizeof(g_parts));
     if (!g_sno_gad) {
@@ -93,6 +98,16 @@ void wa_fx_set_weather(WaWeatherType type) {
     if (type != WA_WEATHER_NONE) {
         reset_particles(type);
     }
+}
+
+/* #snow_wait (0x428e20): 0 means 80, kept within 50..3000; it takes effect at
+ * once unless the snow is still starting ([0x459dac]), which the port has not */
+void wa_fx_set_snow_wait(int ms) {
+    if (ms == 0) ms = 80;
+    if (ms < 50) ms = 50;
+    if (ms > 3000) ms = 3000;
+    g_snow_target = g_snow_cur = ms;
+    g_snow_spawn_ms = ms * 8;
 }
 
 void wa_fx_set_snow_rate(int spawn_interval_ms) {
@@ -159,6 +174,16 @@ void wa_fx_draw_weather(uint32_t *argb) {
     float dt = (float)dt_ms * 0.001f;
 
     if (g_weather == WA_WEATHER_SNOW) {
+        /* 0x429495: once a second the interval moves a tenth of the way (>= 1) */
+        g_snow_step_ms += dt_ms;
+        while (g_snow_step_ms >= 1000u) {
+            g_snow_step_ms -= 1000u;
+            int d = g_snow_target - g_snow_cur, st = (d < 0 ? -d : d) / 10;
+            if (st < 1) st = 1;
+            if (d > 0) g_snow_cur = g_snow_cur + st > g_snow_target ? g_snow_target : g_snow_cur + st;
+            else if (d < 0) g_snow_cur = g_snow_cur - st < g_snow_target ? g_snow_target : g_snow_cur - st;
+            if (d) g_snow_spawn_ms = g_snow_cur * 8;
+        }
         g_spawn_accum_ms += dt_ms;
         while (g_spawn_accum_ms >= (uint32_t)g_snow_spawn_ms) {
             g_spawn_accum_ms -= (uint32_t)g_snow_spawn_ms;

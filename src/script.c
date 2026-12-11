@@ -903,6 +903,27 @@ static void handle_command(const char **pp, int *quit_flag) {
     } else if (strcmp(cmd, "q") == 0) {
         int v = parse_int_arg(&p);
         if (!g_wa_scan) quake(v);
+    } else if (strcmp(cmd, "d") == 0) {
+        /* 0x40c5c0 (its argument unused): renderer mode 2 about the centre out
+         * to [0x440164] (1 ms) and back (2 ms), no palette move */
+        (void)parse_int_arg(&p);
+        if (!g_wa_scan) {
+            int a = (int32_t)wa_x86_rd(0x440164u, 4);
+            WaScrFx go = {0, 2, 320, 240, 0, 0, (int16_t)a, 1, -1}, back = {0, 2, 320, 240, 0, (int16_t)a, 0, 2, -1};
+            scr_fx_run(&go, 0, 0);
+            scr_fx_run(&back, 0, 0);
+            compose_scene();
+            wa_present();
+        }
+    } else if (strcmp(cmd, "event") == 0) {
+        (void)parse_int_arg(&p);           /* 0x438be0 is an empty function */
+    } else if (strcmp(cmd, "snow_wait") == 0) {
+        int v = parse_int_arg(&p);
+        wa_fx_set_snow_wait(v < 0 ? 0 : v);
+        if (v == 0) v = 80;
+        if (v < 50) v = 50;
+        if (v > 3000) v = 3000;
+        wa_x86_wr(0x471390u, 4, (uint32_t)v);   /* kept with the save */
     } else if (strcmp(cmd, "m") == 0) {
         int v = parse_int_arg(&p);
         if (!g_wa_scan) sway(v);
