@@ -62,7 +62,7 @@ white-album-port   --dir "<game directory>"
 
 Drawn over the game; while one is open the game hears no keys.
 
-- **F1 / pad Start: settings** — BGM and SE volume, auto-read and its speed,
+- **F1 / pad Start: port settings** — BGM and SE volume, auto-read and its speed,
   scaling (smooth, sharp, integer), fullscreen, and the controls: OK, cancel,
   right click, hold to skip and auto-read, each on a key and a pad button.
   Saved in `<save>/recomp.cfg`.

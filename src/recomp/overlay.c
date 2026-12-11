@@ -457,7 +457,7 @@ void ov_draw(uint32_t *p) {
     rect(p, 614, 24, 616, 456, 0x66ccff, 256);
 
     if (s_view == V_SETTINGS) {
-        text(p, 40, 36, "SETTINGS (F1 / START)", 0xff66ddffu);
+        text(p, 40, 36, "PORT SETTINGS (F1 / START)", 0xff66ddffu);
         snprintf(lines[0], 80, "BGM VOLUME  : <%3d%%>", s_bgm);
         snprintf(lines[1], 80, "SE VOLUME   : <%3d%%>", s_se);
         snprintf(lines[2], 80, "AUTO-READ   : <%s>", s_auto ? "ON" : "OFF");
