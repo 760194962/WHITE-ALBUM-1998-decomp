@@ -12,12 +12,9 @@
 #define WA_V201_DATA_RAW_OFFSET   0x03ac00u
 #define WA_V201_DATA_RAW_SIZE     0x011800u
 
-/* Ver.1.00 WhiteAlb.org (1998-04-21) PE .data layout (fallback detection):
- *   Size 313,856 B, VA 0x0043c000, RawOffset 0x039a00, RawSize 0x011600 */
+/* Ver.1.00 (1998-04-21, 313,856 B) is recognised only to say that it needs the
+ * official Ver.2.01 patches: its code and data sit at other addresses. */
 #define WA_V100_EXE_SIZE          313856u
-#define WA_V100_DATA_VA           0x0043c000u
-#define WA_V100_DATA_RAW_OFFSET   0x039a00u
-#define WA_V100_DATA_RAW_SIZE     0x011600u
 
 typedef enum {
     WA_VER_NONE = 0,
@@ -31,8 +28,8 @@ extern uint32_t     g_wa_exe_data_va;
 extern uint32_t     g_wa_exe_data_size;
 extern WaExeVersion g_wa_exe_version;
 
-/* Verify SHA-1 (accepts Ver.2.01 original/_inmm, or Ver.1.00 original/_inmm)
- * and load .data into g_wa_exe_data. Returns 0 on success. */
+/* Verify SHA-1 (Ver.2.01, original or _inmm) and load .data into
+ * g_wa_exe_data. Returns 0 on success; a Ver.1.00 exe returns -3. */
 int exe_data_load(const uint8_t *exe, size_t len, char *errbuf, size_t errlen);
 
 /* Helper to read from initialized .data by original x86 virtual address. */

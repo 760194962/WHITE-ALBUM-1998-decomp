@@ -1,8 +1,8 @@
 name: pages
 
+# Manual only: Pages needs to be switched on in the repository settings first
+# (and a public repository on a free account); on push it would only fail.
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:

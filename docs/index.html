@@ -58,7 +58,7 @@
     </div>
 
     <div id="patchZone" class="drop patch">
-      <div style="font-size:0.96rem;font-weight:600;">② 官方 Ver.2.01 补丁（可选，推荐 Ver.1.00 原盘用户）</div>
+      <div style="font-size:0.96rem;font-weight:600;">② 官方 Ver.2.01 补丁（Ver.1.00 原盘必须，两个都要）</div>
       <div class="hint" style="margin-top:4px;">
         拖入或选择 Leaf 官方自解压补丁 <code>wa_201dt.exe</code>（数据差分）与 <code>wa_201pg.exe</code>（程序），浏览器本地纯 JS 解压 LHA 并执行 WSP 1.50 差分升级；也支持直接拖入已打好补丁的 <code>WhiteAlb.exe</code> / <code>WA*.pak</code>。<br>
         官方归档参考：<a href="https://leaf.aquaplus.jp/support/files/95/wa_201dt.exe" target="_blank" rel="noopener">wa_201dt.exe</a> · <a href="https://leaf.aquaplus.jp/support/files/95/wa_201pg.exe" target="_blank" rel="noopener">wa_201pg.exe</a>
@@ -792,7 +792,7 @@ function refreshVersionBadge() {
     verBadge.textContent = '数据 Ver.2.01（建议同时选择 wa_201pg.exe）';
   } else {
     verBadge.className = 'badge v1';
-    verBadge.textContent = '当前版本：Ver.1.00 原盘';
+    verBadge.textContent = '当前版本：Ver.1.00 原盘（需要两个补丁）';
   }
 }
 
@@ -985,8 +985,9 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
     const baseVer = detectExeVersion(parsedInput.exeBytes);
     const hasPg = !!patchState.v201ExeBytes;
     const hasDt = patchState.wupMap.size > 0 || patchState.pakOverrides.size > 0;
-    if (baseVer === '1.00' && hasPg !== hasDt) {
-      log('[提示] 检测到仅选择了 2.01 程序补丁或数据补丁之一，官方建议 wa_201dt.exe 与 wa_201pg.exe 搭配使用。', 'warn');
+    if (baseVer === '1.00' && !(hasPg && hasDt)) {
+      /* the port runs only Ver.2.01: the program and the data of Ver.1.00 differ */
+      throw new Error('Ver.1.00 原盘需要同时选择 wa_201pg.exe 与 wa_201dt.exe 升级到 Ver.2.01，移植版不支持 Ver.1.00');
     }
 
     log('正在获取最新 white-album-port.nro…');

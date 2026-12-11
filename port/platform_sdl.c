@@ -67,17 +67,19 @@ static uint8_t *read_whole_file(const char *path, size_t *out_len) {
 
 static int try_load_exe_from_dir(const char *dir, char *err, size_t errlen) {
     static const char *names[] = { "WhiteAlb.exe", "WhiteAlb.org", "WHITEALB.EXE", NULL };
+    int found = 0;
     for (int i = 0; names[i]; i++) {
         char path[1024];
         snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
         size_t len = 0;
         uint8_t *buf = read_whole_file(path, &len);
         if (!buf) continue;
-        int rc = exe_data_load(buf, len, err, errlen);
+        found = 1;
+        int rc = exe_data_load(buf, len, err, errlen);   /* err keeps why it was refused */
         free(buf);
         if (rc == 0) return 0;
     }
-    snprintf(err, errlen, "WhiteAlb.exe / WhiteAlb.org not found in %s", dir);
+    if (!found) snprintf(err, errlen, "WhiteAlb.exe / WhiteAlb.org not found in %s", dir);
     return -1;
 }
 

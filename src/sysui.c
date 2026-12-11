@@ -2,8 +2,7 @@
  *   『しおり』 select (new game / save / load), confirm dialog, しおりの初期化,
  *   profile entry (苗字 / 名前 / readings / 星座 / 血液型 / final confirm).
  *
- * GENERATED from src/sysui.c.in by tools/jgen.py (J-wrapped literals -> Shift-JIS escapes).
- * Edit the .in file and regenerate:  py -3 tools/jgen.py src/sysui.c.in src/sysui.c
+ * The Japanese strings are Shift-JIS escapes, each with its text in a comment.
  *
  * All coordinates were measured pixel-exact against WhiteAlb.exe Ver.2.01 running
  * at 640x480 with the registry default font (ＭＳ ゴシック, 24px, shadow +2,+2):
