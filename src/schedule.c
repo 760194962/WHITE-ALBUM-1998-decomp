@@ -13,6 +13,7 @@
 #include "schedule.h"
 #include "game_state.h"
 #include "gfx.h"
+#include "panel.h"
 #include "scan.h"
 #include "wa.h"
 #include "x86_logic.h"
@@ -353,6 +354,7 @@ void wa_schedule_week(void) {
         return;
     }
 
+    wa_panel_set(1, 0);   /* 0x421b3f: the date and gauge slide in over the room */
     gfx_load();
     WaPalEntry pal_save[256];
     memcpy(pal_save, g_wa_pal, sizeof(pal_save));

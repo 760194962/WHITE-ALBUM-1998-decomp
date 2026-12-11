@@ -4,6 +4,7 @@
 #include "scan.h"
 #include "schedule.h"
 #include "mapsel.h"
+#include "panel.h"
 #include "script.h"
 #include "sysui.h"
 #include "x86_logic.h"
@@ -198,6 +199,8 @@ int wa_game_loop(void) {
             ns = 18;
             break;
         case 18:
+            /* 0x42484f: a day with a plan slides the panel out */
+            if (R(VA_DAYTYPE + 4u * (uint32_t)R(VA_DAY)) != 0) wa_panel_set(0, 0);
             if (R(VA_DAY) == 120) finished = 1;
             ns = 19;
             break;
@@ -206,6 +209,7 @@ int wa_game_loop(void) {
                 wa_script_scene_bg(2003);   /* 0x424892: 0x40ccd0(0x7d3, 2, 2, music) */
                 wa_x86_call(0x426570, 0);
                 wa_schedule_week();
+                wa_panel_set(0, 0);   /* 0x4248b0 */
             }
             ns = 21;
             break;
