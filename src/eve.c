@@ -676,6 +676,7 @@ int wa_eve_run_event(int eve, int blk, int mes, int resume) {
  * resumes at the saved IP (0x459734). */
 int wa_eve_resume_loaded(void) {
     g_mes_slots[0] = g_wa_state.cur_mes;
+    wa_fx_restore();   /* 0x401860: the saved weather, already falling */
     wa_game_resume_next();
     return wa_game_loop();
 }

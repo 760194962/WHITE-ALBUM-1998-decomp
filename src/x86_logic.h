@@ -41,9 +41,12 @@ void     wa_x86_wr(uint32_t va, int size, uint32_t v);
  * WA_X86_SURF_VA and WA_X86_SURF_VA + 1 MiB (for lifted drawing code). */
 #define WA_X86_SURF_VA 0x31000000u
 void wa_x86_map_surface(int i, uint8_t *buf, int w, int h);
-/* A read-only buffer (a picture to draw) mapped at WA_X86_BLOB_VA; NULL unmaps. */
-#define WA_X86_BLOB_VA 0x32000000u
+/* Read-only buffers (pictures to draw) mapped at WA_X86_BLOB_VA + slot * 4 MiB;
+ * NULL unmaps. Slot 0 is for one-off draws, slot 1 the weather flakes. */
+#define WA_X86_BLOB_VA   0x32000000u
+#define WA_X86_BLOB_SLOT 0x00400000u
 void wa_x86_map_blob(const uint8_t *buf, size_t len);
+void wa_x86_map_blob_at(int slot, const uint8_t *buf, size_t len);
 
 /* internal, defined in the generated file */
 extern const X86Static k_x86_static[];

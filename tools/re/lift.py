@@ -44,7 +44,8 @@ SAVE_LO, SAVE_HI = 0x471360, 0x471360 + 6004
 RAND = 0x436f30
 # C replacements, called like the original (return address slot pushed, cdecl args above it)
 BUILTIN = {0x4370b0: 'x86_memcpy', 0x4325a0: 'x86_strcpy',          # MSVC CRT
-           0x418870: 'x86_bridge_choice_text', 0x419150: 'x86_bridge_choice_run'}  # choice menu
+           0x418870: 'x86_bridge_choice_text', 0x419150: 'x86_bridge_choice_run',  # choice menu
+           0x437ec0: 'x86_tick_store', 0x437ed0: 'x86_tick_wait'}  # GetTickCount timers
 # EVE dispatcher loop addresses: an opcode handler ends when it jumps to one of these
 EXITS = {0x409013, 0x409018, 0x40b498}
 STUBS = set()   # UI functions: calls become no-ops (eax = 0); the port draws its own UI

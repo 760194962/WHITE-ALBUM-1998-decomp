@@ -4,6 +4,7 @@
 #include "scan.h"
 #include "exe_data.h"
 #include "script.h"
+#include "wa.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -41,10 +42,25 @@ void wa_x86_map_surface(int i, uint8_t *buf, int w, int h) {
     if (i < 0 || i > 1) return;
     g_surf[i] = buf; g_surf_w = w; g_surf_h = h;
 }
-/* A read-only buffer of the port (a picture being drawn) mapped at WA_X86_BLOB_VA. */
-static const uint8_t *g_blob;
-static size_t g_blob_len;
-void wa_x86_map_blob(const uint8_t *buf, size_t len) { g_blob = buf; g_blob_len = buf ? len : 0; }
+/* Read-only buffers of the port (pictures being drawn) mapped at WA_X86_BLOB_VA
+ * + slot * WA_X86_BLOB_SLOT. */
+#define BLOB_SLOTS 4
+static const uint8_t *g_blob[BLOB_SLOTS];
+static size_t g_blob_len[BLOB_SLOTS];
+void wa_x86_map_blob_at(int slot, const uint8_t *buf, size_t len) {
+    if (slot < 0 || slot >= BLOB_SLOTS) return;
+    if (len > WA_X86_BLOB_SLOT) len = WA_X86_BLOB_SLOT;
+    g_blob[slot] = buf;
+    g_blob_len[slot] = buf ? len : 0;
+}
+void wa_x86_map_blob(const uint8_t *buf, size_t len) { wa_x86_map_blob_at(0, buf, len); }
+static int blob_rd(uint32_t a, uint8_t *v) {
+    if (a < WA_X86_BLOB_VA || a >= WA_X86_BLOB_VA + BLOB_SLOTS * WA_X86_BLOB_SLOT) return 0;
+    uint32_t o = a - WA_X86_BLOB_VA, k = o / WA_X86_BLOB_SLOT;
+    o %= WA_X86_BLOB_SLOT;
+    *v = (g_blob[k] && o < g_blob_len[k]) ? g_blob[k][o] : 0;
+    return 1;
+}
 
 static uint8_t *surf_at(uint32_t a) {
     for (int i = 0; i < 2; i++) {
@@ -99,6 +115,17 @@ void x86_bridge_choice_run(void) {
     eax = (uint32_t)(r < 0 ? 0 : r);
 }
 
+void x86_tick_store(void) {
+    wa_x86_wr(wa_x86_rd(esp + 4, 4), 4, wa_ticks_ms());
+}
+
+void x86_tick_wait(void) {
+    uint32_t ms = wa_x86_rd(esp + 4, 4), t0 = wa_x86_rd(esp + 8, 4), now = wa_ticks_ms();
+    uint32_t end = t0 + ms;
+    if (!ms || now >= end) { eax = 0; return; }   /* unsigned, as 0x437ed0 compares */
+    eax = (end - now) <= 1000000u ? 1u : 0u;
+}
+
 void x86_bad(uint32_t where) {
     fprintf(stderr, "[x86] unsupported path at 0x%x\n", (unsigned)where);
     wa_scan_note("x86-bad", "unsupported path");
@@ -120,7 +147,8 @@ static uint8_t rd8_init(uint32_t a) {
 static uint8_t rd8(uint32_t a) {
     if (a >= STK_TOP - STK_SIZE && a < STK_TOP) return g_stack[a - (STK_TOP - STK_SIZE)];
     if (a >= WA_X86_SURF_VA && a < WA_X86_SURF_VA + 0x00200000u) { uint8_t *s = surf_at(a); return s ? *s : 0; }
-    if (g_blob && a >= WA_X86_BLOB_VA && a < WA_X86_BLOB_VA + g_blob_len) return g_blob[a - WA_X86_BLOB_VA];
+    uint8_t bv;
+    if (blob_rd(a, &bv)) return bv;
     if (g_eve_map && a >= EVE_VA && a < EVE_VA + g_eve_len) return g_eve_map[a - EVE_VA];
     if (a >= WA_X86_SAVE_VA && a < WA_X86_SAVE_VA + WA_SAV_SLOT_SIZE)
         return g_wa_state.raw[a - WA_X86_SAVE_VA];

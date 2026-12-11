@@ -1,263 +1,164 @@
+/* Weather: snow, rain and the heavy snow "snowex", as the exe runs them.
+ *
+ * The exe's own code is used (lifted into src/x86_logic.c):
+ *   init 0x428d70 / 0x4296e0 / 0x429f30, frames from WASYS1 n2sno000.gad (0x428dd0, 0x429f90)
+ *   snow   start 0x428e60(mode, wait)  stop 0x428f90(mode)  wait 0x428e20(ms)
+ *   rain   start 0x429740(mode, wait)  stop 0x429840(mode)  wait 0x429700(ms)
+ *   snowex start 0x42a020(mode, wait)  stop 0x42a150(mode)  wait 0x429fe0(ms)
+ *   each redraw (0x424c20): update 0x429340 / 0x429af0 / 0x42a530, then draw
+ *   0x429560 / 0x429d20 / 0x42a750 with layer 0 (behind the characters) and 1;
+ *   a flake lights the colour under it through tables from the palette (0x425a00).
+ * Start mode 0 begins with none falling, 1 with the screen already full; stop
+ * mode 0 ends at once, 1 lets the flakes fall out. [0x47138c] holds the kind
+ * and [0x471390] the wait with the save; a loaded game starts it again in mode 1.
+ */
 #include "effects.h"
+#include "exe_data.h"
 #include "gfx.h"
+#include "scan.h"
 #include "wa.h"
+#include "x86_logic.h"
 
-#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define WA_MAX_PARTICLES 96
+#define N_PIX (WA_SCREEN_W * WA_SCREEN_H)
+#define SNO_VA (WA_X86_BLOB_VA + WA_X86_BLOB_SLOT)   /* blob slot 1 */
 
-typedef struct {
-    float x, y;
-    float vx, vy;
-    int   frame;
-    float phase;
-    int   active;
-} WaParticle;
+static uint8_t *g_sno;
+static size_t   g_sno_n;
+static int      g_ready;        /* init done (Ver.2.01 exe and the gad found) */
+static int      g_live;         /* a start since init: run the frame functions */
+static uint8_t  g_under[N_PIX]; /* the picture before the characters (compose_scene) */
+static uint8_t  g_after[N_PIX]; /* the picture compose_scene left */
+static int      g_marked;
+static uint8_t  g_out[N_PIX];
+static WaPalEntry g_pal_seen[256];
+static int      g_pal_ok;
 
-static WaWeatherType g_weather = WA_WEATHER_NONE;
-static WaParticle    g_parts[WA_MAX_PARTICLES];
-static uint8_t      *g_sno_gad = NULL;
-static size_t        g_sno_sz  = 0;
-static uint32_t      g_rng     = 0x19980501u;
-static uint32_t      g_last_ms = 0;
-static int           g_snow_spawn_ms = 640;
-static uint32_t      g_spawn_accum_ms = 0;
-/* The exe's snow interval: [0x459da0] now and [0x459db0] the target (#snow_wait),
- * default 80 ms; the port's flakes run at 8x that interval (640 for 80). */
-static int           g_snow_cur = 80, g_snow_target = 80;
-static uint32_t      g_snow_step_ms = 0;
+static const uint32_t k_start[3] = {0x428e60u, 0x429740u, 0x42a020u};
+static const uint32_t k_stop[3]  = {0x428f90u, 0x429840u, 0x42a150u};
+static const uint32_t k_wait[3]  = {0x428e20u, 0x429700u, 0x429fe0u};
 
-static uint32_t lcg_next(void) {
-    g_rng = g_rng * 1664525u + 1013904223u;
-    return g_rng;
-}
-
-static float rand_f(float lo, float hi) {
-    return lo + (float)(lcg_next() & 0xFFFFu) / 65535.0f * (hi - lo);
-}
-
-static void init_particle(WaParticle *p, WaWeatherType type, float y_pos) {
-    p->active = 1;
-    p->x = rand_f(0.0f, (float)WA_SCREEN_W);
-    p->y = y_pos;
-    p->phase = rand_f(0.0f, 6.28318f);
-    p->frame = (int)(lcg_next() % 6u);
-    if (type == WA_WEATHER_RAIN) {
-        p->vx = -150.0f;
-        p->vy = rand_f(660.0f, 960.0f);
-    } else if (type == WA_WEATHER_SNOWEX) {
-        p->vx = rand_f(-35.0f, -10.0f);
-        p->vy = rand_f(75.0f, 125.0f);
-    } else {
-        /* Original 0x4290a0 / 0x4290cc / 0x429117 fall speeds: ~38..72 px/s */
-        p->vx = rand_f(-10.0f, 10.0f);
-        p->vy = rand_f(38.0f, 72.0f);
-    }
-}
-
-static void reset_particles(WaWeatherType type) {
-    int count = (type == WA_WEATHER_SNOWEX) ? WA_MAX_PARTICLES : 48;
-    memset(g_parts, 0, sizeof(g_parts));
-    g_last_ms = wa_ticks_ms();
-    g_spawn_accum_ms = 0;
-    g_snow_spawn_ms = (type == WA_WEATHER_SNOWEX) ? 100 : 640;
-
-    if (type == WA_WEATHER_SNOW) {
-        /* Original 0x428e60(0, 640) starts with 0 active flakes and spawns from y = -16 */
-        return;
-    }
-
-    for (int i = 0; i < count; i++) {
-        init_particle(&g_parts[i], type, rand_f(0.0f, (float)WA_SCREEN_H));
+/* 0x428dd0 / 0x429f90: the 9 frame pointers of the flakes, gad at SNO_VA */
+static void set_frames(uint32_t gad_struct, uint32_t first, uint32_t end) {
+    wa_x86_wr(gad_struct + 4u, 4, SNO_VA);
+    uint32_t count = g_sno_n >= 4 ? (uint32_t)(g_sno[0] | g_sno[1] << 8 | g_sno[2] << 16 | (uint32_t)g_sno[3] << 24) : 0;
+    uint32_t i = 0;
+    for (uint32_t a = first; a < end; a += 0x34u, i++) {
+        uint32_t off = 0;
+        if (i < count && 8u + 4u * i <= g_sno_n)
+            off = (uint32_t)(g_sno[4 + 4 * i] | g_sno[5 + 4 * i] << 8 | g_sno[6 + 4 * i] << 16 | (uint32_t)g_sno[7 + 4 * i] << 24);
+        wa_x86_wr(a, 4, off ? SNO_VA + off : 0);
     }
 }
 
 void wa_fx_init(void) {
-    g_weather = WA_WEATHER_NONE;
-    g_last_ms = 0;
-    g_snow_spawn_ms = 640;
-    g_snow_cur = g_snow_target = 80;   /* 0x428d70 */
-    g_spawn_accum_ms = 0;
-    memset(g_parts, 0, sizeof(g_parts));
-    if (!g_sno_gad) {
-        g_sno_gad = wa_pak_load("WASYS1.pak", "n2sno000.gad", &g_sno_sz);
-    }
+    g_ready = g_live = g_marked = g_pal_ok = 0;
+    if (g_wa_exe_version != WA_VER_201) return;
+    if (!g_sno) g_sno = wa_pak_load("WASYS1.pak", "n2sno000.gad", &g_sno_n);
+    if (!g_sno) return;
+    wa_x86_map_blob_at(1, g_sno, g_sno_n);
+    wa_x86_call(0x428d70u, 0);
+    wa_x86_call(0x4296e0u, 0);
+    wa_x86_call(0x429f30u, 0);
+    set_frames(0x459d98u, 0x459dd4u, 0x459fa8u);
+    set_frames(0x45f418u, 0x45f454u, 0x45f628u);
+    g_ready = 1;
 }
 
 void wa_fx_shutdown(void) {
-    free(g_sno_gad);
-    g_sno_gad = NULL;
-    g_sno_sz = 0;
-    g_weather = WA_WEATHER_NONE;
+    wa_x86_map_blob_at(1, NULL, 0);
+    free(g_sno);
+    g_sno = NULL;
+    g_sno_n = 0;
+    g_ready = g_live = 0;
 }
 
-void wa_fx_set_weather(WaWeatherType type) {
-    g_weather = type;
-    if (type != WA_WEATHER_NONE) {
-        reset_particles(type);
-    }
+void wa_fx_start(int kind, int mode, int wait) {
+    if (!g_ready || kind < 0 || kind > 2) return;
+    wa_x86_call(k_start[kind], 2, mode, wait);
+    /* 0x4259b0("wasys1.pak", "n2pal%03d.c16", 2, 1): the flake colours 220..227 */
+    wa_gfx_load_c16("WASYS1.pak", "n2pal002.c16", 0);
+    memcpy(&g_wa_pal_cur[220], &g_wa_pal[220], 8 * sizeof(WaPalEntry));
+    g_live = 1;
 }
 
-/* #snow_wait (0x428e20): 0 means 80, kept within 50..3000; it takes effect at
- * once unless the snow is still starting ([0x459dac]), which the port has not */
-void wa_fx_set_snow_wait(int ms) {
-    if (ms == 0) ms = 80;
-    if (ms < 50) ms = 50;
-    if (ms > 3000) ms = 3000;
-    g_snow_target = g_snow_cur = ms;
-    g_snow_spawn_ms = ms * 8;
+void wa_fx_stop(int kind, int mode) {
+    if (!g_ready || kind < 0 || kind > 2) return;
+    wa_x86_call(k_stop[kind], 1, mode);
 }
 
-void wa_fx_set_snow_rate(int spawn_interval_ms) {
-    if (spawn_interval_ms < 16) spawn_interval_ms = 16;
-    g_snow_spawn_ms = spawn_interval_ms;
+void wa_fx_stop_all(int mode) {
+    for (int k = 0; k < 3; k++) wa_fx_stop(k, mode);
+}
+
+void wa_fx_wait(int kind, int ms) {
+    if (!g_ready || kind < 0 || kind > 2) return;
+    wa_x86_call(k_wait[kind], 1, ms);
+}
+
+void wa_fx_restore(void) {   /* 0x401860: a loaded game's weather, filled at once */
+    if (!g_ready) return;
+    int kind = (int)wa_x86_rd(0x47138cu, 4), wait = (int)wa_x86_rd(0x471390u, 4);
+    wa_fx_stop_all(0);
+    if (kind >= 1 && kind <= 3) wa_fx_start(kind - 1, 1, wait);
 }
 
 WaWeatherType wa_fx_get_weather(void) {
-    return g_weather;
+    if (!g_ready) return WA_WEATHER_NONE;
+    uint32_t k = wa_x86_rd(0x47138cu, 4);
+    return k <= 3 ? (WaWeatherType)k : WA_WEATHER_NONE;
 }
 
-static void draw_snow_sprite(uint32_t *argb, int cx, int cy, int frame) {
-    if (g_sno_gad) {
-        size_t fsz = 0;
-        uint32_t n = wa_gad_frame_count(g_sno_gad, g_sno_sz);
-        if (n > 0) {
-            const uint8_t *grp = wa_gad_get_frame(g_sno_gad, g_sno_sz, (uint32_t)frame % n, &fsz);
-            if (grp && fsz >= 4) {
-                int w = (int)grp[0] | ((int)grp[1] << 8);
-                int h = (int)grp[2] | ((int)grp[3] << 8);
-                if (w > 0 && h > 0 && (size_t)w * (size_t)h + 4u <= fsz) {
-                    const uint8_t *px = grp + 4;
-                    int x0 = cx - w / 2, y0 = cy - h / 2;
-                    for (int j = 0; j < h; j++) {
-                        int dy = y0 + j;
-                        if (dy < 0 || dy >= WA_SCREEN_H) continue;
-                        for (int i = 0; i < w; i++) {
-                            int dx = x0 + i;
-                            if (dx < 0 || dx >= WA_SCREEN_W) continue;
-                            if (px[j * w + i] != 0) {
-                                argb[dy * WA_SCREEN_W + dx] = 0xFFF4F8FFu;
-                            }
-                        }
-                    }
-                    return;
-                }
-            }
-        }
-    }
-    /* Fallback 3x3 snowflake */
-    for (int j = -1; j <= 1; j++) {
-        int dy = cy + j;
-        if (dy < 0 || dy >= WA_SCREEN_H) continue;
-        for (int i = -1; i <= 1; i++) {
-            int dx = cx + i;
-            if (dx >= 0 && dx < WA_SCREEN_W) argb[dy * WA_SCREEN_W + dx] = 0xFFFFFFFFu;
-        }
-    }
+void wa_fx_set_weather(WaWeatherType type) {   /* the debug menu: as #snow / #rain / #snowex */
+    wa_fx_stop_all(0);
+    if (type != WA_WEATHER_NONE) wa_fx_start((int)type - 1, 1, 0);
 }
 
-void wa_fx_draw_weather(uint32_t *argb) {
-    if (g_weather == WA_WEATHER_NONE || !argb) return;
-    int count = (g_weather == WA_WEATHER_SNOWEX) ? WA_MAX_PARTICLES : 48;
+void wa_fx_mark_under(const uint8_t *fb) { memcpy(g_under, fb, sizeof(g_under)); }
+void wa_fx_mark_after(const uint8_t *fb) { memcpy(g_after, fb, sizeof(g_after)); g_marked = 1; }
 
-    uint32_t now = wa_ticks_ms();
-    uint32_t dt_ms = 0;
-    if (g_last_ms == 0) {
-        g_last_ms = now;
-    } else if (now > g_last_ms) {
-        dt_ms = now - g_last_ms;
-        if (dt_ms > 100u) dt_ms = 100u;
-        g_last_ms = now;
+/* 0x425a00 (after each palette load, 0x425b10): the flakes light what is under
+ * them through tables made from the palette [0x4743a0] (0x437990, 0x437b50) */
+static void sync_tables(void) {
+    if (g_pal_ok && memcmp(g_pal_seen, g_wa_pal, sizeof(g_pal_seen)) == 0) return;
+    memcpy(g_pal_seen, g_wa_pal, sizeof(g_pal_seen));
+    g_pal_ok = 1;
+    for (uint32_t i = 0; i < 256; i++) {
+        uint32_t v = g_wa_pal[i].r | (uint32_t)g_wa_pal[i].g << 8 | (uint32_t)g_wa_pal[i].b << 16;
+        wa_x86_wr(0x4743a0u + 4u * i, 4, v);
     }
-    float dt = (float)dt_ms * 0.001f;
-
-    if (g_weather == WA_WEATHER_SNOW) {
-        /* 0x429495: once a second the interval moves a tenth of the way (>= 1) */
-        g_snow_step_ms += dt_ms;
-        while (g_snow_step_ms >= 1000u) {
-            g_snow_step_ms -= 1000u;
-            int d = g_snow_target - g_snow_cur, st = (d < 0 ? -d : d) / 10;
-            if (st < 1) st = 1;
-            if (d > 0) g_snow_cur = g_snow_cur + st > g_snow_target ? g_snow_target : g_snow_cur + st;
-            else if (d < 0) g_snow_cur = g_snow_cur - st < g_snow_target ? g_snow_target : g_snow_cur - st;
-            if (d) g_snow_spawn_ms = g_snow_cur * 8;
-        }
-        g_spawn_accum_ms += dt_ms;
-        while (g_spawn_accum_ms >= (uint32_t)g_snow_spawn_ms) {
-            g_spawn_accum_ms -= (uint32_t)g_snow_spawn_ms;
-            for (int i = 0; i < count; i++) {
-                if (!g_parts[i].active) {
-                    init_particle(&g_parts[i], WA_WEATHER_SNOW, -16.0f);
-                    break;
-                }
-            }
-        }
-    }
-
-    for (int i = 0; i < count; i++) {
-        WaParticle *p = &g_parts[i];
-        if (!p->active) continue;
-
-        p->phase += 2.2f * dt;
-        if (g_weather == WA_WEATHER_RAIN) {
-            p->x += p->vx * dt;
-            p->y += p->vy * dt;
-            int x0 = (int)p->x, y0 = (int)p->y;
-            for (int k = 0; k < 10; k++) {
-                int rx = x0 - k / 4;
-                int ry = y0 + k;
-                if (rx >= 0 && rx < WA_SCREEN_W && ry >= 0 && ry < WA_SCREEN_H) {
-                    argb[ry * WA_SCREEN_W + rx] = 0xFFB8D4F0u;
-                }
-            }
-        } else {
-            float sway = (g_weather == WA_WEATHER_SNOWEX) ? 18.0f : 12.0f;
-            p->x += (p->vx + sinf(p->phase) * sway) * dt;
-            p->y += p->vy * dt;
-            draw_snow_sprite(argb, (int)p->x, (int)p->y, p->frame);
-        }
-
-        if (p->y >= WA_SCREEN_H + 16) {
-            init_particle(p, g_weather, -16.0f);
-        }
-        if (p->x < -8) p->x += WA_SCREEN_W + 16;
-        if (p->x >= WA_SCREEN_W + 8) p->x -= WA_SCREEN_W + 16;
-    }
+    wa_x86_call(0x425a00u, 0);
 }
 
-void wa_fx_shake(int intensity, int duration_ms) {
-    if (intensity <= 0) intensity = 6;
-    uint32_t start = wa_ticks_ms();
-    int dir = 1;
-    while (wa_ticks_ms() - start < (uint32_t)duration_ms) {
-        WaInput in;
-        wa_poll_input(&in);
-        if (in.quit || in.key_skip) break;
-        /* Shift framebuffer vertically by +/- intensity */
-        int dy = dir * intensity;
-        dir = -dir;
-        if (dy > 0) {
-            memmove(g_wa_fb + dy * WA_SCREEN_W, g_wa_fb,
-                    (size_t)(WA_SCREEN_H - dy) * WA_SCREEN_W);
-        } else {
-            int ady = -dy;
-            memmove(g_wa_fb, g_wa_fb + ady * WA_SCREEN_W,
-                    (size_t)(WA_SCREEN_H - ady) * WA_SCREEN_W);
-        }
-        wa_present();
-        wa_sleep_ms(32);
-    }
+static void draw_layer(int layer) {
+    wa_x86_call(0x429560u, 1, layer);
+    wa_x86_call(0x429d20u, 1, layer);
+    wa_x86_call(0x42a750u, 1, layer);
 }
 
-void wa_fx_blind_wipe(int steps) {
-    if (steps <= 0) steps = 16;
-    for (int s = 0; s < steps; s++) {
-        for (int y = s; y < WA_SCREEN_H; y += steps) {
-            wa_gfx_hline(0, WA_SCREEN_W - 1, y, 0);
-        }
-        wa_present();
-        if (wa_wait_ms_skippable(20)) break;
-    }
+const uint8_t *wa_fx_frame(const uint8_t *fb) {
+    if (!g_ready || !g_live || g_wa_scan) return fb;
+    wa_x86_call(0x429340u, 0);
+    wa_x86_call(0x429af0u, 0);
+    wa_x86_call(0x42a530u, 0);
+    sync_tables();
+    /* the characters over layer 0 where the picture is still the composed one;
+     * otherwise (a wipe or a dump drew into it) both layers on top */
+    int split = g_marked && memcmp(fb, g_after, sizeof(g_after)) == 0;
+    memcpy(g_out, split ? g_under : fb, sizeof(g_out));
+    wa_x86_map_surface(0, g_out, WA_SCREEN_W, WA_SCREEN_H);
+    wa_x86_wr(0x46b1b0u, 4, WA_X86_SURF_VA);
+    wa_x86_wr(0x472ad8u, 4, WA_SCREEN_W);
+    wa_x86_wr(0x472ae4u, 4, WA_SCREEN_H);
+    wa_x86_wr(0x468224u, 4, 0); wa_x86_wr(0x468220u, 4, 0);
+    wa_x86_wr(0x467dc0u, 4, WA_SCREEN_W - 1); wa_x86_wr(0x467db8u, 4, WA_SCREEN_H - 1);
+    draw_layer(0);
+    if (split)
+        for (int i = 0; i < N_PIX; i++)
+            if (g_after[i] != g_under[i]) g_out[i] = g_after[i];
+    draw_layer(1);
+    wa_x86_map_surface(0, NULL, 0, 0);
+    return g_out;
 }

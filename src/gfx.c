@@ -1,4 +1,5 @@
 #include "gfx.h"
+#include "effects.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -323,8 +324,9 @@ void wa_gfx_render_argb(uint32_t *argb) {
         }
         lut[i] = 0xFF000000u | ((uint32_t)c[0] << 16) | ((uint32_t)c[1] << 8) | (uint32_t)c[2];
     }
+    const uint8_t *src = wa_fx_frame(g_wa_fb);   /* with the weather drawn in */
     for (int i = 0; i < WA_SCREEN_W * WA_SCREEN_H; i++) {
-        argb[i] = lut[g_wa_fb[i]];
+        argb[i] = lut[src[i]];
     }
     if (g_blend_mode == 1 && g_blend_from) {
         int a = g_blend_param;

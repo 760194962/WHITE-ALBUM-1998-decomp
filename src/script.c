@@ -143,6 +143,7 @@ static void compose_scene(void) {
     if (g_bg_grp) {
         wa_gfx_blit_grp(g_bg_grp, g_bg_sz, g_bg_ox, g_bg_oy, -1);
     }
+    wa_fx_mark_under(g_wa_fb);   /* the back flakes fall behind what follows */
     for (int i = 0; i < WA_MAX_CHARS; i++) {
         if (!g_chars[i].grp || g_chars[i].grp_sz < 4) continue;
         int w = (int)rd_u16(g_chars[i].grp + 0);
@@ -155,6 +156,7 @@ static void compose_scene(void) {
         wa_gfx_blit_grp(g_chars[i].grp, g_chars[i].grp_sz, dx, dy, 0);
     }
     if (g_scene_hook) g_scene_hook();
+    wa_fx_mark_after(g_wa_fb);
 }
 
 static void load_c16_into_pal(const char *pak, const char *name, WaPalEntry pal[256]) {
@@ -528,7 +530,7 @@ void wa_script_scene(int kind, int id, int out, int in, int col) {
     static const char *const grp[4] = {"n2bg%04d.grp", "n2eg%03d.grp", "n2hg%03d.grp", "n2ed%03d.grp"};
     static const char *const c16[4] = {"n2bg%04d.c16", "n2eg%03d.c16", "n2hg%03d.c16", "n2ed%03d.c16"};
     if (kind < 0 || kind > 3) return;
-    if (out != 0) wa_fx_set_weather(WA_WEATHER_NONE);   /* 0x405287: the weather goes with the old picture */
+    if (out != 0) wa_fx_stop_all(0);   /* 0x405287: the weather goes with the old picture */
     g_bg_keep_off = (out == 0);                         /* 0x4052a1: the scroll stays without an exit */
     scene_change(pak[kind], grp[kind], c16[kind], id, out, in, col);
     g_bg_keep_off = 0;
@@ -944,13 +946,11 @@ static void handle_command(const char **pp, int *quit_flag) {
         }
     } else if (strcmp(cmd, "event") == 0) {
         (void)parse_int_arg(&p);           /* 0x438be0 is an empty function */
-    } else if (strcmp(cmd, "snow_wait") == 0) {
+    } else if (strcmp(cmd, "snow_wait") == 0 || strcmp(cmd, "rain_wait") == 0 ||
+               strcmp(cmd, "snowex_wait") == 0) {
+        /* 0x428e20 / 0x429700 / 0x429fe0: the wait is kept with the save [0x471390] */
         int v = parse_int_arg(&p);
-        wa_fx_set_snow_wait(v < 0 ? 0 : v);
-        if (v == 0) v = 80;
-        if (v < 50) v = 50;
-        if (v > 3000) v = 3000;
-        wa_x86_wr(0x471390u, 4, (uint32_t)v);   /* kept with the save */
+        wa_fx_wait(cmd[1] == 'a' ? WA_FX_RAIN : cmd[4] == 'e' ? WA_FX_SNOWEX : WA_FX_SNOW, v < 0 ? 0 : v);
     } else if (strcmp(cmd, "m") == 0) {
         int v = parse_int_arg(&p);
         if (!g_wa_scan) sway(v);
@@ -993,15 +993,19 @@ static void handle_command(const char **pp, int *quit_flag) {
     } else if (strcmp(cmd, "wait") == 0 || strcmp(cmd, "kwait") == 0) {
         int t = parse_int_arg(&p);
         if (t > 0) wa_wait_ms_skippable((uint32_t)t * 16u);
-    } else if (strcmp(cmd, "snow_start") == 0 || strcmp(cmd, "snow") == 0) {
-        wa_fx_set_weather(WA_WEATHER_SNOW);
-    } else if (strcmp(cmd, "rain_start") == 0 || strcmp(cmd, "rain") == 0) {
-        wa_fx_set_weather(WA_WEATHER_RAIN);
-    } else if (strcmp(cmd, "snowex_start") == 0 || strcmp(cmd, "snowex") == 0) {
-        wa_fx_set_weather(WA_WEATHER_SNOWEX);
+    } else if (strcmp(cmd, "snow_start") == 0 || strcmp(cmd, "rain_start") == 0 ||
+               strcmp(cmd, "snowex_start") == 0) {
+        /* 0x430fb5..: start mode wait */
+        int kind = cmd[1] == 'a' ? WA_FX_RAIN : cmd[4] == 'e' ? WA_FX_SNOWEX : WA_FX_SNOW;
+        int mode = parse_int_arg(&p), wait = parse_int_arg(&p);
+        wa_fx_start(kind, mode < 0 ? 0 : mode, wait < 0 ? 0 : wait);
+    } else if (strcmp(cmd, "snow") == 0 || strcmp(cmd, "rain") == 0 || strcmp(cmd, "snowex") == 0) {
+        /* 0x43126d..: the bare forms start full, 0x42a020(1, 0) etc. */
+        wa_fx_start(cmd[0] == 'r' ? WA_FX_RAIN : cmd[4] == 'e' ? WA_FX_SNOWEX : WA_FX_SNOW, 1, 0);
     } else if (strcmp(cmd, "snow_stop") == 0 || strcmp(cmd, "rain_stop") == 0 ||
                strcmp(cmd, "snowex_stop") == 0) {
-        wa_fx_set_weather(WA_WEATHER_NONE);
+        int mode = parse_int_arg(&p);
+        wa_fx_stop(cmd[1] == 'a' ? WA_FX_RAIN : cmd[4] == 'e' ? WA_FX_SNOWEX : WA_FX_SNOW, mode < 0 ? 0 : mode);
     } else if (strcmp(cmd, "doki") == 0) {
         /* 0x4237b0: [0x471448] = n (0 when bare), so the panel face follows the
          * karma as well as the HP (0x423030); no shake */

@@ -13,6 +13,8 @@ void     x86_memcpy(void);   /* args on the emulated stack: (dst, src, n) */
 void     x86_strcpy(void);   /* (dst, src) */
 void     x86_bridge_choice_text(void);   /* 0x418870(idx, text): choice line (0 = prompt) */
 void     x86_bridge_choice_run(void);    /* 0x419150(0): run the choice menu, eax = index */
+void     x86_tick_store(void);   /* 0x437ec0(p): *p = GetTickCount() */
+void     x86_tick_wait(void);    /* 0x437ed0(ms, t0): eax = 1 while ms have not passed since t0 */
 extern uint32_t x86_exit;                /* EVE loop address an opcode handler jumped to */
 void     x86_bad(uint32_t where);
 #define X86_BAD(a) x86_bad(a)

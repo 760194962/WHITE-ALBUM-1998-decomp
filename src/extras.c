@@ -116,7 +116,5 @@ void wa_run_sound_mode(void) {
 }
 
 void wa_run_staff_roll(void) {
-    wa_fx_set_weather(WA_WEATHER_SNOW);
     wa_run_ending(1);
-    wa_fx_set_weather(WA_WEATHER_NONE);
 }

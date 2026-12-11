@@ -509,7 +509,7 @@ void wa_run_ending(int cleared_before) {
     wa_script_ending_hooks(layers_draw, layers_pal);
     g_wa_fade_redraw = wa_script_compose;
 
-    wa_fx_set_weather(WA_WEATHER_NONE);
+    wa_fx_stop_all(0);
     load_pal("WASYS1.pak", "n2pal000.c16");      /* 0x4259b0 */
     wa_script_scene(3, 0, 41, 0, 1);             /* out to white */
     wa_bgm_play(24, 0);                          /* 0x42af10(.., 0x18, ..) */
@@ -543,7 +543,7 @@ void wa_run_ending(int cleared_before) {
 
     wait_until(116500);
     if (!g_abort) {
-        wa_fx_set_weather(WA_WEATHER_SNOWEX);    /* 0x42a020(2, 0) */
+        wa_fx_start(WA_FX_SNOWEX, 2, 0);         /* 0x42a020(2, 0) */
         wa_script_bg_move(0, -960, 0);           /* 0x405e50 */
         scene(1400, 0, 41, 1, 0);
         if (!g_abort) wa_script_bg_move(0, 0, 16);
@@ -567,7 +567,7 @@ void wa_run_ending(int cleared_before) {
     g_cat_pal = g_stf_pal = 0;
     wa_bgm_fadeout(2000);                        /* 0x42b0f0 */
     wa_script_scene(3, 19, 0, 41, 1);
-    wa_fx_set_weather(WA_WEATHER_SNOW);          /* 0x428e60(2, 0) */
+    wa_fx_start(WA_FX_SNOW, 2, 0);               /* 0x428e60(2, 0) */
     wait_ms(1000);
     g_abort = 0;
     g_key_held = 1;
@@ -576,7 +576,7 @@ void wa_run_ending(int cleared_before) {
         tick();
         if (g_shot_dir && wa_ticks_ms() - g_t0 > 312000) break;
     }
-    wa_fx_set_weather(WA_WEATHER_NONE);
+    wa_fx_stop_all(0);
     wa_bgm_stop();
     wa_script_ending_hooks(NULL, NULL);
     g_wa_fade_redraw = NULL;

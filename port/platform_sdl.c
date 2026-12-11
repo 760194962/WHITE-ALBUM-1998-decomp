@@ -204,7 +204,6 @@ void wa_present(void) {
     if (!g_argb || g_wa_scan) return;
     wa_script_sync_tone();
     wa_gfx_render_argb(g_argb);
-    wa_fx_draw_weather(g_argb);
     wa_script_draw_overlay(g_argb);
     debug_menu_draw(g_argb, WA_SCREEN_W, WA_SCREEN_H);
     if (!g_headless && g_tex && g_ren) {
@@ -232,7 +231,6 @@ int wa_save_screenshot_bmp(const char *path) {
     if (!g_argb || !path) return -1;
     wa_script_sync_tone();
     wa_gfx_render_argb(g_argb);
-    wa_fx_draw_weather(g_argb);
     wa_script_draw_overlay(g_argb);
     debug_menu_draw(g_argb, WA_SCREEN_W, WA_SCREEN_H);
     FILE *fp = fopen(path, "wb");
@@ -496,7 +494,6 @@ int main(int argc, char **argv) {
     g_argb = (uint32_t *)calloc(WA_SCREEN_W * WA_SCREEN_H, sizeof(uint32_t));
     wa_state_reset();
     wa_gfx_init();
-    wa_fx_init();
     wa_font_init(font_path);
     wa_script_init();
 
@@ -531,6 +528,7 @@ int main(int argc, char **argv) {
         return wa_x86_selftest(argv[i + 1], argv[i + 2], (uint32_t)strtoul(argv[i + 3], NULL, 0), n, a) ? 1 : 0;
     }
 
+    wa_fx_init();   /* the exe's weather code: needs the exe loaded */
     if (dump_ending_dir) {
         g_vclock = 1;
         wa_ending_set_shots(dump_ending_dir);

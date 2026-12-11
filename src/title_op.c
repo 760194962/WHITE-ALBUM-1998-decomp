@@ -603,12 +603,12 @@ void wa_run_opening(void) {
     uint32_t wall_t0 = wa_ticks_ms();
 
     /* 0x0041e788: Start snow (0x428e60(0, 640): 0 active flakes, 640ms interval) & show n2op000 */
-    wa_fx_set_weather(WA_WEATHER_SNOW);
+    wa_fx_start(WA_FX_SNOW, 0, 640);
     op_show_cut(&cur, 0);
 
     /* 0x0041e79f (2,000 ms): 0x428e20(100) ramps up snow spawn rate to 100ms */
     op_wait_until(wall_t0, 2000u, &skipped);
-    wa_fx_set_snow_rate(100);
+    wa_fx_wait(WA_FX_SNOW, 100);
 
     /* 0x0041e7b6 (8,700 ms): 0x416b83 (0xd) 1,500ms L->R feathered alpha sweep to n2op018 */
     op_wait_until(wall_t0, 8700u, &skipped);
@@ -621,7 +621,7 @@ void wa_run_opening(void) {
     /* 0x0041e857 (26,700 ms): Fade n2op002 to black, stop snow, fade in n2op003 */
     op_wait_until(wall_t0, 26700u, &skipped);
     op_fade_to(0, 0, 0, 600, wall_t0, &skipped);
-    wa_fx_set_weather(WA_WEATHER_NONE);
+    wa_fx_stop(WA_FX_SNOW, 0);
     if (!skipped && op_load_slot(&cur, 3) == 0) {
         wa_gfx_blit_grp(cur.grp, cur.sz, 0, 0, -1);
         op_fade_in_from(0, 0, 0, 300, wall_t0, &skipped);
@@ -697,11 +697,12 @@ void wa_run_opening(void) {
 
     /* 0x0041ee3d (103,600 ms): n2op020 (640x1440) at y=-960 + blizzard snowex + fade from black */
     op_wait_until(wall_t0, 103600u, &skipped);
-    wa_fx_set_weather(WA_WEATHER_SNOWEX);
+    wa_fx_start(WA_FX_SNOWEX, 0, 240);
     if (!skipped && op_load_slot(&cur, 20) == 0) {
         wa_gfx_blit_grp(cur.grp, cur.sz, 0, -960, -1);
         op_fade_in_from(0, 0, 0, 1500, wall_t0, &skipped);
     }
+    if (!skipped) wa_fx_wait(WA_FX_SNOWEX, 60);   /* 0x41ee80 */
 
     /* 0x0041ee8d (105,700 ms): Vertical scroll y = -960 -> 0 over 16,500ms under blizzard */
     op_wait_until(wall_t0, 105700u, &skipped);
@@ -716,7 +717,7 @@ void wa_run_opening(void) {
     /* 0x0041eed2 (130,000 ms): End OP */
     op_wait_until(wall_t0, 130000u, &skipped);
     wa_gfx_blend_stop();
-    wa_fx_set_weather(WA_WEATHER_NONE);
+    wa_fx_stop_all(0);
     wa_gfx_fade_to_black(8);
     wa_bgm_stop();
     free(snap);
