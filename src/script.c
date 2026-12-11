@@ -84,28 +84,22 @@ static int        g_choice_sel    = 0;
 static char       g_choice_prompt[128];
 static char       g_choice_text[WA_MAX_CHOICES][128];
 
-/* Speaker name table (Shift-JIS, matches WhiteAlb.exe 0x44bcf0 + 0x441370):
- *   0=由綺, 1=理奈, 2=はるか, 3=美咲, 4=マナ, 5=弥生, 6=彰, 7=英二, 8=主人公,
- *   9=男, 10=女, 11=？, 12=女の子, 13=親父, 14=のぶこ, 15=イヅミ, 16=マスター */
-static const char * const k_speaker_names[17] = {
-    "\x97\x52\x8b\x5d",                 /* 0: 由綺 */
-    "\x97\x9d\x93\xe0",                 /* 1: 理奈 */
-    "\x82\xcd\x82\xe9\x82\xa9",         /* 2: はるか */
-    "\x94\xfc\x8d\xe7",                 /* 3: 美咲 */
-    "\x83\x7d\x83\x69",                 /* 4: マナ */
-    "\x96\xed\x90\xb6",                 /* 5: 弥生 */
-    "\x8f\xb2",                         /* 6: 彰 */
-    "\x89\x70\x93\xf1",                 /* 7: 英二 */
-    "",                                 /* 8: protagonist */
-    "\x92\x6a",                         /* 9: 男 */
-    "\x8f\x97",                         /* 10: 女 */
-    "\x81\x48",                         /* 11: ？ */
-    "\x8f\x97\x82\xcc\x8e\x71",         /* 12: 女の子 */
-    "\x90\x65\x95\x83",                 /* 13: 親父 */
-    "\x82\xcc\x82\xd4\x82\xb1",         /* 14: のぶこ */
-    "\x83\x43\x83\x64\x83\x7e",         /* 15: イヅミ */
-    "\x83\x7d\x83\x58\x83\x5e\x81\x5b"  /* 16: マスター */
-};
+/* #name N (exe 0x418050): 0..7 from the pointer table at 0x44bcf0 (由綺, 理奈, ...),
+ * 8 the protagonist, 9..16 from 0x441370[N-9] (男, 女, ...). The strings are read
+ * from the user's WhiteAlb.exe. */
+static void speaker_name(int nid, char *out, size_t n) {
+    out[0] = '\0';
+    if (nid == 8) { snprintf(out, n, "%s", g_wa_state.protag_name); return; }
+    if (g_wa_exe_version != WA_VER_201 || nid < 0 || nid > 16) return;
+    uint32_t ptr = wa_x86_rd(nid < 8 ? 0x44bcf0u + 4u * (uint32_t)nid : 0x441370u + 4u * (uint32_t)(nid - 9), 4);
+    size_t i = 0;
+    for (; i + 1 < n; i++) {
+        char c = (char)wa_x86_rd(ptr + (uint32_t)i, 1);
+        if (!c) break;
+        out[i] = c;
+    }
+    out[i] = '\0';
+}
 
 static uint32_t rd_u32(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
@@ -521,13 +515,7 @@ static void handle_command(const char **pp, int *quit_flag) {
         while (*q == ' ') q++;
         if (*q >= '0' && *q <= '9') {
             int nid = parse_int_arg(&p);
-            if (nid == 8) {
-                snprintf(g_speaker_sjis, sizeof(g_speaker_sjis), "%s", g_wa_state.protag_name);
-            } else if (nid >= 0 && nid < 17) {
-                snprintf(g_speaker_sjis, sizeof(g_speaker_sjis), "%s", k_speaker_names[nid]);
-            } else {
-                g_speaker_sjis[0] = '\0';
-            }
+            speaker_name(nid, g_speaker_sjis, sizeof(g_speaker_sjis));
         } else {
             g_speaker_sjis[0] = '\0';
         }
