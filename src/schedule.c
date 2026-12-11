@@ -292,8 +292,15 @@ static void auto_fill(void) {
         /* a player keeps the dates they made: take an appointment when one fits */
         int appt = -1;
         for (int j = 0; j < nc; j++) if (cand[j] >= IT_CARD_END) { appt = cand[j]; break; }
+        /* route file: the walkthrough's activity for this day */
+        int pos = s - IT_SLOT0, want = wa_scan_route_day_type(rdi(VA_WEEK0) + pos + 1, pos), routed = -1;
+        if (want >= 0)
+            for (int j = 0; j < nc; j++)
+                if (cand[j] < IT_CARD_END && (int)wa_x86_call(0x420110u, 1, cand[j]) == want) { routed = cand[j]; break; }
         if (appt >= 0) {
             put_card(appt);
+        } else if (routed >= 0) {
+            put_card(routed);
         } else if (nc) {
             int pick = wa_scan_pick_choice(nc);
             if (g_wa_scan_policy >= 0) pick = (s - IT_SLOT0 + rdi(VA_WEEK0) / 7 + g_wa_scan_policy) % nc;
@@ -326,6 +333,16 @@ void wa_schedule_week(void) {
 
     if (g_wa_scan) {
         wa_scan_note("ui", "schedule");
+        if (getenv("WA_CARDS")) {
+            for (int page = 0; page < 2; page++) {
+                set_page(page);
+                for (int c = IT_CARD0; c < IT_CARD_END; c++)
+                    if (item(c, F_VIS))
+                        fprintf(stderr, "[card] page %d item %x frame %d wday %d type %d\n", page, c,
+                                item(c, F_FRAME), item(c, F_WDAY), (int)wa_x86_call(0x420110u, 1, c));
+            }
+            set_page(0);
+        }
         {
             char k[32];
             snprintf(k, sizeof(k), "appointments %d", rdi(VA_APPT_N));

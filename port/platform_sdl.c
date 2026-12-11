@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include <stdio.h>
+#include <time.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -488,6 +489,13 @@ int main(int argc, char **argv) {
         fprintf(stderr, "[WA-PORT] Verified WhiteAlb.exe Ver.%d.%02d (.data: %u B @ 0x%08x)\n",
                 (int)g_wa_exe_version / 100, (int)g_wa_exe_version % 100,
                 g_wa_exe_data_size, g_wa_exe_data_va);
+        /* 0x436f30 mixes the time of day into every draw: seed from the clock, or
+         * WA_SCAN_SEED for a reproducible scan; self-tests keep the fixed seed. */
+        if (selftest_argi < 0) {
+            const char *seed = getenv("WA_SCAN_SEED");
+            if (scan_out) wa_x86_srand(seed ? (uint32_t)strtoul(seed, NULL, 0) : 1u);
+            else if (!g_headless) wa_x86_srand((uint32_t)time(NULL) ^ SDL_GetTicks());
+        }
         if (wa_global_load() == 0)
             fprintf(stderr, "[WA-PORT] WAsav99.sav: %u clear(s)\n", wa_x86_rd(0x46fe44u, 4));
     }

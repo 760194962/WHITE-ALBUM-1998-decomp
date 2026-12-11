@@ -113,3 +113,79 @@ int wa_eve_op_args(unsigned op) {
         if (k_ops[i].op == op) return k_ops[i].n;
     return -1;
 }
+
+/* ---- Route file (WA_SCAN_ROUTE=<file>, Shift-JIS text) to follow a walkthrough:
+ *   heroine <n>          map: go where heroine n is (0 由綺 1 理奈 2 はるか 3 美咲 4 マナ 5 弥生)
+ *   week <t0> .. <t6>    schedule day type per weekday slot (Mon..Sun), -1 = any
+ *   day <n> <t>          day type for game day n (day 1 = 11/1)
+ *   choice <text>        prefer the choice whose text is (or contains) this
+ */
+#define ROUTE_MAX_CHOICES 128
+static int  g_route_loaded = 0;
+static int  g_route_heroine = -1;
+static int  g_route_week[7] = { -1, -1, -1, -1, -1, -1, -1 };
+static int  g_route_day[200];
+static char g_route_choice[ROUTE_MAX_CHOICES][64];
+static int  g_route_nchoice = 0;
+
+static void route_load(void) {
+    if (g_route_loaded) return;
+    g_route_loaded = 1;
+    for (int i = 0; i < 200; i++) g_route_day[i] = -1;
+    const char *path = getenv("WA_SCAN_ROUTE");
+    if (!path) return;
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return;
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        int a, b, w[7];
+        if (sscanf(line, "heroine %d", &a) == 1) g_route_heroine = a;
+        else if (sscanf(line, "week %d %d %d %d %d %d %d", &w[0], &w[1], &w[2], &w[3], &w[4], &w[5], &w[6]) == 7)
+            memcpy(g_route_week, w, sizeof(w));
+        else if (sscanf(line, "day %d %d", &a, &b) == 2 && a >= 0 && a < 200) g_route_day[a] = b;
+        else if (!strncmp(line, "choice ", 7) && g_route_nchoice < ROUTE_MAX_CHOICES)
+            snprintf(g_route_choice[g_route_nchoice++], 64, "%s", line + 7);
+    }
+    fclose(fp);
+}
+
+int wa_scan_route_heroine(void) { route_load(); return g_route_heroine; }
+
+int wa_scan_route_day_type(int day, int pos) {
+    route_load();
+    if (day >= 0 && day < 200 && g_route_day[day] >= 0) return g_route_day[day];
+    return pos >= 0 && pos < 7 ? g_route_week[pos] : -1;
+}
+
+/* Strip the 「」 brackets and spaces the choice text carries. */
+static void choice_core(const char *s, char *out, size_t n) {
+    size_t k = 0;
+    for (const unsigned char *p = (const unsigned char *)s; *p && k + 2 < n;) {
+        if (p[0] == 0x81 && (p[1] == 0x75 || p[1] == 0x76 || p[1] == 0x40)) { p += 2; continue; }
+        if (*p == ' ' || *p < 0x20) { p++; continue; }
+        if ((*p >= 0x81 && *p <= 0x9f) || (*p >= 0xe0 && *p <= 0xfc)) {
+            if (!p[1]) break;
+            out[k++] = (char)p[0]; out[k++] = (char)p[1]; p += 2;
+        } else out[k++] = (char)*p++;
+    }
+    out[k] = '\0';
+}
+
+int wa_scan_pick_choice_text(int count, const char *const *texts) {
+    route_load();
+    int best = -1, best_score = 1 << 30;
+    for (int i = 0; i < count; i++) {
+        char core[160];
+        choice_core(texts[i], core, sizeof(core));
+        for (int r = 0; r < g_route_nchoice; r++) {
+            int score;
+            if (!strcmp(core, g_route_choice[r])) score = r;
+            else if (strlen(g_route_choice[r]) >= 6 && strstr(core, g_route_choice[r])) score = 1000 + r;
+            else continue;
+            if (score < best_score) { best_score = score; best = i; }
+        }
+    }
+    if (best >= 0) return best;
+    return wa_scan_pick_choice(count);
+}

@@ -33,6 +33,8 @@ static uint32_t g_rand_seed = 1;
 static const uint8_t *g_eve_map = NULL;
 static size_t         g_eve_len = 0;
 
+void wa_x86_srand(uint32_t seed) { g_rand_seed = seed; }
+
 uint32_t msvc_rand(void) {
     g_rand_seed = g_rand_seed * 214013u + 2531011u;
     return (g_rand_seed >> 16) & 0x7fffu;

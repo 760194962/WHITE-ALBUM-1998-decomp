@@ -199,6 +199,11 @@ def lift(f):
     for ts in tables.values(): targets.update(ts)
     out = ['static void %s(void) {' % fname(f)]
     order = sorted(body)
+    # a tail jump to lower code (0x40c740 -> jmp 0x40c6f0) puts that block first:
+    # enter at the function's own address
+    if order and order[0] != f:
+        targets.add(f)
+        out.append('    goto L_%06x;' % f)
     callees = set()
     for idx, a in enumerate(order):
         i = body[a]; CUR = i; m = i.mnemonic; ops = i.operands

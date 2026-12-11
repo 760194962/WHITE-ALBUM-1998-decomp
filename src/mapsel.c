@@ -152,6 +152,12 @@ int wa_map_select(void) {
         int cand[8], n = 0;
         for (int k = 0; k < 8; k++) if (open_at(k)) cand[n++] = k;
         wa_scan_note("ui", "map");
+        if (getenv("WA_TRACE")) {
+            fprintf(stderr, "[map] day %d heroine %d kind %d open", rdi(0x47198cu), rdi(VA_HEROINE), rdi(0x47175cu));
+            for (int k = 0; k < 8; k++)
+                if (open_at(k)) fprintf(stderr, " %d:eve%d/blk%d", k, rdi(PLACE(k, 0xc)), rdi(PLACE(k, 0x10)));
+            fprintf(stderr, "\n");
+        }
         if (n) c = cand[wa_scan_pick_choice(n)];
     } else {
         c = pick_interactive();

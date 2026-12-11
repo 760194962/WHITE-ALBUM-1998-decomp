@@ -2355,6 +2355,7 @@ L_40c6b8:
 }
 
 static void F_40c740(void) {
+    goto L_40c740;
 L_40c6f0:
     PUSH(ebx); /* 40c6f0: push ebx */
     PUSH(esi); /* 40c6f1: push esi */
@@ -2387,6 +2388,7 @@ L_40c721:
     esp += 4; esi = (uint32_t)(RD(esp - 4, 4)); /* 40c732: pop esi */
     esp += 4; ebx = (uint32_t)(RD(esp - 4, 4)); /* 40c733: pop ebx */
     esp += 4u; return; /* 40c734: ret  */
+L_40c740:
     ecx = (uint32_t)(RD((uint32_t)(esp + 0x4u), 4)); /* 40c740: mov ecx, dword ptr [esp + 4] */
     eax = (uint32_t)(RD((uint32_t)(ecx*4 + 0x47178cu), 4)); /* 40c744: mov eax, dword ptr [ecx*4 + 0x47178c] */
     (void)SUB(eax, 0x63u, 4); /* 40c74b: cmp eax, 0x63 */

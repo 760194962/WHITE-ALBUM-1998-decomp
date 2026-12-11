@@ -1,0 +1,22 @@
+heroine 2
+week 4 4 4 4 4 4 2
+day 105 3
+day 112 3
+choice 暇だけど
+choice 行く
+choice うん…
+choice 何か用なの？
+choice する
+choice 行かない
+choice いる
+choice 探しに行く
+choice どっか外で年越しするか
+choice 帰らない
+choice 気にしてる
+choice 追求する
+choice 買いに行く
+choice 自分の部屋に連れてく
+choice 構わない
+choice 自分で行くよ
+choice 謝る
+choice 行こう

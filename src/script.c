@@ -406,6 +406,9 @@ static int ev_exe(const char *cmd, const char **pp) {
         const uint32_t HP = WA_X86_SAVE_VA + 0x3ecu, LIE = 0x471754u, DAY = 0x47198cu;
         if (k[i].fn) {
             wa_x86_call(k[i].fn, k[i].nargs, a[0], a[1], a[2], a[3]);
+            if (getenv("WA_TRACE") && k[i].fn == 0x40c740u)
+                fprintf(stderr, "[ev_exp] %d -> %d tiers %d\n", a[0], (int)wa_x86_rd(0x47178cu + 4u * (uint32_t)a[0], 4),
+                        (int)wa_x86_rd(0x47176cu + 4u * (uint32_t)a[0], 4));
         } else if (!strcmp(cmd, "ev_day_add_set")) {
             wa_state_sync_to_raw();
             wa_x86_call(0x40c6a0u, 1, a[0] + (int32_t)wa_x86_rd(DAY, 4));
@@ -870,7 +873,15 @@ static int choice_hit(int mx, int my) {
 static int run_choice_menu(void) {
     if (g_choice_count <= 0) return -1;
     if (g_wa_scan) {
-        g_last_choice = wa_scan_pick_choice(g_choice_count);
+        const char *texts[WA_MAX_CHOICES];
+        for (int i = 0; i < g_choice_count; i++) texts[i] = g_choice_text[i];
+        g_last_choice = wa_scan_pick_choice_text(g_choice_count, texts);
+        if (getenv("WA_TRACE")) {
+            fprintf(stderr, "[choice] day %d mes %d blk %d ->", g_wa_state.day_idx, g_wa_state.cur_mes, g_wa_state.cur_block);
+            for (int i = 0; i < g_choice_count; i++)
+                fprintf(stderr, " %s%s", i == g_last_choice ? "*" : "", g_choice_text[i]);
+            fprintf(stderr, "\n");
+        }
         g_choice_count = 0;
         return g_last_choice;
     }

@@ -157,6 +157,10 @@ int wa_game_loop(void) {
         case 11:
             wa_x86_call(0x40cdd0, 0);
             wa_x86_call(0x426890, 1, 1);
+            if (getenv("WA_TRACE"))
+                fprintf(stderr, "[meet] day %d type %d meetday %d heroine %d kind %d outA %d outB %d\n", R(VA_DAY),
+                        R(VA_DAYTYPE + 4u * (uint32_t)R(VA_DAY)), R(0x4717acu + 4u * (uint32_t)R(VA_DAY)),
+                        R(0x471758u), R(0x47175cu), R(VA_OUT_A), R(VA_OUT_B));
             if (R(VA_OUT_B) == -1 || R(VA_EVE) == -1 || R(VA_BLK) == -1) ns = 16;
             else ns = R(VA_OUT_A) != -1 ? 12 : 15;
             break;
@@ -229,8 +233,9 @@ int wa_game_loop(void) {
     if (getenv("WA_TRACE")) {
         fprintf(stderr, "[end] day %d hp %d karma %d lie %d\n", R(VA_DAY), R(VA_HP), R(0x471750u), R(0x471754u));
         for (uint32_t h = 0; h < 8; h++)
-            fprintf(stderr, "[end] heroine %u love %d exp %d\n", (unsigned)h,
-                    R(0x47221cu + 0x118u * h), R(0x472220u + 0x118u * h));
+            fprintf(stderr, "[end] heroine %u love %d exp %d ev_exp %d tiers %d\n", (unsigned)h,
+                    R(0x47221cu + 0x118u * h), R(0x472220u + 0x118u * h),
+                    R(0x47178cu + 4u * h), R(0x47176cu + 4u * h));
         for (int t = 0; t < 40; t++) if (R(VA_TYPE_COUNT + 4u * (uint32_t)t)) fprintf(stderr, "[end] type %d days %d\n", t, R(VA_TYPE_COUNT + 4u * (uint32_t)t));
     }
     return 0;
