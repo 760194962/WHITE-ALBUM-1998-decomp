@@ -11,12 +11,12 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libnx/switch_rules
 
-TARGET      := white-album-port
+TARGET      := whitealbum-nx
 BUILD       := build-switch
 INCLUDES    := port src
-APP_TITLE   := WHITE ALBUM (1998)
-APP_AUTHOR  := 760194962
-APP_VERSION := 0.1.0
+APP_TITLE   := WHITE ALBUM
+APP_AUTHOR  := Leaf
+APP_VERSION := 2.0.1
 
 GAME_CFILES := pak.c gfx.c effects.c game_state.c title_op.c script.c eve.c scan.c x86_logic.c x86_logic_rt.c dayloop.c schedule.c mapsel.c panel.c ending.c extras.c
 PORT_CFILES := exe_data.c disc.c audio.c font.c debug_menu.c platform_sdl.c

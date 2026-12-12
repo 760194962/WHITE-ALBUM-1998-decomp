@@ -433,7 +433,7 @@ int main(int argc, char **argv) {
     int scan_policy = 0;
 
 #ifdef __SWITCH__
-    game_dir = "sdmc:/switch/white-album";
+    game_dir = "sdmc:/switch/whitealbum-nx";
 #endif
 
     for (int i = 1; i < argc; i++) {

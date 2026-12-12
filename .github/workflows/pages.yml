@@ -26,7 +26,7 @@ jobs:
         run: |
           mkdir -p _site
           cp docs/index.html _site/
-          cp white-album-port.nro _site/
+          cp whitealbum-nx.nro _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

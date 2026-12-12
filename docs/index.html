@@ -43,7 +43,7 @@
 <body>
 <div class="wrap">
   <h1>WHITE ALBUM (1998) — Switch 在线打包工具</h1>
-  <p class="sub">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，可选一键套用官方 <b>Ver.2.01</b> 补丁（<code>wa_201dt.exe</code> + <code>wa_201pg.exe</code>），自动提取原版图标并注入 <code>white-album-port.nro</code>，直接生成 <code>white-album-nx.zip</code>。</p>
+  <p class="sub">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，可选一键套用官方 <b>Ver.2.01</b> 补丁（<code>wa_201dt.exe</code> + <code>wa_201pg.exe</code>），自动提取原版图标并注入 <code>whitealbum-nx.nro</code>，直接生成 <code>whitealbum-nx.zip</code>。</p>
 
   <div class="card">
     <div id="dropZone" class="drop">
@@ -83,10 +83,10 @@
         </div>
         <div class="hint">
           • 自动从 <code>WhiteAlb.exe</code> / <code>WhiteAlb.org</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（仓库本身不含任何版权图像）。<br>
-          • 解压生成的 <code>white-album-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/white-album/</code>）。
+          • 解压生成的 <code>whitealbum-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/whitealbum-nx/</code>）。
         </div>
         <div class="btns" style="justify-content:flex-start;margin-top:10px;">
-          <button type="button" id="btnBuild" class="primary" disabled>生成 white-album-nx.zip</button>
+          <button type="button" id="btnBuild" class="primary" disabled>生成 whitealbum-nx.zip</button>
           <label class="hint" style="display:flex;align-items:center;gap:6px;">
             <input type="checkbox" id="chkIncludeAudio" checked> 打包音频（.cue+.bin 或 music/*.mp3）
           </label>
@@ -990,22 +990,22 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
       throw new Error('Ver.1.00 原盘需要同时选择 wa_201pg.exe 与 wa_201dt.exe 升级到 Ver.2.01，移植版不支持 Ver.1.00');
     }
 
-    log('正在获取最新 white-album-port.nro…');
-    const resp = await fetch('./white-album-port.nro');
-    if (!resp.ok) throw new Error('无法下载 white-album-port.nro (HTTP ' + resp.status + ')');
+    log('正在获取最新 whitealbum-nx.nro…');
+    const resp = await fetch('./whitealbum-nx.nro');
+    if (!resp.ok) throw new Error('无法下载 whitealbum-nx.nro (HTTP ' + resp.status + ')');
     let nro = new Uint8Array(await resp.arrayBuffer());
     if (iconJpg) {
       nro = injectIconIntoNro(nro, iconJpg);
-      log(`已将原版雪花图标写入 white-album-port.nro ASET 段 (${nro.length}B)`, 'ok');
+      log(`已将原版雪花图标写入 whitealbum-nx.nro ASET 段 (${nro.length}B)`, 'ok');
     }
 
     const finalExeBytes = patchState.v201ExeBytes || parsedInput.exeBytes;
     const finalExeName = patchState.v201ExeBytes ? 'WhiteAlb.exe' : parsedInput.exeName;
     log(`写入可执行文件：${finalExeName} (Ver.${detectExeVersion(finalExeBytes)}, ${finalExeBytes.length}B)`);
 
-    const base = 'switch/white-album/';
+    const base = 'switch/whitealbum-nx/';
     const entries = [
-      { path: base + 'white-album-port.nro', data: nro },
+      { path: base + 'whitealbum-nx.nro', data: nro },
       { path: base + finalExeName, data: finalExeBytes },
     ];
     const incAudio = document.getElementById('chkIncludeAudio').checked;
@@ -1042,11 +1042,11 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
       }
     }
 
-    log(`正在打包 ${entries.length} 个文件为 white-album-nx.zip…`);
+    log(`正在打包 ${entries.length} 个文件为 whitealbum-nx.zip…`);
     const blob = await buildZipBlob(entries);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'white-album-nx.zip';
+    a.download = 'whitealbum-nx.zip';
     a.click();
     log(`打包完成！大小 ${(blob.size / (1024 * 1024)).toFixed(1)} MB，解压到 Switch SD 卡根目录即可运行。`, 'ok');
   } catch (err) {

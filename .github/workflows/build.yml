@@ -17,8 +17,8 @@ jobs:
         run: make -f Makefile.switch -j"$(nproc)"
       - uses: actions/upload-artifact@v4
         with:
-          name: white-album-port-switch
-          path: white-album-port.nro
+          name: whitealbum-nx
+          path: whitealbum-nx.nro
 
   windows:
     runs-on: windows-latest
