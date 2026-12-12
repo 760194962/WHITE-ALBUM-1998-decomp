@@ -1,4 +1,4 @@
-# WHITE ALBUM (1998, PC / LVNS4) — decompilation and port
+# WHITE ALBUM (1998, PC) — decompilation and port
 
 A clean-room decompilation of Leaf's 1998 PC visual novel **WHITE ALBUM**
 (Ver.2.01) and a port of it to Windows, Linux and Nintendo Switch.
