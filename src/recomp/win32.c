@@ -284,6 +284,7 @@ static uint32_t mci(uint32_t dev, uint32_t msg, uint32_t flags, uint32_t parms) 
     case 0x806: { /* MCI_PLAY: from track (TMSF) to the next */
         uint32_t from = (flags & 4) ? RD(parms + 4, 4) : 0;
         int t = (g_cd_tf == 10) ? (int)(from & 0xff) : 2;
+        if (getenv("RC_TRACE")) fprintf(stderr, "[cd] play track %d (flags %x, from %x, to %x, format %d) at %u ms\n", t, flags, from, (flags & 8) ? RD(parms + 8, 4) : 0, g_cd_tf, SDL_GetTicks());
         if (audio_music_play(t, 0) != 0) { g_cd_track = -1; return 0; }
         g_cd_track = t; g_cd_play_t0 = SDL_GetTicks();
         return 0;
@@ -987,6 +988,7 @@ void x86_api(uint32_t slot) {
     case API_waveOutOpen:
         if (ARG(5) & 1u) { r = 0; break; }   /* WAVE_FORMAT_QUERY */
         if (ARG(0)) WR(ARG(0), 4, H_BASE);
+        if (trace) { uint32_t f = ARG(2); fprintf(stderr, "[wave] format %u, %u ch, %u Hz, %u bits\n", RD(f, 2), RD(f + 2, 2), RD(f + 4, 4), RD(f + 14, 2)); }
         g_wave_cb = ((ARG(5) & 0x70000u) == 0x10000u) ? ARG(3) : 0;
         r = 0; break;
     case API_waveOutClose: audio_se_stop(); g_wave_hdr = 0; r = 0; break;
@@ -994,6 +996,7 @@ void x86_api(uint32_t slot) {
     case API_waveOutUnprepareHeader: WR(ARG(1) + 16, 4, RD(ARG(1) + 16, 4) & ~2u); r = 0; break;
     case API_waveOutWrite: {
         uint32_t h = ARG(1), data = RD(h, 4), len = RD(h + 4, 4), fl = RD(h + 16, 4), loops = RD(h + 20, 4);
+        if (trace) fprintf(stderr, "[wave] write %u bytes, flags %x, loops %u, at %u ms\n", len, fl, loops, SDL_GetTicks());
         audio_se_stop();
         free(g_wave_pcm);
         g_wave_pcm = (int16_t *)malloc(len + 2);
