@@ -286,6 +286,16 @@ def lift(f):
             c = 'esp += 4; ' + put(ops[0], i, 'RD(esp - 4, 4)')
         elif m == 'cdq':
             c = 'edx = (eax & 0x80000000u) ? 0xffffffffu : 0u;'
+        elif m in ('mul', 'imul') and len(ops) == 1 and ops[0].size < 4:
+            # 8 bit: ax = al * src, edx untouched; 16 bit: dx:ax = ax * src
+            b = ops[0].size * 8; u = 'uint%d_t' % b; s = 'int%d_t' % b
+            if m == 'mul': p = '(uint32_t)(%s)eax * (uint32_t)(%s)%s' % (u, u, get(ops[0], i)); hi = '(p_ >> %d) != 0' % b
+            else: p = '(uint32_t)((int32_t)(%s)eax * (int32_t)(%s)%s)' % (s, s, get(ops[0], i)); hi = '(int32_t)p_ != (%s)p_' % s
+            if b == 8: wr = 'eax = (eax & 0xffff0000u) | (p_ & 0xffffu);'
+            else: wr = 'eax = (eax & 0xffff0000u) | (p_ & 0xffffu); edx = (edx & 0xffff0000u) | (p_ >> 16);'
+            c = '{ uint32_t p_ = %s; %s cf = of = (%s); }' % (p, wr, hi)
+        elif m in ('div', 'idiv') and ops[0].size != 4:
+            raise ValueError('unhandled %d-bit %s at %x' % (ops[0].size * 8, m, a))
         elif m == 'div':
             c = '{ uint64_t n_ = ((uint64_t)edx << 32) | eax; uint32_t d_ = %s; eax = (uint32_t)(n_ / d_); edx = (uint32_t)(n_ %% d_); }' % get(ops[0], i)
         elif m == 'idiv':

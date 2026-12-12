@@ -67457,7 +67457,7 @@ L_4321e9:
     ebx = (uint32_t)(RD((uint32_t)(esp + 0x18u), 4)); /* 4321ef: mov ebx, dword ptr [esp + 0x18] */
     edx = (uint32_t)(eax); /* 4321f3: mov edx, eax */
     eax = (eax & ~(0xffu << 0)) | (((uint32_t)(((edx >> 0) & 0xffu)) & 0xffu) << 0); /* 4321f5: mov al, dl */
-    { int64_t p_ = (int64_t)(int32_t)eax * (int32_t)((ebx >> 0) & 0xffu); eax = (uint32_t)p_; edx = (uint32_t)((uint64_t)p_ >> 32); } /* 4321f7: imul bl */
+    { uint32_t p_ = (uint32_t)((int32_t)(int8_t)eax * (int32_t)(int8_t)((ebx >> 0) & 0xffu)); eax = (eax & 0xffff0000u) | (p_ & 0xffffu); cf = of = ((int32_t)p_ != (int8_t)p_); } /* 4321f7: imul bl */
     ecx = (ecx & ~(0xffu << 0)) | (((uint32_t)(SUB(((ecx >> 0) & 0xffu), ((eax >> 0) & 0xffu), 1)) & 0xffu) << 0); /* 4321f9: sub cl, al */
     WR((uint32_t)(esi + 0x464bb8u), 1, ((ecx >> 0) & 0xffu)); /* 4321fb: mov byte ptr [esi + 0x464bb8], cl */
     esi = (uint32_t)(INC(esi, 4)); /* 432201: inc esi */
