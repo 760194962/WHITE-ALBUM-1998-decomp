@@ -213,6 +213,13 @@ static void shots(void) {
     SDL_FreeSurface(sf);
 }
 
+/* RC_FAST=n: the game's own clock and sleeps run n times as fast (testing) */
+static uint32_t rc_fast(void) {
+    static uint32_t n;
+    if (!n) { const char *e = getenv("RC_FAST"); n = e && atoi(e) > 1 ? (uint32_t)atoi(e) : 1; }
+    return n;
+}
+
 static uint32_t g_fb_hash, g_fb_changed;   /* when the picture last changed (RC_KEYS "s:") */
 static void present(void) {
     uint32_t h = 2166136261u;
@@ -661,8 +668,8 @@ void x86_api(uint32_t slot) {
     case API_FreeResource: r = 0; break;
     case API_lstrlenA: { uint32_t a = ARG(0), n = 0; if (a) while (RD(a + n, 1)) n++; r = n; break; }
     /* time */
-    case API_GetTickCount: r = SDL_GetTicks(); break;
-    case API_Sleep: SDL_Delay(ARG(0)); pump(); break;
+    case API_GetTickCount: r = SDL_GetTicks() * rc_fast(); break;
+    case API_Sleep: SDL_Delay(ARG(0) / rc_fast()); pump(); break;
     case API_GetLocalTime: {
         time_t t = time(NULL); struct tm *lt = localtime(&t);
         uint16_t st[8] = { (uint16_t)(lt->tm_year + 1900), (uint16_t)(lt->tm_mon + 1), (uint16_t)lt->tm_wday, (uint16_t)lt->tm_mday,
