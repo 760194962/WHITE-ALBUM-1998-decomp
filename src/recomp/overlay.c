@@ -308,6 +308,16 @@ void ov_poll(uint8_t keys[256]) {
     static int auto_press;
     if (busy) return;
     busy = 1;
+    static int trace = -1;
+    if (trace < 0) trace = getenv("RC_STATE") != NULL;
+    if (trace) {   /* one line per change of where the game is: tests read this, not pictures */
+        static uint32_t last[4];
+        uint32_t now[4] = { RD(VA_DAY, 4), RD(VA_EVE, 4), RD(VA_BLK, 4), RD(VA_MES, 4) };
+        if (memcmp(now, last, sizeof now)) {
+            memcpy(last, now, sizeof now);
+            fprintf(stderr, "[state] %u s day %d eve %d blk %d mes %d\n", SDL_GetTicks() / 1000, (int)now[0], (int)now[1], (int)now[2], (int)now[3]);
+        }
+    }
     uint32_t r[8] = { eax, ebx, ecx, edx, esi, edi, ebp, esp };
     if (s_pending_weather >= 0) { int k = s_pending_weather; s_pending_weather = -1; set_weather(k); }
     eax = r[0]; ebx = r[1]; ecx = r[2]; edx = r[3]; esi = r[4]; edi = r[5]; ebp = r[6]; esp = r[7];
@@ -429,12 +439,6 @@ static void text(uint32_t *p, int x, int y, const char *s, uint32_t col) {
     }
 }
 
-static void badge(uint32_t *p, const char *s, uint32_t col) {
-    int w = (int)strlen(s) * 12 + 16;
-    rect(p, 630 - w, 8, 630, 28, 0x101828, 192);
-    text(p, 638 - w, 11, s, col);
-}
-
 static void items(uint32_t *p, char lines[][80], int n, int y0, int dy, uint32_t sel_bg) {
     for (int i = 0; i < n; i++) {
         int y = y0 + i * dy;
@@ -444,11 +448,7 @@ static void items(uint32_t *p, char lines[][80], int n, int y0, int dy, uint32_t
 }
 
 void ov_draw(uint32_t *p) {
-    if (!ov_is_open()) {
-        if (s_skip_held || s_force_skip) badge(p, "SKIP >>", 0xffffd0a0u);
-        else if (s_auto) badge(p, "AUTO", 0xffffb8d0u);
-        return;
-    }
+    if (!ov_is_open()) return;   /* skip and auto-read show nothing: the game looks as it did */
     char lines[10][80], hdr[96];
     rect(p, 24, 24, 616, 456, 0x101828, 228);
     rect(p, 24, 24, 616, 26, 0x66ccff, 256);
