@@ -668,7 +668,12 @@ void x86_api(uint32_t slot) {
     case API_FreeResource: r = 0; break;
     case API_lstrlenA: { uint32_t a = ARG(0), n = 0; if (a) while (RD(a + n, 1)) n++; r = n; break; }
     /* time */
-    case API_GetTickCount: r = SDL_GetTicks() * rc_fast(); break;
+    case API_GetTickCount: {
+        static uint32_t skew;
+        skew += ov_logo_skip(g_keys);
+        r = SDL_GetTicks() * rc_fast() + skew;
+        break;
+    }
     case API_Sleep: SDL_Delay(ARG(0) / rc_fast()); pump(); break;
     case API_GetLocalTime: {
         time_t t = time(NULL); struct tm *lt = localtime(&t);

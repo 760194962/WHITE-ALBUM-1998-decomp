@@ -494,3 +494,18 @@ void ov_draw(uint32_t *p) {
     }
     if (s_status[0]) text(p, 40, 380, s_status, 0xffffcc44u);
 }
+
+/* The Leaf logo (0x401020) has no way out in the exe. Once OK, cancel, a mouse
+ * button or hold-to-skip goes down while it runs, the game's clock runs ahead so
+ * that its waits end at once. Returns the milliseconds to add. */
+uint32_t ov_logo_skip(const uint8_t keys[256]) {
+    static int skipping;
+    int in_logo = 0;
+    for (uint32_t a = esp; a < esp + 0x400u && a < RC_STK_TOP - 4u; a += 4) {
+        uint32_t v = RD(a, 4);
+        if (v > 0x401020u && v < 0x401463u) { in_logo = 1; break; }
+    }
+    if (!in_logo) return skipping = 0;
+    if (!ov_is_open() && (s_skip_held || ((keys[0x0d] | keys[0x1b] | keys[1] | keys[2]) & 0x80))) skipping = 1;
+    return skipping ? 100u : 0u;
+}
