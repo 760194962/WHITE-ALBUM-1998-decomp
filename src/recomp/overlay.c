@@ -27,6 +27,7 @@
 #define VA_HP         0x47174cu
 #define VA_KARMA      0x471750u
 #define VA_DAY        0x47198cu
+#define VA_MSG_SEEN   0x468230u   /* the message on screen was read before (0x417d20) */
 #define VA_STR_WASYS1 0x43d0f4u   /* "wasys1.pak" */
 #define VA_STR_PAL    0x43d100u   /* "n2pal%03d.c16" */
 static const uint32_t k_wx_start[3] = { 0x428e60u, 0x429740u, 0x42a020u };   /* (mode, wait) */
@@ -46,8 +47,26 @@ static int s_scale = 0, s_full = 0;
 static int s_key[ACT_COUNT], s_pad[ACT_COUNT];
 static char s_cfg[1100];
 
+/* The exe's own five options (its menu bar, which the port does not show). */
+#define N_ORIG 5
+static const struct { const char *cfg, *label; uint32_t va, dirty; } k_orig[N_ORIG] = {
+    { "no_weather",  "NO RAIN OR SNOW ", 0x471354u, 0x472b8cu },
+    { "fast_pal",    "FAST PALETTE    ", 0x467de0u, 0 },
+    { "fast_bg",     "FAST BACKGROUND ", 0x46fea0u, 0 },
+    { "fast_chara",  "FAST CHARACTER  ", 0x468278u, 0 },
+    { "fast_message","FAST MESSAGE    ", 0x46890cu, 0 },
+};
+static int s_orig[N_ORIG], s_orig_set[N_ORIG];   /* set: chosen here, else the exe's value stays */
+static int s_skip_all, s_seen_fast;
+
+static void orig_apply(int i) {
+    if (!s_orig_set[i]) return;
+    WR(k_orig[i].va, 4, (uint32_t)s_orig[i]);
+    if (s_orig[i] && k_orig[i].dirty) WR(k_orig[i].dirty, 4, 1u);
+}
+
 /* ---- menu state ---- */
-enum { V_CLOSED, V_SETTINGS, V_CONTROLS, V_DEBUG };
+enum { V_CLOSED, V_SETTINGS, V_CONTROLS, V_ORIG, V_DEBUG };
 static int s_view = V_CLOSED, s_cur, s_capture;
 static char s_status[64];
 static int s_force_skip, s_skip_held;
@@ -67,6 +86,8 @@ static void cfg_save(void) {
     FILE *f = fopen(s_cfg, "w");
     if (!f) return;
     fprintf(f, "bgm=%d\nse=%d\nauto=%d\nauto_ms=%d\nscale=%d\nfullscreen=%d\n", s_bgm, s_se, s_auto, s_auto_ms, s_scale, s_full);
+    fprintf(f, "skip_all=%d\nseen_fast=%d\n", s_skip_all, s_seen_fast);
+    for (int i = 0; i < N_ORIG; i++) if (s_orig_set[i]) fprintf(f, "%s=%d\n", k_orig[i].cfg, s_orig[i]);
     for (int i = 0; i < ACT_COUNT; i++) fprintf(f, "key%d=%d\npad%d=%d\n", i, s_key[i], i, s_pad[i]);
     fclose(f);
 }
@@ -85,12 +106,15 @@ void ov_init(const char *save_dir) {
         while (fgets(line, sizeof line, f)) {
             char k[32]; int v, i;
             if (sscanf(line, "%31[^=]=%d", k, &v) != 2) continue;
+            for (i = 0; i < N_ORIG; i++) if (!strcmp(k, k_orig[i].cfg)) { s_orig[i] = v != 0; s_orig_set[i] = 1; }
             if (!strcmp(k, "bgm")) s_bgm = clampi(v, 0, 100);
             else if (!strcmp(k, "se")) s_se = clampi(v, 0, 100);
             else if (!strcmp(k, "auto")) s_auto = v != 0;
             else if (!strcmp(k, "auto_ms")) s_auto_ms = clampi(v, 500, 10000);
             else if (!strcmp(k, "scale")) s_scale = clampi(v, 0, 2);
             else if (!strcmp(k, "fullscreen")) s_full = v != 0;
+            else if (!strcmp(k, "skip_all")) s_skip_all = v != 0;
+            else if (!strcmp(k, "seen_fast")) s_seen_fast = v != 0;
             else if (sscanf(k, "key%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_key[i] = v;
             else if (sscanf(k, "pad%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_pad[i] = v;
         }
@@ -122,7 +146,7 @@ static const char *key_name(int sc) {
 
 /* ---- opening and closing ---- */
 static void open_view(int v) {
-    if (s_view == v || (v == V_SETTINGS && s_view == V_CONTROLS)) { s_view = V_CLOSED; s_capture = 0; return; }
+    if (s_view == v || (v == V_SETTINGS && (s_view == V_CONTROLS || s_view == V_ORIG))) { s_view = V_CLOSED; s_capture = 0; return; }
     s_view = v; s_cur = 0; s_capture = 0; s_status[0] = 0;
     if (v == V_DEBUG) { int w = (int)RD(VA_WEATHER, 4); s_weather_sel = w >= 0 && w <= 3 ? w : 0; }
     s_skip_held = 0;
@@ -130,10 +154,12 @@ static void open_view(int v) {
 }
 
 /* ---- menu input: 0 up 1 down 2 left 3 right 4 ok 5 cancel 6 page- 7 page+ ---- */
-#define N_SET 7
+#define N_SET 10
+#define SET_ORIG 8
+#define SET_CTL 9
 #define N_CTL (ACT_COUNT + 2)
 #define N_DBG 4
-static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_DBG; }
+static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : s_view == V_ORIG ? N_ORIG + 1 : N_DBG; }
 static const char *const k_scale_names[3] = { "4:3 FIT (SMOOTH)", "4:3 FIT (SHARP)", "INTEGER (PIXEL)" };
 static const char *const k_weather_names[4] = { "OFF", "SNOW", "RAIN", "HEAVY SNOW" };
 
@@ -144,10 +170,17 @@ static void adjust(int step) {   /* left/right on the current item */
         case 1: s_se = clampi(s_se + step * 5, 0, 100); rc_apply_volume(); break;
         case 2: s_auto = !s_auto; break;
         case 3: s_auto_ms = clampi(s_auto_ms + (step > 0 ? 500 : -500), 500, 10000); break;
-        case 4: s_scale = (s_scale + (step > 0 ? 1 : 2)) % 3; rc_apply_video(); break;
-        case 5: s_full = !s_full; rc_apply_video(); break;
+        case 4: s_skip_all = !s_skip_all; break;
+        case 5: s_seen_fast = !s_seen_fast; break;
+        case 6: s_scale = (s_scale + (step > 0 ? 1 : 2)) % 3; rc_apply_video(); break;
+        case 7: s_full = !s_full; rc_apply_video(); break;
         default: return;
         }
+        cfg_save();
+    } else if (s_view == V_ORIG) {
+        if (s_cur >= N_ORIG) return;
+        s_orig[s_cur] = !RD(k_orig[s_cur].va, 4); s_orig_set[s_cur] = 1;
+        orig_apply(s_cur);
         cfg_save();
     } else if (s_view == V_DEBUG) {
         switch (s_cur) {
@@ -161,12 +194,16 @@ static void adjust(int step) {   /* left/right on the current item */
 
 static void activate(void) {
     if (s_view == V_SETTINGS) {
-        if (s_cur == 6) { s_view = V_CONTROLS; s_cur = 0; s_status[0] = 0; }
+        if (s_cur == SET_CTL) { s_view = V_CONTROLS; s_cur = 0; s_status[0] = 0; }
+        else if (s_cur == SET_ORIG) { s_view = V_ORIG; s_cur = 0; s_status[0] = 0; }
+        else adjust(1);
+    } else if (s_view == V_ORIG) {
+        if (s_cur == N_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; }
         else adjust(1);
     } else if (s_view == V_CONTROLS) {
         if (s_cur < ACT_COUNT) { s_capture = 1; snprintf(s_status, sizeof s_status, "PRESS A KEY OR BUTTON (ESC: CANCEL)"); }
         else if (s_cur == ACT_COUNT) { binds_reset(); cfg_save(); snprintf(s_status, sizeof s_status, "CONTROLS RESET"); }
-        else { s_view = V_SETTINGS; s_cur = 6; s_status[0] = 0; }
+        else { s_view = V_SETTINGS; s_cur = SET_CTL; s_status[0] = 0; }
     } else if (s_view == V_DEBUG) {
         if (s_cur == 1) { s_pending_weather = s_weather_sel; snprintf(s_status, sizeof s_status, "WEATHER: %s", k_weather_names[s_weather_sel]); }
         else adjust(1);
@@ -184,7 +221,8 @@ static void menu_input(int a) {
     case 7: adjust(10); break;
     case 4: activate(); break;
     case 5:
-        if (s_view == V_CONTROLS) { s_view = V_SETTINGS; s_cur = 6; s_status[0] = 0; }
+        if (s_view == V_CONTROLS) { s_view = V_SETTINGS; s_cur = SET_CTL; s_status[0] = 0; }
+        else if (s_view == V_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; }
         else s_view = V_CLOSED;
         break;
     }
@@ -308,6 +346,8 @@ void ov_poll(uint8_t keys[256]) {
     static int auto_press;
     if (busy) return;
     busy = 1;
+    static int applied;
+    if (!applied) { applied = 1; for (int i = 0; i < N_ORIG; i++) orig_apply(i); }
     static int trace = -1;
     if (trace < 0) trace = getenv("RC_STATE") != NULL;
     if (trace) {   /* one line per change of where the game is: tests read this, not pictures */
@@ -324,7 +364,8 @@ void ov_poll(uint8_t keys[256]) {
 
     if (ov_is_open()) { memset(keys, 0, 256); busy = 0; return; }
     int in_msg = in_message_loop();
-    if (in_msg && (s_skip_held || s_force_skip)) {   /* Enter pressed and let go on every other poll */
+    int seen = RD(VA_MSG_SEEN, 4) != 0;
+    if (in_msg && (s_force_skip || (s_skip_held && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
         if (phase) keys[0x0d] = (uint8_t)(0x80 | (keys[0x0d] & 1));
         wait_t0 = 0;
@@ -462,11 +503,19 @@ void ov_draw(uint32_t *p) {
         snprintf(lines[1], 80, "SE VOLUME   : <%3d%%>", s_se);
         snprintf(lines[2], 80, "AUTO-READ   : <%s>", s_auto ? "ON" : "OFF");
         snprintf(lines[3], 80, "AUTO SPEED  : <%d.%d SEC>", s_auto_ms / 1000, s_auto_ms % 1000 / 100);
-        snprintf(lines[4], 80, "SCALE MODE  : <%s>", k_scale_names[s_scale]);
-        snprintf(lines[5], 80, "FULLSCREEN  : <%s>", s_full ? "ON" : "OFF");
-        snprintf(lines[6], 80, "CONTROLS    : [CONFIGURE]");
-        items(p, lines, N_SET, 80, 32, 0x225588);
+        snprintf(lines[4], 80, "SKIP MODE   : <%s>", s_skip_all ? "ALL (UNREAD OK)" : "SEEN ONLY");
+        snprintf(lines[5], 80, "SEEN TEXT   : <%s>", s_seen_fast ? "FAST" : "NORMAL");
+        snprintf(lines[6], 80, "SCALE MODE  : <%s>", k_scale_names[s_scale]);
+        snprintf(lines[7], 80, "FULLSCREEN  : <%s>", s_full ? "ON" : "OFF");
+        snprintf(lines[8], 80, "GAME OPTIONS: [OPEN]");
+        snprintf(lines[9], 80, "CONTROLS    : [CONFIGURE]");
+        items(p, lines, N_SET, 70, 30, 0x225588);
         text(p, 40, 408, "UP/DOWN:SELECT LEFT/RIGHT:CHANGE ESC:CLOSE", 0xff88aabbu);
+    } else if (s_view == V_ORIG) {
+        text(p, 40, 36, "GAME OPTIONS (THE ORIGINAL'S OWN)", 0xff66ddffu);
+        for (int i = 0; i < N_ORIG; i++) snprintf(lines[i], 80, "%s: <%s>", k_orig[i].label, RD(k_orig[i].va, 4) ? "ON" : "OFF");
+        snprintf(lines[N_ORIG], 80, "BACK");
+        items(p, lines, N_ORIG + 1, 90, 30, 0x225588);
     } else if (s_view == V_CONTROLS) {
         text(p, 40, 36, "CONTROLS", 0xff66ddffu);
         text(p, 40, 58, s_capture ? "PRESS A KEY OR BUTTON" : "ENTER: CHANGE THE SELECTED ONE", s_capture ? 0xffffdd66u : 0xffccccccu);
