@@ -708,6 +708,10 @@ void x86_api(uint32_t slot) {
         time_t t = time(NULL); struct tm *lt = localtime(&t);
         uint16_t st[8] = { (uint16_t)(lt->tm_year + 1900), (uint16_t)(lt->tm_mon + 1), (uint16_t)lt->tm_wday, (uint16_t)lt->tm_mday,
                            (uint16_t)lt->tm_hour, (uint16_t)lt->tm_min, (uint16_t)lt->tm_sec, (uint16_t)(SDL_GetTicks() % 1000) };
+        if (getenv("RC_FIXED_TIME")) {   /* tests: the game seeds its random numbers from this, so a fixed clock makes a run repeatable */
+            uint16_t f[8] = { 2000, 1, 6, 1, 12, 0, 0, 0 };
+            memcpy(st, f, sizeof st);
+        }
         mem_put(ARG(0), st, 16); break;
     }
     /* sync: there is one thread */
