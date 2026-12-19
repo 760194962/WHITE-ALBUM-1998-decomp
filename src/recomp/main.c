@@ -62,6 +62,10 @@ static int watchdog(void *ud) {
 int main(int argc, char **argv) {
     const char *dir = ".", *save = "wa-save", *font = NULL;
     int scale = 1;
+#ifdef __SWITCH__
+    dir = "sdmc:/switch/whitealbum-nx";   /* the game files go here; saves in its save folder */
+    save = "sdmc:/switch/whitealbum-nx/save";
+#endif
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--dir") && i + 1 < argc) dir = argv[++i];
         else if (!strcmp(argv[i], "--save") && i + 1 < argc) save = argv[++i];

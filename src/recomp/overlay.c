@@ -43,7 +43,11 @@ static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, SDL_CONTR
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
 static int s_auto = 0, s_auto_ms = 2000;
+#ifdef __SWITCH__
+static int s_scale = 0, s_full = 1;
+#else
 static int s_scale = 0, s_full = 0;
+#endif
 static int s_key[ACT_COUNT], s_pad[ACT_COUNT];
 static char s_cfg[1100];
 
@@ -99,6 +103,8 @@ static void binds_reset(void) {
 
 void ov_init(const char *save_dir) {
     binds_reset();
+    for (int i = 0; i < SDL_NumJoysticks() && !s_ctl; i++)   /* a pad already plugged in (the Switch's) */
+        if (SDL_IsGameController(i)) s_ctl = SDL_GameControllerOpen(i);
     snprintf(s_cfg, sizeof s_cfg, "%s/recomp.cfg", save_dir);
     FILE *f = fopen(s_cfg, "r");
     if (f) {
