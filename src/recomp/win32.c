@@ -220,6 +220,35 @@ static uint32_t rc_fast(void) {
     return n;
 }
 
+/* Switch: the picture is placed by hand (centred, 4:3) from the real output size; SDL's logical
+   size gave a shifted, cropped picture there.  Elsewhere SDL's logical size does it. */
+#ifdef __SWITCH__
+static SDL_Rect g_dst = { 0, 0, 640, 480 };
+static void layout(void) {
+    int ow = 640, oh = 480;
+    SDL_GetRendererOutputSize(g_ren, &ow, &oh);
+    if (ow < 1 || oh < 1) return;
+    int sc = ov_scale_mode();   /* 0 smooth, 1 sharp, 2 integer */
+    int w, h;
+    if (sc == 2 && ow >= 640 && oh >= 480) { int k = ow / 640 < oh / 480 ? ow / 640 : oh / 480; w = 640 * k; h = 480 * k; }
+    else if (ow * 480 >= oh * 640) { h = oh; w = oh * 640 / 480; }
+    else { w = ow; h = ow * 480 / 640; }
+    g_dst.x = (ow - w) / 2; g_dst.y = (oh - h) / 2; g_dst.w = w; g_dst.h = h;
+}
+static uint32_t to_game(int x, int y) {
+    int gx = (x - g_dst.x) * 640 / g_dst.w, gy = (y - g_dst.y) * 480 / g_dst.h;
+    if (gx < 0) gx = 0;
+    if (gx > 639) gx = 639;
+    if (gy < 0) gy = 0;
+    if (gy > 479) gy = 479;
+    return ((uint32_t)gy << 16) | (uint16_t)gx;
+}
+#define RC_DST (layout(), &g_dst)
+#else
+#define RC_DST NULL
+static uint32_t to_game(int x, int y) { return ((uint32_t)(uint16_t)y << 16) | (uint16_t)x; }
+#endif
+
 static uint32_t g_fb_hash, g_fb_changed;   /* when the picture last changed (RC_KEYS "s:") */
 static void present(void) {
     uint32_t h = 2166136261u;
@@ -231,7 +260,7 @@ static void present(void) {
     if (!g_tex) return;
     SDL_UpdateTexture(g_tex, NULL, g_shown, 640 * 4);
     SDL_RenderClear(g_ren);
-    SDL_RenderCopy(g_ren, g_tex, NULL, NULL);
+    SDL_RenderCopy(g_ren, g_tex, NULL, RC_DST);
     SDL_RenderPresent(g_ren);
 }
 
@@ -548,7 +577,7 @@ static void pump(void) {
         }
         case SDL_MOUSEMOTION: {
             uint32_t mk = (g_keys[1] & 0x80 ? 1u : 0u) | (g_keys[2] & 0x80 ? 2u : 0u);
-            g_mouse_lp = ((uint32_t)(uint16_t)e.motion.y << 16) | (uint16_t)e.motion.x;
+            g_mouse_lp = to_game(e.motion.x, e.motion.y);
             post(0x200, mk, g_mouse_lp);
             break;
         }
@@ -558,7 +587,7 @@ static void pump(void) {
             if (!b) break;
             g_keys[b] = down ? 0x80 : 0;
             uint32_t mk = (g_keys[1] & 0x80 ? 1u : 0u) | (g_keys[2] & 0x80 ? 2u : 0u);
-            uint32_t lp = ((uint32_t)(uint16_t)e.button.y << 16) | (uint16_t)e.button.x;
+            uint32_t lp = to_game(e.button.x, e.button.y);
             post(b == 1 ? (down ? 0x201u : 0x202u) : (down ? 0x204u : 0x205u), mk, lp);
             break;
         }
@@ -1040,11 +1069,18 @@ int rc_win32_init(const char *game_dir, const char *save_dir, int scale) {
     snprintf(g_save_dir, sizeof g_save_dir, "%s", save_dir);
     reg_load();
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0) return -1;
+#ifdef __SWITCH__
+    g_win = SDL_CreateWindow("WHITE ALBUM", 0, 0, 1280, 720, SDL_WINDOW_FULLSCREEN);
+    (void)scale;
+#else
     g_win = SDL_CreateWindow("WHITE ALBUM", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * scale, 480 * scale, SDL_WINDOW_RESIZABLE);
+#endif
     if (!g_win) return -1;
     g_ren = SDL_CreateRenderer(g_win, -1, 0);
     if (!g_ren) return -1;
+#ifndef __SWITCH__
     SDL_RenderSetLogicalSize(g_ren, 640, 480);
+#endif
     g_tex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, 640, 480);
     if (!g_tex) return -1;
     rc_mkdir(g_save_dir);
@@ -1077,8 +1113,10 @@ void rc_apply_video(void) {
     if (!g_win || !g_ren || !g_tex) return;
     int m = ov_scale_mode();
     SDL_SetTextureScaleMode(g_tex, m == 0 ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+#ifndef __SWITCH__
     SDL_RenderSetIntegerScale(g_ren, m == 2 ? SDL_TRUE : SDL_FALSE);
     SDL_SetWindowFullscreen(g_win, ov_fullscreen() ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+#endif
     present();
 }
 
