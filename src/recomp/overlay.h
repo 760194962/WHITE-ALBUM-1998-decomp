@@ -15,6 +15,7 @@ void ov_draw(uint32_t *argb);
 /* At each GetKeyboardState of the game: the keys it will read, to which the
  * skip and auto-read presses are added; debug actions run here. */
 void ov_poll(uint8_t keys[256]);
+int ov_skipping(void);                    /* 1 while skipping messages */
 uint32_t ov_logo_skip(const uint8_t keys[256]);   /* ms to add to GetTickCount */
 
 int  ov_scale_mode(void);          /* 0 smooth, 1 sharp, 2 integer */

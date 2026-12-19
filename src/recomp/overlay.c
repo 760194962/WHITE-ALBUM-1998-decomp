@@ -61,6 +61,8 @@ static const struct { const char *cfg, *label; uint32_t va, dirty; } k_orig[N_OR
     { "fast_message","FAST MESSAGE    ", 0x46890cu, 0 },
 };
 static int s_orig[N_ORIG], s_orig_set[N_ORIG];   /* set: chosen here, else the exe's value stays */
+static int s_skipping;   /* skipping this poll: the game clock runs faster */
+int ov_skipping(void) { return s_skipping; }
 static int s_skip_all, s_seen_fast;
 
 static void orig_apply(int i) {
@@ -379,7 +381,10 @@ void ov_poll(uint8_t keys[256]) {
     if (ov_is_open()) { memset(keys, 0, 256); busy = 0; return; }
     int in_msg = in_message_loop();
     int seen = RD(VA_MSG_SEEN, 4) != 0;
-    if (in_msg && (s_force_skip || (s_skip_held && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
+    int skipping = in_msg && (s_force_skip || (s_skip_held && (s_skip_all || seen)) || (s_seen_fast && seen));
+    s_skipping = skipping;
+    if (skipping) WR(0x4712fcu, 4, 1);   /* the exe's own skip flag: no fades, no weather */
+    if (skipping) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
         if (phase) keys[0x0d] = (uint8_t)(0x80 | (keys[0x0d] & 1));
         wait_t0 = 0;
@@ -570,5 +575,5 @@ uint32_t ov_logo_skip(const uint8_t keys[256]) {
     }
     if (!in_logo) return skipping = 0;
     if (!ov_is_open() && (s_skip_held || ((keys[0x0d] | keys[0x1b] | keys[1] | keys[2]) & 0x80))) skipping = 1;
-    return skipping ? 100u : 0u;
+    return skipping ? 1000u : 0u;
 }
