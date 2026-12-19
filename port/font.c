@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #ifdef __SWITCH__
 #include <switch.h>
@@ -33,7 +34,10 @@ static int load_font_file(const char *path) {
     }
     fclose(fp);
 
-    int off = stbtt_GetFontOffsetForIndex(buf, 0);
+    /* the original asks for "ＭＳ Ｐゴシック", the third face of msgothic.ttc (the first is the fixed-width MS Gothic) */
+    int idx = 0;
+    { size_t n = strlen(path); if (n >= 11 && strcasecmp(path + n - 11, "msgothic.ttc") == 0 && stbtt_GetFontOffsetForIndex(buf, 2) >= 0) idx = 2; }
+    int off = stbtt_GetFontOffsetForIndex(buf, idx);
     if (off < 0 || !stbtt_InitFont(&g_font_info, buf, off)) {
         free(buf);
         return -1;

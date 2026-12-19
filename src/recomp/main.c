@@ -91,6 +91,14 @@ int main(int argc, char **argv) {
 
     SDL_SetMainReady();
     if (rc_win32_init(dir, save, scale) != 0) { fprintf(stderr, "white-album-recomp: SDL: %s\n", SDL_GetError()); return 1; }
+    if (!font || !*font) {   /* a font the user put next to the game (Switch has no MS Gothic of its own) */
+        static const char *own[] = { "msgothic.ttc", "MSGOTHIC.TTC", "font.ttc", "font.ttf", NULL };
+        static char fp[1100];
+        for (int i = 0; own[i]; i++) {
+            FILE *t_ = NULL; snprintf(fp, sizeof fp, "%s/%s", dir, own[i]);
+            if ((t_ = fopen(fp, "rb"))) { fclose(t_); font = fp; break; }
+        }
+    }
     wa_font_init(font);
     if (getenv("RC_TRACE")) SDL_CreateThread(watchdog, "watch", NULL);
     if (audio_init(dir) == 0) {
