@@ -1,25 +1,21 @@
-# WHITE ALBUM (1998, PC) — decompilation and port
+# WHITE ALBUM (1998, PC) — static recompilation and port
 
-A clean-room decompilation of Leaf's 1998 PC visual novel **WHITE ALBUM**
+A static recompilation of Leaf's 1998 PC visual novel **WHITE ALBUM**
 (Ver.2.01) and a port of it to Windows, Linux and Nintendo Switch.
 
-## Two programs
+## The program
 
-- **`white-album-recomp`**: the whole of `WhiteAlb.exe` translated to C
-  (`tools/re/lift.py`, `tools/re/recomp.sh` → `src/recomp/wa_exe.c`), running on
-  a small Windows of SDL2 (`src/recomp/win32.c`) that answers its Win32 calls.
-  Nothing of the game is rewritten: it draws, plays and saves as the exe does.
-  It runs the logo, the opening, the title, the save screens, loading a save,
-  events and the week planner; sound, saving and the later days are still being
-  checked. Built and run on Windows so far.
-- **`white-album-port`**: the earlier port, in which parts of the exe are
-  lifted (`src/x86_logic.c`) and the rest written by hand (`src/`, `port/`).
-  It is the one built for Linux and Switch. Its hand-written parts are to be
-  replaced by the recompiled exe.
+`white-album-recomp`: the whole of `WhiteAlb.exe` translated to C
+(`tools/re/lift.py`, `tools/re/recomp.sh` → `src/recomp/wa_exe.c`), running on
+a small Windows of SDL2 (`src/recomp/win32.c`) that answers its Win32 calls.
+Nothing of the game is rewritten: it draws, plays and saves as the exe does.
+Built for Windows, Linux and Nintendo Switch (the Switch build has not been run
+on hardware yet). `port/` holds the pieces it shares: the exe check, CD audio,
+sound and the font.
 
 ## Legal and asset policy
 
-The repository contains **no** game data. At run time both programs check the
+The repository contains **no** game data. At run time the program checks the
 user's own Ver.2.01 `WhiteAlb.exe` (SHA-1
 `4041676dc83a9ce40d57c11a57126617e6540b38`, or the `_inmm` variant with `.data`
 SHA-1 `2aa4d659211c1ff993e9475dc2ed01716c451d05`) and read it, the `WA*.pak`
@@ -52,11 +48,11 @@ make -f Makefile.switch -j$(nproc)
 
 ```bash
 white-album-recomp --dir "<game directory>" [--save <dir>] [--scale <n>]
-white-album-port   --dir "<game directory>"
 ```
 
-`white-album-recomp` writes its saves and settings to `--save` (default
-`wa-save`), never into the game directory.
+It writes its saves and settings to `--save` (default
+`wa-save`), never into the game directory. On the Switch the game files go in
+`sdmc:/switch/whitealbum-nx` and saves in its `save` folder.
 
 ### The recomp's own menus (`src/recomp/overlay.c`)
 
@@ -80,6 +76,5 @@ OK, cancel, a mouse button or hold to skip also cuts the Leaf logo short.
 
 ## Documentation
 - [WhiteAlb.exe Ver.2.01: what the port works from](docs/exe-analysis.md)
-- [Port gap scan](docs/port-gap-scan.md)
 - `docs/index.html`: a browser page that packs the Switch build with the
   user's own files (needs GitHub Pages, run by hand: `pages` workflow)
