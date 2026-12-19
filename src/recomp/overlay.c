@@ -293,6 +293,14 @@ int ov_event(const SDL_Event *e) {
     }
     case SDL_CONTROLLERBUTTONDOWN: case SDL_CONTROLLERBUTTONUP: {
         int down = e->type == SDL_CONTROLLERBUTTONDOWN, b = e->cbutton.button;
+#ifdef __SWITCH__
+        /* SDL names buttons by Xbox position; the Switch's labels are the other way round (as in lvns3):
+           swap them so the physical A / B / X / Y act as A / B / X / Y everywhere (menus, bindings, names) */
+        if (b == SDL_CONTROLLER_BUTTON_A) b = SDL_CONTROLLER_BUTTON_B;
+        else if (b == SDL_CONTROLLER_BUTTON_B) b = SDL_CONTROLLER_BUTTON_A;
+        else if (b == SDL_CONTROLLER_BUTTON_X) b = SDL_CONTROLLER_BUTTON_Y;
+        else if (b == SDL_CONTROLLER_BUTTON_Y) b = SDL_CONTROLLER_BUTTON_X;
+#endif
         if (down && b == SDL_CONTROLLER_BUTTON_START) { open_view(V_SETTINGS); return 1; }
         if (down && b == SDL_CONTROLLER_BUTTON_BACK) { open_view(V_DEBUG); return 1; }
         if (ov_is_open()) {
