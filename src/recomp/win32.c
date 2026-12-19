@@ -1076,7 +1076,12 @@ int rc_win32_init(const char *game_dir, const char *save_dir, int scale) {
     g_win = SDL_CreateWindow("WHITE ALBUM", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * scale, 480 * scale, SDL_WINDOW_RESIZABLE);
 #endif
     if (!g_win) return -1;
+#ifdef __SWITCH__
+    g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);   /* as lvns3 */
+    if (!g_ren) g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_SOFTWARE);
+#else
     g_ren = SDL_CreateRenderer(g_win, -1, 0);
+#endif
     if (!g_ren) return -1;
 #ifndef __SWITCH__
     SDL_RenderSetLogicalSize(g_ren, 640, 480);
