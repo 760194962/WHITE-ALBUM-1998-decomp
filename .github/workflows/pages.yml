@@ -1,8 +1,10 @@
 name: pages
 
-# Manual only: Pages needs to be switched on in the repository settings first
-# (and a public repository on a free account); on push it would only fail.
+# Deployed on every push to main that touches the page or the program, and by hand.
 on:
+  push:
+    branches: [main]
+    paths: ['docs/index.html', 'src/**', 'port/**', 'Makefile.switch', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
