@@ -85,6 +85,14 @@
           • 自动从 <code>WhiteAlb.exe</code> / <code>WhiteAlb.org</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（仓库本身不含任何版权图像）。<br>
           • 解压生成的 <code>whitealbum-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/whitealbum-nx/</code>）。
         </div>
+        <div class="hint" style="margin-top:10px;">
+          • 字体（可选）：原版默认用 MS Pゴシック。可选择你电脑上的 <code>C:\Windows\Fonts\msgothic.ttc</code>，本地写入 zip（不上传、不随仓库分发）；不选则 Switch 用系统共享字体。
+        </div>
+        <div class="btns" style="justify-content:flex-start;margin-top:6px;">
+          <button type="button" id="btnPickFont">选择 msgothic.ttc</button>
+          <span id="fontChip" class="hint">未选择</span>
+          <input type="file" id="fontInput" accept=".ttc,.ttf" style="display:none">
+        </div>
         <div class="btns" style="justify-content:flex-start;margin-top:10px;">
           <button type="button" id="btnBuild" class="primary" disabled>生成 whitealbum-nx.zip</button>
           <label class="hint" style="display:flex;align-items:center;gap:6px;">
@@ -1008,6 +1016,12 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
       { path: base + 'whitealbum-nx.nro', data: nro },
       { path: base + finalExeName, data: finalExeBytes },
     ];
+    const fontFile = document.getElementById('fontInput').files[0];
+    if (fontFile) {
+      const fl = fontFile.name.toLowerCase();
+      entries.push({ path: base + (fl.endsWith('.ttf') ? 'font.ttf' : 'msgothic.ttc'), file: fontFile });
+      log(`写入字体：${fontFile.name} (${fontFile.size}B)`);
+    }
     const incAudio = document.getElementById('chkIncludeAudio').checked;
 
     if (parsedInput.mode === 'disc') {
@@ -1061,6 +1075,11 @@ if (typeof document !== 'undefined') {
   const pz = document.getElementById('patchZone');
   document.getElementById('btnPickFiles').onclick = () => document.getElementById('fileInput').click();
   document.getElementById('btnPickDir').onclick = () => document.getElementById('dirInput').click();
+  document.getElementById('btnPickFont').onclick = () => document.getElementById('fontInput').click();
+  document.getElementById('fontInput').onchange = (e) => {
+    const f = e.target.files[0];
+    document.getElementById('fontChip').textContent = f ? `已选择：${f.name} (${(f.size/1048576).toFixed(1)} MB)` : '未选择';
+  };
   document.getElementById('btnPickPatch').onclick = () => document.getElementById('patchInput').click();
   btnClearPatch.onclick = async () => {
     patchState.v201ExeBytes = null;
