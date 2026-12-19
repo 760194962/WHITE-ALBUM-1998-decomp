@@ -698,15 +698,12 @@ void x86_api(uint32_t slot) {
     case API_lstrlenA: { uint32_t a = ARG(0), n = 0; if (a) while (RD(a + n, 1)) n++; r = n; break; }
     /* time */
     case API_GetTickCount: {
-        /* the game's clock: real time x RC_FAST, x8 more while skipping (fades and waits shrink) */
-        static uint32_t skew, last, virt;
-        uint32_t t = SDL_GetTicks();
-        virt += (t - last) * rc_fast() * (ov_skipping() ? 8u : 1u); last = t;
+        static uint32_t skew;
         skew += ov_logo_skip(g_keys);
-        r = virt + skew;
+        r = SDL_GetTicks() * rc_fast() + skew;
         break;
     }
-    case API_Sleep: SDL_Delay(ARG(0) / (rc_fast() * (ov_skipping() ? 8u : 1u))); pump(); break;
+    case API_Sleep: SDL_Delay(ARG(0) / rc_fast()); pump(); break;
     case API_GetLocalTime: {
         time_t t = time(NULL); struct tm *lt = localtime(&t);
         uint16_t st[8] = { (uint16_t)(lt->tm_year + 1900), (uint16_t)(lt->tm_mon + 1), (uint16_t)lt->tm_wday, (uint16_t)lt->tm_mday,
