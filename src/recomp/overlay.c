@@ -365,11 +365,11 @@ void ov_poll(uint8_t keys[256]) {
     static int trace = -1;
     if (trace < 0) trace = getenv("RC_STATE") != NULL;
     if (trace) {   /* one line per change of where the game is: tests read this, not pictures */
-        static uint32_t last[4];
-        uint32_t now[4] = { RD(VA_DAY, 4), RD(VA_EVE, 4), RD(VA_BLK, 4), RD(VA_MES, 4) };
+        static uint32_t last[5];
+        uint32_t now[5] = { RD(VA_DAY, 4), RD(VA_EVE, 4), RD(VA_BLK, 4), RD(VA_MES, 4), RD(0x471378u, 4) };
         if (memcmp(now, last, sizeof now)) {
             memcpy(last, now, sizeof now);
-            fprintf(stderr, "[state] %u s day %d eve %d blk %d mes %d\n", SDL_GetTicks() / 1000, (int)now[0], (int)now[1], (int)now[2], (int)now[3]);
+            fprintf(stderr, "[state] %u s day %d eve %d blk %d mes %d st %d\n", SDL_GetTicks() / 1000, (int)now[0], (int)now[1], (int)now[2], (int)now[3], (int)now[4]);
         }
     }
     uint32_t r[8] = { eax, ebx, ecx, edx, esi, edi, ebp, esp };
