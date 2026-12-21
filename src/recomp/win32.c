@@ -254,6 +254,15 @@ static void present(void) {
     uint32_t h = 2166136261u;
     for (int i = 0; i < 640 * 480; i += 7) h = (h ^ g_fb[i]) * 16777619u;
     if (h != g_fb_hash) { g_fb_hash = h; g_fb_changed = SDL_GetTicks(); }
+#ifndef __SWITCH__   /* the Switch's vsync paces the repaints at 60 Hz; elsewhere do it here (RC_UNCAP=1 leaves it free, testing) */
+    static int cap = -1; static uint64_t nextp;
+    if (cap < 0) cap = getenv("RC_UNCAP") == NULL;
+    if (cap) {
+        uint64_t fq = SDL_GetPerformanceFrequency(), now = SDL_GetPerformanceCounter();
+        while (now < nextp) { SDL_Delay(1); now = SDL_GetPerformanceCounter(); }
+        nextp = (nextp && now - nextp < fq / 20 ? nextp : now) + fq / 60;
+    }
+#endif
     memcpy(g_shown, g_fb, sizeof g_shown);
     static int luma = -1;   /* RC_LUMA=1: the picture's mean brightness at each repaint, to time fades (testing) */
     if (luma < 0) luma = getenv("RC_LUMA") != NULL;
