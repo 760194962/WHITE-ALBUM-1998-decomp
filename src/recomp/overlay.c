@@ -333,6 +333,7 @@ int ov_event(const SDL_Event *e) {
             }
             return 1;
         }
+        if (down && b >= SDL_CONTROLLER_BUTTON_DPAD_UP && b <= SDL_CONTROLLER_BUTTON_DPAD_RIGHT) s_stick_used = 0;   /* the d-pad hides the pointer */
         switch (b) {
         case SDL_CONTROLLER_BUTTON_DPAD_UP: rc_vk(0x26, down); return 1;
         case SDL_CONTROLLER_BUTTON_DPAD_DOWN: rc_vk(0x28, down); return 1;
