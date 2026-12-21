@@ -250,19 +250,13 @@ static uint32_t to_game(int x, int y) { return ((uint32_t)(uint16_t)y << 16) | (
 #endif
 
 static uint32_t g_fb_hash, g_fb_changed;   /* when the picture last changed (RC_KEYS "s:") */
+static int g_dirty;                        /* painted since the last present */
+static uint64_t g_shown_at;                /* when the last present came back */
 static void present(void) {
     uint32_t h = 2166136261u;
     for (int i = 0; i < 640 * 480; i += 7) h = (h ^ g_fb[i]) * 16777619u;
     if (h != g_fb_hash) { g_fb_hash = h; g_fb_changed = SDL_GetTicks(); }
-#ifndef __SWITCH__   /* the Switch's vsync paces the repaints at 60 Hz; elsewhere do it here (RC_UNCAP=1 leaves it free, testing) */
-    static int cap = -1, hz = 60; static uint64_t nextp;
-    if (cap < 0) { cap = getenv("RC_UNCAP") == NULL; if (getenv("RC_CAPHZ") && atoi(getenv("RC_CAPHZ")) > 0) hz = atoi(getenv("RC_CAPHZ")); }
-    if (cap) {
-        uint64_t fq = SDL_GetPerformanceFrequency(), now = SDL_GetPerformanceCounter();
-        while (now < nextp) { SDL_Delay(1); now = SDL_GetPerformanceCounter(); }
-        nextp = (nextp && now - nextp < fq / 20 ? nextp : now) + fq / (uint64_t)hz;
-    }
-#endif
+    g_dirty = 0;
     memcpy(g_shown, g_fb, sizeof g_shown);
     static int luma = -1;   /* RC_LUMA=1: the picture's mean brightness at each repaint, to time fades (testing) */
     if (luma < 0) luma = getenv("RC_LUMA") != NULL;
@@ -273,11 +267,33 @@ static void present(void) {
     }
     ov_draw(g_shown);
     shots();
+    g_shown_at = SDL_GetPerformanceCounter();
     if (!g_tex) return;
     SDL_UpdateTexture(g_tex, NULL, g_shown, 640 * 4);
     SDL_RenderClear(g_ren);
     SDL_RenderCopy(g_ren, g_tex, NULL, RC_DST);
     SDL_RenderPresent(g_ren);
+    g_shown_at = SDL_GetPerformanceCounter();
+}
+
+/* Painting and showing are apart.  The game never waited for the display: its effects step once per
+ * paint, some by "ms gone / n + 1" (0x41da60), so a paint held back by vsync slows them down.  The
+ * screen gets the newest picture about 60 times a second. */
+static void show(void) {
+    if (SDL_GetPerformanceCounter() - g_shown_at >= SDL_GetPerformanceFrequency() * 15 / 1000) present();
+    else g_dirty = 1;
+}
+
+/* What one paint took on Windows, so that the same effects run alike on any machine.  0.6 ms is
+ * fitted from a recording of the original: the opening's sliding change moves 640 pixels in
+ * about 0.53 s, two paints a step.  RC_PAINT_US=n: another cost (testing). */
+static void paint_cost(void) {
+    static uint64_t due; static int us = -1;
+    if (us < 0) { const char *e = getenv("RC_PAINT_US"); us = (e ? atoi(e) : 600) / (int)rc_fast(); }
+    uint64_t fq = SDL_GetPerformanceFrequency(), now = SDL_GetPerformanceCounter();
+    if (due + fq / 100 < now) due = now;       /* no more than 10 ms are caught up */
+    due += fq * (uint64_t)us / 1000000u;
+    while (due > now + fq / 1000) { SDL_Delay(1); now = SDL_GetPerformanceCounter(); }
 }
 
 /* ---- keys ---- */
@@ -488,13 +504,19 @@ static void blit_dib(int dx, int dy, int dw, int dh, int sx, int sy, int sw, int
         int row = up ? syy : (h - 1 - syy);
         if (row < 0 || row >= h) continue;
         const uint8_t *r = px + (size_t)row * (size_t)stride;
+        if (sw == dw && dx >= 0 && sx >= 0 && dx + dw <= g_fb_w && sx + sw <= w) {   /* not scaled: the usual case */
+            uint32_t *d = &g_fb[ty * 640 + dx];
+            for (int x = 0; x < dw; x++) d[x] = lut[r[sx + x]];
+            continue;
+        }
         for (int x = 0; x < dw; x++) {
             int tx = dx + x; if (tx < 0 || tx >= g_fb_w) continue;
             int sxx = sx + x * sw / dw; if (sxx < 0 || sxx >= w) continue;
             g_fb[ty * 640 + tx] = lut[r[sxx]];
         }
     }
-    present();
+    paint_cost();
+    show();
 }
 
 /* ---- events ---- */
@@ -630,6 +652,7 @@ static void pump(void) {
         static uint32_t last;
         if (SDL_GetTicks() - last >= 50) { last = SDL_GetTicks(); present(); }
     }
+    if (g_dirty) show();
     wave_poll();
 }
 static int take(uint32_t m, int remove) {
@@ -728,7 +751,10 @@ void x86_api(uint32_t slot) {
     case API_GetTickCount: {
         static uint32_t skew;
         skew += ov_logo_skip(g_keys);
-        r = SDL_GetTicks() * rc_fast() + skew;
+        /* Windows' clock moves 64 times a second, not every ms: effects that divide the ms gone
+           by a step and drop the rest (0x41dbf0, 0x41da60) stand still on shorter ones */
+        uint32_t t = SDL_GetTicks() * rc_fast();
+        r = (uint32_t)((uint64_t)t * 64u / 1000u * 1000u / 64u) + skew;
         break;
     }
     case API_Sleep: SDL_Delay(ARG(0) / rc_fast()); pump(); break;

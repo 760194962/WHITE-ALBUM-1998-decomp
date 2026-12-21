@@ -144,7 +144,7 @@ static const char *pad_name(int b) {
     switch (b) {
     case SDL_CONTROLLER_BUTTON_A: return "A";       case SDL_CONTROLLER_BUTTON_B: return "B";
     case SDL_CONTROLLER_BUTTON_X: return "X";       case SDL_CONTROLLER_BUTTON_Y: return "Y";
-    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return "LB";  case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "RB";
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return "L";   case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "R";
     case SDL_CONTROLLER_BUTTON_LEFTSTICK: return "LS";     case SDL_CONTROLLER_BUTTON_RIGHTSTICK: return "RS";
     case PAD_ZR: return "ZR"; case PAD_ZL: return "ZL";
     case -1: return "-";
@@ -262,23 +262,61 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
 /* ---- the game's side of the bindings ---- */
 static int s_stick_used;                 /* the left stick is the pointer (until the real mouse moves) */
 static float s_ax, s_ay;                 /* left stick, -1..1 */
-static int s_hide_step, s_hidden;        /* B: the game menu's first item, "hide what is on the screen" */
-static uint32_t s_hide_t;
-static uint32_t s_mouse_t;               /* when the real mouse last moved or clicked */
-static int s_hl_step;                    /* the choice menu: 1 waiting to light its first item, 2 key down */
-static uint32_t s_hl_t;
+static int s_mouse_used;                 /* the mouse came last, not a key or button */
+
+/* ---- which of the game's loops is asking for input ----
+ * Every menu has a loop of its own, so the innermost return address into one names the menu (the
+ * loops also paint through helpers of theirs, so not only the topmost call counts).  sel is its lit item, -1 for none:
+ * the game opens them with nothing lit, waiting for the mouse or a first arrow key. */
+enum { M_LIST, M_YESNO, M_NONE };
+static const struct { uint32_t lo, hi, sel; int kind, hides; } k_menus[] = {
+    { 0x402b60u, 0x402cd0u, 0x44e710u, M_LIST,  0 },   /* the album's lists */
+    { 0x4036d0u, 0x4037c0u, 0x44e938u, M_LIST,  0 },
+    { 0x4045e0u, 0x4048f0u, 0x44ed8cu, M_LIST,  0 },
+    { 0x4031c0u, 0x403260u, 0x44e870u, M_YESNO, 0 },
+    { 0x4122f0u, 0x412430u, 0x4512e8u, M_LIST,  0 },   /* save and load */
+    { 0x412dd0u, 0x412e80u, 0x4519f0u, M_YESNO, 0 },
+    { 0x413590u, 0x413630u, 0x451b50u, M_YESNO, 0 },
+    { 0x414240u, 0x4142d0u, 0x45289cu, M_LIST,  0 },   /* adding to the album */
+    { 0x414b20u, 0x414b90u, 0x452a34u, M_LIST,  0 },
+    { 0x415570u, 0x415630u, 0x452c68u, M_LIST,  0 },
+    { 0x41b150u, 0x41b260u, 0x4541a0u, M_LIST,  0 },
+    { 0x41ceb0u, 0x41d190u, 0x455ff8u, M_LIST,  0 },
+    { 0x418b40u, 0x419150u, 0x453668u, M_LIST,  1 },   /* the story's choices */
+    { 0x419750u, 0x4198c0u, 0x4539c8u, M_LIST,  1 },
+    { 0x419bd0u, 0x419d10u, 0x453c60u, M_LIST,  0 },   /* the right-click menu */
+    { 0x41a550u, 0x41a5f0u, 0x453de8u, M_YESNO, 0 },
+    { 0x41fa00u, 0x41fbe0u, 0x457e70u, M_LIST,  1 },   /* the conversation panel */
+    { 0x4212b0u, 0x421790u, 0x458050u, M_LIST,  1 },   /* the week's plan and its sub-menu */
+    { 0x422c20u, 0x422dc0u, 0x459338u, M_LIST,  1 },
+    { 0x428a00u, 0x428b40u, 0x459ca4u, M_LIST,  0 },   /* the title */
+    { 0x424fa0u, 0x425040u, 0,         M_NONE,  1 },   /* the text box hidden (Space) */
+};
+static int s_menu = -1;                  /* the k_menus index of the loop that polled last, -1: none */
+
+static void find_menu(void) {
+    s_menu = -1;
+    for (uint32_t a = esp; a < esp + 0x400u && a < RC_STK_TOP - 4u; a += 4) {
+        uint32_t v = RD(a, 4);
+        if (v < 0x401005u || v >= 0x43c000u || RD(v - 5u, 1) != 0xe8u) continue;   /* only what follows a call */
+        if (v >= MSG_LOOP_LO && v < MSG_LOOP_HI) return;
+        for (int i = 0; i < (int)(sizeof k_menus / sizeof k_menus[0]); i++)
+            if (v >= k_menus[i].lo && v < k_menus[i].hi) { s_menu = i; return; }
+    }
+}
 
 static void action(int act, int down) {
     switch (act) {
-    case ACT_OK: if (s_stick_used) rc_lclick(down); else rc_vk(0x0d, down); if (down) s_hidden = 0; break;
+    case ACT_OK: if (s_stick_used) rc_lclick(down); else rc_vk(0x0d, down); break;
     case ACT_CLICK: rc_vk(0x25, down); break;   /* the left arrow: the previous text */
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
-    case ACT_HIDE:
-        if (!down) break;
-        if (s_hidden) { s_hidden = 0; rc_lclick(1); s_hide_step = 20; s_hide_t = SDL_GetTicks(); }   /* any click brings it back */
-        else if (!s_hide_step) { s_hidden = 1; s_hide_step = 1; s_hide_t = SDL_GetTicks(); }
+    case ACT_HIDE: {   /* Space is the game's own key for it; where there is no text to uncover, back out */
+        static int vk;
+        if (down) vk = (s_menu >= 0 && !k_menus[s_menu].hides) ? 0x1b : 0x20;
+        if (vk) rc_vk(vk, down);
         break;
+    }
     case ACT_SKIP: s_skip_held = down; break;
     case ACT_SKIPTOG: if (down) { s_skip_mode = !s_skip_mode; snprintf(s_status, sizeof s_status, "SKIP MODE %s", s_skip_mode ? "ON" : "OFF"); } break;
     case ACT_AUTO: if (down) { s_auto = !s_auto; cfg_save(); snprintf(s_status, sizeof s_status, "AUTO-READ %s", s_auto ? "ON" : "OFF"); } break;
@@ -295,6 +333,7 @@ int ov_event(const SDL_Event *e) {
         return 1;
     case SDL_KEYDOWN: case SDL_KEYUP: {
         int down = e->type == SDL_KEYDOWN, sc = e->key.keysym.scancode;
+        if (down) s_mouse_used = 0;
         if (down && !e->key.repeat && sc == SDL_SCANCODE_F1) { open_view(V_SETTINGS); return 1; }
         if (down && !e->key.repeat && sc == SDL_SCANCODE_F9) { open_view(V_DEBUG); return 1; }
         if (ov_is_open()) {
@@ -318,6 +357,7 @@ int ov_event(const SDL_Event *e) {
     }
     case SDL_CONTROLLERBUTTONDOWN: case SDL_CONTROLLERBUTTONUP: {
         int down = e->type == SDL_CONTROLLERBUTTONDOWN, b = e->cbutton.button;
+        if (down) s_mouse_used = 0;
 #ifdef __SWITCH__
         /* SDL names buttons by Xbox position; the Switch's labels are the other way round (as in lvns3):
            swap them so the physical A / B / X / Y act as A / B / X / Y everywhere (menus, bindings, names) */
@@ -373,7 +413,7 @@ int ov_event(const SDL_Event *e) {
         return 1;
     }
     case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEWHEEL:
-        s_mouse_t = SDL_GetTicks();
+        s_mouse_used = 1;
         if (e->type == SDL_MOUSEMOTION && !(s_ax || s_ay)) s_stick_used = 0;
         return ov_is_open();
     default:
@@ -413,11 +453,12 @@ void ov_poll(uint8_t keys[256]) {
     static int trace = -1;
     if (trace < 0) trace = getenv("RC_STATE") != NULL;
     if (trace) {   /* one line per change of where the game is: tests read this, not pictures */
-        static uint32_t last[5];
-        uint32_t now[5] = { RD(VA_DAY, 4), RD(VA_EVE, 4), RD(VA_BLK, 4), RD(VA_MES, 4), RD(0x471378u, 4) };
+        static uint32_t last[7];
+        uint32_t now[7] = { RD(VA_DAY, 4), RD(VA_EVE, 4), RD(VA_BLK, 4), RD(VA_MES, 4), RD(0x471378u, 4),
+                            s_menu < 0 ? 0 : k_menus[s_menu].lo, s_menu < 0 || !k_menus[s_menu].sel ? 0 : RD(k_menus[s_menu].sel, 4) };
         if (memcmp(now, last, sizeof now)) {
             memcpy(last, now, sizeof now);
-            fprintf(stderr, "[state] %u s day %d eve %d blk %d mes %d st %d\n", SDL_GetTicks() / 1000, (int)now[0], (int)now[1], (int)now[2], (int)now[3], (int)now[4]);
+            fprintf(stderr, "[state] %u s day %d eve %d blk %d mes %d st %d menu %x item %d\n", SDL_GetTicks() / 1000, (int)now[0], (int)now[1], (int)now[2], (int)now[3], (int)now[4], now[5], (int)now[6]);
         }
     }
     uint32_t r[8] = { eax, ebx, ecx, edx, esi, edi, ebp, esp };
@@ -438,38 +479,26 @@ void ov_poll(uint8_t keys[256]) {
     }
     last_t = tnow;
 
-    {   /* a choice menu opens with nothing lit: light the first item (a Down) unless the mouse is in use */
-        static int prev_cm;
-        int cm = RD(0x471378u, 4) == 12 && !in_message_loop();   /* waiting, but not on a text: the choices */
-        if (cm && !prev_cm) { s_hl_step = 1; s_hl_t = tnow; }
-        if (!cm) s_hl_step = 0;
-        prev_cm = cm;
-        if (s_hl_step == 1 && tnow - s_hl_t >= 400) {
-            if (tnow - s_mouse_t < 3000 || s_stick_used) s_hl_step = 0;   /* pointing at it already */
-            else { rc_vk(0x28, 1); s_hl_step = 2; s_hl_t = tnow; }
-        } else if (s_hl_step == 2 && tnow - s_hl_t >= 120) { rc_vk(0x28, 0); s_hl_step = 0; }
+    /* Light an item of a menu that has none lit, unless something is pointing (as lvns3): the first
+       that can be chosen, by the game's own Down; in yes / no the No, so that OK twice confirms nothing */
+    find_menu();
+    static int lit_menu = -1, lit_down;
+    static uint32_t lit_t;
+    if (lit_down && tnow - lit_t >= 100) { rc_vk(0x28, 0); lit_down = 0; }
+    if (s_menu != lit_menu) { lit_menu = s_menu; lit_t = tnow; }
+    if (s_menu >= 0 && k_menus[s_menu].kind != M_NONE && !lit_down && !s_mouse_used && !s_stick_used
+        && RD(k_menus[s_menu].sel, 4) == 0xffffffffu && tnow - lit_t >= 250) {
+        lit_t = tnow;
+        if (k_menus[s_menu].kind == M_YESNO) WR(k_menus[s_menu].sel, 4, 1u);
+        else { rc_vk(0x28, 1); lit_down = 1; }
     }
-    if (s_hide_step) {   /* B: open the game's menu and pick its first item (hide what is on the screen) */
-        uint32_t el = tnow - s_hide_t;
-        switch (s_hide_step) {
-        case 1: rc_rclick(1); s_hide_step = 2; s_hide_t = tnow; break;
-        case 2: if (el >= 120) { rc_rclick(0); s_hide_step = 3; s_hide_t = tnow; } break;
-        case 3: if (el >= 600) { rc_vk(0x28, 1); s_hide_step = 4; s_hide_t = tnow; } break;
-        case 4: if (el >= 120) { rc_vk(0x28, 0); s_hide_step = 5; s_hide_t = tnow; } break;
-        case 5: if (el >= 350) { rc_vk(0x0d, 1); s_hide_step = 6; s_hide_t = tnow; } break;
-        case 6: if (el >= 120) { rc_vk(0x0d, 0); s_hide_step = 0; } break;
-        case 20: if (el >= 120) { rc_lclick(0); s_hide_step = 21; s_hide_t = tnow; } break;   /* a click leaves the hiding, back in the menu ... */
-        case 21: if (el >= 500) { rc_rclick(1); s_hide_step = 22; s_hide_t = tnow; } break;   /* ... which a right click closes */
-        case 22: if (el >= 120) { rc_rclick(0); s_hide_step = 0; } break;
-        }
-    }
-    int in_msg = in_message_loop();
+    int in_msg = s_menu < 0 && in_message_loop();   /* not in a menu opened over the text */
     int seen = RD(VA_MSG_SEEN, 4) != 0;
     if (in_msg && (s_force_skip || ((s_skip_held || s_skip_mode) && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
         if (phase) keys[0x0d] = (uint8_t)(0x80 | (keys[0x0d] & 1));
         wait_t0 = 0;
-    } else if (in_msg && s_auto && RD(VA_MSG_WAIT, 4) && RD(0x471378u, 4) == 3 && !s_hide_step && !s_hidden) {   /* only the story's own text, not menus */
+    } else if (in_msg && s_auto && RD(VA_MSG_WAIT, 4)) {
         uint32_t now = SDL_GetTicks();
         if (auto_press) { auto_press = 0; wait_t0 = now; }
         else if (!wait_t0) wait_t0 = now;
