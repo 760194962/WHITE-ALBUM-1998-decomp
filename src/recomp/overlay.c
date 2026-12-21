@@ -34,15 +34,15 @@ static const uint32_t k_wx_start[3] = { 0x428e60u, 0x429740u, 0x42a020u };   /* 
 static const uint32_t k_wx_stop[3]  = { 0x428f90u, 0x429840u, 0x42a150u };   /* (mode) */
 
 /* ---- actions and their bindings ---- */
-enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_CLICK, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "LEFT KEY (BACK)" };
+enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_CLICK, ACT_SKIPTOG, ACT_COUNT };
+static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "LEFT KEY (BACK)", "SKIP MODE" };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
-                                              SDL_SCANCODE_H, -1 };
+                                              SDL_SCANCODE_H, -1, SDL_SCANCODE_TAB };
 #define PAD_ZR 64   /* the triggers, as button codes of their own */
 #define PAD_ZL 65
 static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_CONTROLLER_BUTTON_Y,
                                               PAD_ZR, SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
-                                              SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X };
+                                              SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER };
 #define CFG_VER 3   /* bindings saved by an older layout are dropped */
 
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
@@ -78,7 +78,7 @@ static void orig_apply(int i) {
 enum { V_CLOSED, V_SETTINGS, V_CONTROLS, V_ORIG, V_DEBUG };
 static int s_view = V_CLOSED, s_cur, s_capture;
 static char s_status[64];
-static int s_force_skip, s_skip_held;
+static int s_force_skip, s_skip_held, s_skip_mode;   /* s_skip_mode: R toggles it, skipping on its own */
 static int s_weather_sel;
 static int s_pending_weather = -1;
 static SDL_GameController *s_ctl;
@@ -277,6 +277,7 @@ static void action(int act, int down) {
         else if (!s_hide_step) { s_hidden = 1; s_hide_step = 1; s_hide_t = SDL_GetTicks(); }
         break;
     case ACT_SKIP: s_skip_held = down; break;
+    case ACT_SKIPTOG: if (down) { s_skip_mode = !s_skip_mode; snprintf(s_status, sizeof s_status, "SKIP MODE %s", s_skip_mode ? "ON" : "OFF"); } break;
     case ACT_AUTO: if (down) { s_auto = !s_auto; cfg_save(); snprintf(s_status, sizeof s_status, "AUTO-READ %s", s_auto ? "ON" : "OFF"); } break;
     }
 }
@@ -449,7 +450,7 @@ void ov_poll(uint8_t keys[256]) {
     }
     int in_msg = in_message_loop();
     int seen = RD(VA_MSG_SEEN, 4) != 0;
-    if (in_msg && (s_force_skip || (s_skip_held && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
+    if (in_msg && (s_force_skip || ((s_skip_held || s_skip_mode) && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
         if (phase) keys[0x0d] = (uint8_t)(0x80 | (keys[0x0d] & 1));
         wait_t0 = 0;
