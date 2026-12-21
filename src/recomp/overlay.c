@@ -34,11 +34,14 @@ static const uint32_t k_wx_start[3] = { 0x428e60u, 0x429740u, 0x42a020u };   /* 
 static const uint32_t k_wx_stop[3]  = { 0x428f90u, 0x429840u, 0x42a150u };   /* (mode) */
 
 /* ---- actions and their bindings ---- */
-enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "RIGHT CLICK", "HOLD TO SKIP", "AUTO-READ" };
-static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A };
-static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X,
-                                              SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_LEFTSHOULDER };
+enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_CLICK, ACT_COUNT };
+static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "LEFT CLICK" };
+static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
+                                              SDL_SCANCODE_H, SDL_SCANCODE_SPACE };
+static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_CONTROLLER_BUTTON_Y,
+                                              SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
+                                              SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X };
+#define CFG_VER 2   /* bindings saved by an older layout are dropped */
 
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
@@ -90,7 +93,7 @@ static void cfg_save(void) {
     FILE *f = fopen(s_cfg, "w");
     if (!f) return;
     fprintf(f, "bgm=%d\nse=%d\nauto=%d\nauto_ms=%d\nscale=%d\nfullscreen=%d\n", s_bgm, s_se, s_auto, s_auto_ms, s_scale, s_full);
-    fprintf(f, "skip_all=%d\nseen_fast=%d\n", s_skip_all, s_seen_fast);
+    fprintf(f, "skip_all=%d\nseen_fast=%d\nver=%d\n", s_skip_all, s_seen_fast, CFG_VER);
     for (int i = 0; i < N_ORIG; i++) if (s_orig_set[i]) fprintf(f, "%s=%d\n", k_orig[i].cfg, s_orig[i]);
     for (int i = 0; i < ACT_COUNT; i++) fprintf(f, "key%d=%d\npad%d=%d\n", i, s_key[i], i, s_pad[i]);
     fclose(f);
@@ -109,9 +112,12 @@ void ov_init(const char *save_dir) {
     FILE *f = fopen(s_cfg, "r");
     if (f) {
         char line[128];
+        int ver = 0, kk[ACT_COUNT], pp[ACT_COUNT];
+        memcpy(kk, s_key, sizeof kk); memcpy(pp, s_pad, sizeof pp);
         while (fgets(line, sizeof line, f)) {
             char k[32]; int v, i;
             if (sscanf(line, "%31[^=]=%d", k, &v) != 2) continue;
+            if (!strcmp(k, "ver")) { ver = v; continue; }
             for (i = 0; i < N_ORIG; i++) if (!strcmp(k, k_orig[i].cfg)) { s_orig[i] = v != 0; s_orig_set[i] = 1; }
             if (!strcmp(k, "bgm")) s_bgm = clampi(v, 0, 100);
             else if (!strcmp(k, "se")) s_se = clampi(v, 0, 100);
@@ -125,6 +131,7 @@ void ov_init(const char *save_dir) {
             else if (sscanf(k, "pad%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_pad[i] = v;
         }
         fclose(f);
+        if (ver < CFG_VER) { memcpy(s_key, kk, sizeof kk); memcpy(s_pad, pp, sizeof pp); }   /* the old layout: defaults again */
     }
     rc_apply_video();
     rc_apply_volume();
@@ -250,11 +257,22 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
 }
 
 /* ---- the game's side of the bindings ---- */
+static int s_stick_used;                 /* the left stick is the pointer (until the real mouse moves) */
+static float s_ax, s_ay;                 /* left stick, -1..1 */
+static int s_hide_step, s_hidden;        /* B: the game menu's first item, "hide what is on the screen" */
+static uint32_t s_hide_t;
+
 static void action(int act, int down) {
     switch (act) {
-    case ACT_OK: rc_vk(0x0d, down); break;
+    case ACT_OK: if (s_stick_used) rc_lclick(down); else rc_vk(0x0d, down); if (down) s_hidden = 0; break;
+    case ACT_CLICK: rc_lclick(down); if (down) s_hidden = 0; break;
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
+    case ACT_HIDE:
+        if (!down) break;
+        if (s_hidden) { s_hidden = 0; rc_lclick(1); s_hide_step = 20; s_hide_t = SDL_GetTicks(); }   /* any click brings it back */
+        else if (!s_hide_step) { s_hidden = 1; s_hide_step = 1; s_hide_t = SDL_GetTicks(); }
+        break;
     case ACT_SKIP: s_skip_held = down; break;
     case ACT_AUTO: if (down) { s_auto = !s_auto; cfg_save(); snprintf(s_status, sizeof s_status, "AUTO-READ %s", s_auto ? "ON" : "OFF"); } break;
     }
@@ -326,7 +344,15 @@ int ov_event(const SDL_Event *e) {
             if (s_pad[a] == b) { action(a, down); return 1; }
         return 1;
     }
+    case SDL_CONTROLLERAXISMOTION: {
+        float v = e->caxis.value / 32767.0f;
+        if (v > -0.25f && v < 0.25f) v = 0;
+        if (e->caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) s_ax = v;
+        else if (e->caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) s_ay = v;
+        return 1;
+    }
     case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEWHEEL:
+        if (e->type == SDL_MOUSEMOTION && !(s_ax || s_ay)) s_stick_used = 0;
         return ov_is_open();
     default:
         return 0;
@@ -377,13 +403,40 @@ void ov_poll(uint8_t keys[256]) {
     eax = r[0]; ebx = r[1]; ecx = r[2]; edx = r[3]; esi = r[4]; edi = r[5]; ebp = r[6]; esp = r[7];
 
     if (ov_is_open()) { memset(keys, 0, 256); busy = 0; return; }
+
+    uint32_t tnow = SDL_GetTicks();
+    static uint32_t last_t;
+    if (s_ax || s_ay) {   /* the left stick moves the pointer, ~420 px/s at full tilt */
+        static float fx, fy;
+        if (!s_stick_used) { int mx, my; rc_mouse_get(&mx, &my); fx = (float)mx; fy = (float)my; s_stick_used = 1; }
+        uint32_t dt = tnow - last_t; if (dt > 50) dt = 50;
+        fx += s_ax * (float)dt * 0.42f; fy += s_ay * (float)dt * 0.42f;
+        if (fx < 0) fx = 0; if (fx > 639) fx = 639; if (fy < 0) fy = 0; if (fy > 479) fy = 479;
+        rc_mouse_move((int)fx, (int)fy);
+    }
+    last_t = tnow;
+
+    if (s_hide_step) {   /* B: open the game's menu and pick its first item (hide what is on the screen) */
+        uint32_t el = tnow - s_hide_t;
+        switch (s_hide_step) {
+        case 1: rc_rclick(1); s_hide_step = 2; s_hide_t = tnow; break;
+        case 2: if (el >= 120) { rc_rclick(0); s_hide_step = 3; s_hide_t = tnow; } break;
+        case 3: if (el >= 600) { rc_vk(0x28, 1); s_hide_step = 4; s_hide_t = tnow; } break;
+        case 4: if (el >= 120) { rc_vk(0x28, 0); s_hide_step = 5; s_hide_t = tnow; } break;
+        case 5: if (el >= 350) { rc_vk(0x0d, 1); s_hide_step = 6; s_hide_t = tnow; } break;
+        case 6: if (el >= 120) { rc_vk(0x0d, 0); s_hide_step = 0; } break;
+        case 20: if (el >= 120) { rc_lclick(0); s_hide_step = 21; s_hide_t = tnow; } break;   /* a click leaves the hiding, back in the menu ... */
+        case 21: if (el >= 500) { rc_rclick(1); s_hide_step = 22; s_hide_t = tnow; } break;   /* ... which a right click closes */
+        case 22: if (el >= 120) { rc_rclick(0); s_hide_step = 0; } break;
+        }
+    }
     int in_msg = in_message_loop();
     int seen = RD(VA_MSG_SEEN, 4) != 0;
     if (in_msg && (s_force_skip || (s_skip_held && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
         if (phase) keys[0x0d] = (uint8_t)(0x80 | (keys[0x0d] & 1));
         wait_t0 = 0;
-    } else if (in_msg && s_auto && RD(VA_MSG_WAIT, 4)) {
+    } else if (in_msg && s_auto && RD(VA_MSG_WAIT, 4) && RD(0x471378u, 4) == 3 && !s_hide_step && !s_hidden) {   /* only the story's own text, not menus */
         uint32_t now = SDL_GetTicks();
         if (auto_press) { auto_press = 0; wait_t0 = now; }
         else if (!wait_t0) wait_t0 = now;
@@ -502,7 +555,20 @@ static void items(uint32_t *p, char lines[][80], int n, int y0, int dy, uint32_t
     }
 }
 
+int ov_cursor_active(void) { return s_stick_used; }
+
+static void draw_pointer(uint32_t *p) {   /* a small arrow where the stick has put the pointer */
+    int x0, y0; rc_mouse_get(&x0, &y0);
+    for (int r = 0; r < 14; r++)
+        for (int c = 0; c <= r * 2 / 3 && c < 9; c++) {
+            int x = x0 + c, y = y0 + r;
+            if (x < 0 || x > 639 || y < 0 || y > 479) continue;
+            p[y * 640 + x] = (c == 0 || c == r * 2 / 3 || r == 13) ? 0xff000000u : 0xffffffffu;
+        }
+}
+
 void ov_draw(uint32_t *p) {
+    if (s_stick_used) draw_pointer(p);
     if (!ov_is_open()) return;   /* skip and auto-read show nothing: the game looks as it did */
     char lines[10][80], hdr[96];
     rect(p, 24, 24, 616, 456, 0x101828, 228);

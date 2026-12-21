@@ -25,6 +25,10 @@ int  ov_se_pct(void);
 /* win32.c, for the menus */
 void rc_vk(int vk, int down);      /* a key as the game hears it */
 void rc_rclick(int down);          /* the right button where the mouse is */
+void rc_lclick(int down);          /* the left button where the mouse is */
+void rc_mouse_move(int x, int y);  /* the pointer to game coordinates */
+void rc_mouse_get(int *x, int *y);
+int  ov_cursor_active(void);       /* the stick is the pointer: draw it, keep repainting */
 void rc_release_keys(void);        /* every key and button up */
 void rc_apply_video(void);
 void rc_apply_volume(void);

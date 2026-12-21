@@ -522,6 +522,18 @@ static void script_keys(void) {
             if (p) p++;
             break;
         }
+        int ax = 0, ay = 0;
+        if (sscanf(p, "%u:a:%d:%d", &ms, &ax, &ay) == 3) {   /* the left stick to (x, y), -100..100 */
+            if (SDL_GetTicks() < ms) break;
+            SDL_Event ev; memset(&ev, 0, sizeof ev);
+            ev.type = SDL_CONTROLLERAXISMOTION; ev.caxis.axis = SDL_CONTROLLER_AXIS_LEFTX; ev.caxis.value = (Sint16)(ax * 327);
+            SDL_PushEvent(&ev);
+            ev.caxis.axis = SDL_CONTROLLER_AXIS_LEFTY; ev.caxis.value = (Sint16)(ay * 327);
+            SDL_PushEvent(&ev);
+            p = strchr(p, ',');
+            if (p) p++;
+            continue;
+        }
         if (sscanf(p, "%u:v:%u:%u", &ms, &mx, &my) == 3) {   /* the mouse to (x, y) */
             if (SDL_GetTicks() < ms) break;
             post(0x200, 0, (my << 16) | mx);
@@ -598,7 +610,7 @@ static void pump(void) {
         }
     }
     if (was_open != ov_is_open()) present();   /* the menu opened or closed: show it now */
-    else if (ov_is_open()) {                    /* the game may not repaint while it waits */
+    else if (ov_is_open() || ov_cursor_active()) {   /* the game may not repaint while it waits */
         static uint32_t last;
         if (SDL_GetTicks() - last >= 50) { last = SDL_GetTicks(); present(); }
     }
@@ -1110,6 +1122,20 @@ void rc_rclick(int down) {
     uint32_t mk = (g_keys[1] & 0x80 ? 1u : 0u) | (g_keys[2] & 0x80 ? 2u : 0u);
     post(down ? 0x204u : 0x205u, mk, g_mouse_lp);
 }
+
+void rc_lclick(int down) {
+    g_keys[1] = down ? 0x80 : 0;
+    uint32_t mk = (g_keys[1] & 0x80 ? 1u : 0u) | (g_keys[2] & 0x80 ? 2u : 0u);
+    post(down ? 0x201u : 0x202u, mk, g_mouse_lp);
+}
+
+void rc_mouse_move(int x, int y) {
+    uint32_t mk = (g_keys[1] & 0x80 ? 1u : 0u) | (g_keys[2] & 0x80 ? 2u : 0u);
+    g_mouse_lp = ((uint32_t)y << 16) | (uint16_t)x;
+    post(0x200, mk, g_mouse_lp);
+}
+
+void rc_mouse_get(int *x, int *y) { *x = (int)(g_mouse_lp & 0xffff); *y = (int)(g_mouse_lp >> 16); }
 
 void rc_release_keys(void) {
     for (int vk = 3; vk < 256; vk++)
