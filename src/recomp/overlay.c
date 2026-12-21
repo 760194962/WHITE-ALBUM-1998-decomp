@@ -38,10 +38,12 @@ enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_CLICK, 
 static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "LEFT CLICK" };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
                                               SDL_SCANCODE_H, SDL_SCANCODE_SPACE };
+#define PAD_ZR 64   /* the triggers, as button codes of their own */
+#define PAD_ZL 65
 static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_CONTROLLER_BUTTON_Y,
-                                              SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
+                                              PAD_ZR, SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
                                               SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X };
-#define CFG_VER 2   /* bindings saved by an older layout are dropped */
+#define CFG_VER 3   /* bindings saved by an older layout are dropped */
 
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
@@ -131,6 +133,7 @@ void ov_init(const char *save_dir) {
             else if (sscanf(k, "pad%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_pad[i] = v;
         }
         fclose(f);
+        if (ver < 3) s_skip_all = 1;   /* hold-to-skip runs through unread text too */
         if (ver < CFG_VER) { memcpy(s_key, kk, sizeof kk); memcpy(s_pad, pp, sizeof pp); }   /* the old layout: defaults again */
     }
     rc_apply_video();
@@ -144,6 +147,7 @@ static const char *pad_name(int b) {
     case SDL_CONTROLLER_BUTTON_X: return "X";       case SDL_CONTROLLER_BUTTON_Y: return "Y";
     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return "LB";  case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "RB";
     case SDL_CONTROLLER_BUTTON_LEFTSTICK: return "LS";     case SDL_CONTROLLER_BUTTON_RIGHTSTICK: return "RS";
+    case PAD_ZR: return "ZR"; case PAD_ZL: return "ZL";
     case -1: return "-";
     default: return "?";
     }
@@ -348,6 +352,19 @@ int ov_event(const SDL_Event *e) {
     case SDL_CONTROLLERAXISMOTION: {
         float v = e->caxis.value / 32767.0f;
         if (v > -0.25f && v < 0.25f) v = 0;
+        if (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT || e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT) {
+            static int zr, zl;   /* a trigger past half-way is a button */
+            int *st = e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? &zr : &zl;
+            int on = *st ? e->caxis.value > 8000 : e->caxis.value > 16000;
+            if (on != *st) {
+                *st = on;
+                SDL_Event be; memset(&be, 0, sizeof be);
+                be.type = on ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
+                be.cbutton.button = (Uint8)(st == &zr ? PAD_ZR : PAD_ZL);
+                ov_event(&be);
+            }
+            return 1;
+        }
         if (e->caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) s_ax = v;
         else if (e->caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) s_ay = v;
         return 1;
