@@ -255,6 +255,13 @@ static void present(void) {
     for (int i = 0; i < 640 * 480; i += 7) h = (h ^ g_fb[i]) * 16777619u;
     if (h != g_fb_hash) { g_fb_hash = h; g_fb_changed = SDL_GetTicks(); }
     memcpy(g_shown, g_fb, sizeof g_shown);
+    static int luma = -1;   /* RC_LUMA=1: the picture's mean brightness at each repaint, to time fades (testing) */
+    if (luma < 0) luma = getenv("RC_LUMA") != NULL;
+    if (luma) {
+        uint64_t s = 0;
+        for (int i = 0; i < 640 * 480; i += 5) { uint32_t c = g_fb[i]; s += ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10; }
+        fprintf(stderr, "[luma] %u %.2f\n", SDL_GetTicks(), (double)s / (640 * 480 / 5));
+    }
     ov_draw(g_shown);
     shots();
     if (!g_tex) return;

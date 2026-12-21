@@ -35,9 +35,9 @@ static const uint32_t k_wx_stop[3]  = { 0x428f90u, 0x429840u, 0x42a150u };   /* 
 
 /* ---- actions and their bindings ---- */
 enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_CLICK, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "LEFT CLICK" };
+static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "LEFT KEY (BACK)" };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
-                                              SDL_SCANCODE_H, SDL_SCANCODE_SPACE };
+                                              SDL_SCANCODE_H, -1 };
 #define PAD_ZR 64   /* the triggers, as button codes of their own */
 #define PAD_ZL 65
 static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_CONTROLLER_BUTTON_Y,
@@ -269,7 +269,7 @@ static uint32_t s_hide_t;
 static void action(int act, int down) {
     switch (act) {
     case ACT_OK: if (s_stick_used) rc_lclick(down); else rc_vk(0x0d, down); if (down) s_hidden = 0; break;
-    case ACT_CLICK: rc_lclick(down); if (down) s_hidden = 0; break;
+    case ACT_CLICK: rc_vk(0x25, down); break;   /* the left arrow: the previous text */
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
     case ACT_HIDE:
