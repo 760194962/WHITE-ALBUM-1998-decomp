@@ -264,6 +264,9 @@ static int s_stick_used;                 /* the left stick is the pointer (until
 static float s_ax, s_ay;                 /* left stick, -1..1 */
 static int s_hide_step, s_hidden;        /* B: the game menu's first item, "hide what is on the screen" */
 static uint32_t s_hide_t;
+static uint32_t s_mouse_t;               /* when the real mouse last moved or clicked */
+static int s_hl_step;                    /* the choice menu: 1 waiting to light its first item, 2 key down */
+static uint32_t s_hl_t;
 
 static void action(int act, int down) {
     switch (act) {
@@ -370,6 +373,7 @@ int ov_event(const SDL_Event *e) {
         return 1;
     }
     case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEWHEEL:
+        s_mouse_t = SDL_GetTicks();
         if (e->type == SDL_MOUSEMOTION && !(s_ax || s_ay)) s_stick_used = 0;
         return ov_is_open();
     default:
@@ -434,6 +438,17 @@ void ov_poll(uint8_t keys[256]) {
     }
     last_t = tnow;
 
+    {   /* a choice menu opens with nothing lit: light the first item (a Down) unless the mouse is in use */
+        static int prev_cm;
+        int cm = RD(0x471378u, 4) == 12 && !in_message_loop();   /* waiting, but not on a text: the choices */
+        if (cm && !prev_cm) { s_hl_step = 1; s_hl_t = tnow; }
+        if (!cm) s_hl_step = 0;
+        prev_cm = cm;
+        if (s_hl_step == 1 && tnow - s_hl_t >= 400) {
+            if (tnow - s_mouse_t < 3000 || s_stick_used) s_hl_step = 0;   /* pointing at it already */
+            else { rc_vk(0x28, 1); s_hl_step = 2; s_hl_t = tnow; }
+        } else if (s_hl_step == 2 && tnow - s_hl_t >= 120) { rc_vk(0x28, 0); s_hl_step = 0; }
+    }
     if (s_hide_step) {   /* B: open the game's menu and pick its first item (hide what is on the screen) */
         uint32_t el = tnow - s_hide_t;
         switch (s_hide_step) {

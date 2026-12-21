@@ -255,12 +255,12 @@ static void present(void) {
     for (int i = 0; i < 640 * 480; i += 7) h = (h ^ g_fb[i]) * 16777619u;
     if (h != g_fb_hash) { g_fb_hash = h; g_fb_changed = SDL_GetTicks(); }
 #ifndef __SWITCH__   /* the Switch's vsync paces the repaints at 60 Hz; elsewhere do it here (RC_UNCAP=1 leaves it free, testing) */
-    static int cap = -1; static uint64_t nextp;
-    if (cap < 0) cap = getenv("RC_UNCAP") == NULL;
+    static int cap = -1, hz = 60; static uint64_t nextp;
+    if (cap < 0) { cap = getenv("RC_UNCAP") == NULL; if (getenv("RC_CAPHZ") && atoi(getenv("RC_CAPHZ")) > 0) hz = atoi(getenv("RC_CAPHZ")); }
     if (cap) {
         uint64_t fq = SDL_GetPerformanceFrequency(), now = SDL_GetPerformanceCounter();
         while (now < nextp) { SDL_Delay(1); now = SDL_GetPerformanceCounter(); }
-        nextp = (nextp && now - nextp < fq / 20 ? nextp : now) + fq / 60;
+        nextp = (nextp && now - nextp < fq / 20 ? nextp : now) + fq / (uint64_t)hz;
     }
 #endif
     memcpy(g_shown, g_fb, sizeof g_shown);
