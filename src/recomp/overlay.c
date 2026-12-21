@@ -133,7 +133,6 @@ void ov_init(const char *save_dir) {
             else if (sscanf(k, "pad%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_pad[i] = v;
         }
         fclose(f);
-        if (ver < 3) s_skip_all = 1;   /* hold-to-skip runs through unread text too */
         if (ver < CFG_VER) { memcpy(s_key, kk, sizeof kk); memcpy(s_pad, pp, sizeof pp); }   /* the old layout: defaults again */
     }
     rc_apply_video();
