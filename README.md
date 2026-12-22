@@ -72,6 +72,7 @@ Drawn over the game; while one is open the game hears no keys.
 Default keys: Enter OK, Esc cancel, Backspace right click, left Ctrl hold to
 skip, A auto-read. Skip and auto-read press OK for you while the game waits
 on a message, so choices and menus still stop them.
+Pressing OK, cancel or hide (or clicking) on the text turns auto-read off.
 OK, cancel, a mouse button or hold to skip also cuts the Leaf logo short.
 
 ## Documentation

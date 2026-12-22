@@ -307,7 +307,13 @@ static void find_menu(void) {
     }
 }
 
+static int s_in_msg;                     /* the last poll was the story text's, not a menu's */
+static void auto_off(void) {             /* the player takes over: OK, hide, cancel or a click on the text ends auto-read */
+    if (s_auto && s_in_msg) { s_auto = 0; cfg_save(); }
+}
+
 static void action(int act, int down) {
+    if (down && (act == ACT_OK || act == ACT_CANCEL || act == ACT_HIDE)) auto_off();
     switch (act) {
     case ACT_OK: if (s_stick_used) rc_lclick(down); else rc_vk(0x0d, down); break;
     case ACT_CLICK: rc_vk(0x25, down); break;   /* the left arrow: the previous text */
@@ -416,6 +422,7 @@ int ov_event(const SDL_Event *e) {
     }
     case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEWHEEL:
         s_mouse_used = 1;
+        if (e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_LEFT && !ov_is_open()) auto_off();
         if (e->type == SDL_MOUSEMOTION && !(s_ax || s_ay)) s_stick_used = 0;
         return ov_is_open();
     default:
@@ -496,6 +503,7 @@ void ov_poll(uint8_t keys[256]) {
         else { rc_vk(0x28, 1); lit_down = 1; }
     }
     int in_msg = s_menu < 0 && in_message_loop();   /* not in a menu opened over the text */
+    s_in_msg = in_msg;
     int seen = RD(VA_MSG_SEEN, 4) != 0;
     if (in_msg && (s_force_skip || ((s_skip_held || s_skip_mode) && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
