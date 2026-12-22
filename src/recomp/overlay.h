@@ -1,6 +1,6 @@
 /* The port's own menus over the recompiled game, as in the ToHeart port:
  * F1 / Start: settings (volumes, auto-read, scaling, controls);
- * F9 / Back:  debug (force skip, weather, the game's numbers). */
+ * F9 / ZL+ZR+Start: debug (force skip, weather, the game's numbers). */
 #ifndef WA_RECOMP_OVERLAY_H
 #define WA_RECOMP_OVERLAY_H
 #include <SDL.h>

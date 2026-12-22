@@ -146,6 +146,7 @@ static const char *pad_name(int b) {
     case SDL_CONTROLLER_BUTTON_X: return "X";       case SDL_CONTROLLER_BUTTON_Y: return "Y";
     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return "L";   case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return "R";
     case SDL_CONTROLLER_BUTTON_LEFTSTICK: return "LS";     case SDL_CONTROLLER_BUTTON_RIGHTSTICK: return "RS";
+    case SDL_CONTROLLER_BUTTON_BACK: return "MINUS";
     case PAD_ZR: return "ZR"; case PAD_ZL: return "ZL";
     case -1: return "-";
     default: return "?";
@@ -248,7 +249,7 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
     s_capture = 0;
     if ((!is_pad && (code == SDL_SCANCODE_ESCAPE || code == SDL_SCANCODE_F1 || code == SDL_SCANCODE_F9 ||
                      (code >= SDL_SCANCODE_RIGHT && code <= SDL_SCANCODE_UP))) ||
-        (is_pad && (code == SDL_CONTROLLER_BUTTON_START || code == SDL_CONTROLLER_BUTTON_BACK ||
+        (is_pad && (code == SDL_CONTROLLER_BUTTON_START ||
                     (code >= SDL_CONTROLLER_BUTTON_DPAD_UP && code <= SDL_CONTROLLER_BUTTON_DPAD_RIGHT)))) {
         snprintf(s_status, sizeof s_status, "NOT CHANGED");
         return 1;
@@ -262,6 +263,7 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
 /* ---- the game's side of the bindings ---- */
 static int s_stick_used;                 /* the left stick is the pointer (until the real mouse moves) */
 static float s_ax, s_ay;                 /* left stick, -1..1 */
+static int s_zr, s_zl;                   /* the triggers, held past half-way */
 static int s_mouse_used;                 /* the mouse came last, not a key or button */
 
 /* ---- which of the game's loops is asking for input ----
@@ -366,8 +368,7 @@ int ov_event(const SDL_Event *e) {
         else if (b == SDL_CONTROLLER_BUTTON_X) b = SDL_CONTROLLER_BUTTON_Y;
         else if (b == SDL_CONTROLLER_BUTTON_Y) b = SDL_CONTROLLER_BUTTON_X;
 #endif
-        if (down && b == SDL_CONTROLLER_BUTTON_START) { open_view(V_SETTINGS); return 1; }
-        if (down && b == SDL_CONTROLLER_BUTTON_BACK) { open_view(V_DEBUG); return 1; }
+        if (down && b == SDL_CONTROLLER_BUTTON_START) { open_view(s_zl && s_zr ? V_DEBUG : V_SETTINGS); return 1; }
         if (ov_is_open()) {
             if (!down) return 1;
             if (s_capture) return capture(1, b);
@@ -396,14 +397,15 @@ int ov_event(const SDL_Event *e) {
         float v = e->caxis.value / 32767.0f;
         if (v > -0.25f && v < 0.25f) v = 0;
         if (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT || e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT) {
-            static int zr, zl;   /* a trigger past half-way is a button */
-            int *st = e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? &zr : &zl;
+            /* a trigger past half-way is a button */
+            int *st = e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? &s_zr : &s_zl;
             int on = *st ? e->caxis.value > 8000 : e->caxis.value > 16000;
             if (on != *st) {
                 *st = on;
+                if (s_zl && s_zr && !ov_is_open()) { s_skip_held = 0; return 1; }   /* on the way to the debug menu: no skipping */
                 SDL_Event be; memset(&be, 0, sizeof be);
                 be.type = on ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
-                be.cbutton.button = (Uint8)(st == &zr ? PAD_ZR : PAD_ZL);
+                be.cbutton.button = (Uint8)(st == &s_zr ? PAD_ZR : PAD_ZL);
                 ov_event(&be);
             }
             return 1;
@@ -680,9 +682,9 @@ void ov_draw(uint32_t *p) {
         snprintf(lines[ACT_COUNT], 80, "RESET DEFAULTS");
         snprintf(lines[ACT_COUNT + 1], 80, "BACK");
         items(p, lines, N_CTL, 90, 30, s_capture ? 0x663355 : 0x225588);
-        text(p, 40, 408, "ARROWS, F1, F9, ESC, START, BACK ARE FIXED", 0xff88aabbu);
+        text(p, 40, 408, "ARROWS, F1, F9, ESC, START ARE FIXED", 0xff88aabbu);
     } else {
-        text(p, 40, 36, "DEBUG (F9 / BACK)", 0xff66ddffu);
+        text(p, 40, 36, "DEBUG (F9 / ZL+ZR+START)", 0xff66ddffu);
         int tr = rc_cd_track(), w = (int)RD(VA_WEATHER, 4);
         snprintf(hdr, sizeof hdr, "DAY %d  EVE %d  BLK %d  MES %d", (int)RD(VA_DAY, 4), (int)RD(VA_EVE, 4), (int)RD(VA_BLK, 4), (int)RD(VA_MES, 4));
         text(p, 40, 58, hdr, 0xffccccccu);

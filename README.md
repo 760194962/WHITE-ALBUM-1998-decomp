@@ -65,7 +65,7 @@ Drawn over the game; while one is open the game hears no keys.
   scaling (smooth, sharp, integer), fullscreen, and the controls: OK, cancel,
   right click, hold to skip and auto-read, each on a key and a pad button.
   Saved in `<save>/recomp.cfg`.
-- **F9 / pad Back: debug** — day, EVE/BLK/MES, music track and weather of the
+- **F9 / pad ZL+ZR+Start (Plus): debug** — day, EVE/BLK/MES, music track and weather of the
   running game; force skip (unread text too); weather now (the exe's own
   snow, rain and heavy snow); HP and karma.
 
