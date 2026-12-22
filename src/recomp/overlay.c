@@ -47,7 +47,7 @@ static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_C
 
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
-static int s_auto = 0, s_auto_ms = 2000;
+static int s_auto = 0, s_auto_ms = 2000;   /* s_auto is not saved: each start is by hand */
 #ifdef __SWITCH__
 static int s_scale = 0, s_full = 1;
 #else
@@ -94,7 +94,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void cfg_save(void) {
     FILE *f = rc_save_open(s_cfg, "w");
     if (!f) return;
-    fprintf(f, "bgm=%d\nse=%d\nauto=%d\nauto_ms=%d\nscale=%d\nfullscreen=%d\n", s_bgm, s_se, s_auto, s_auto_ms, s_scale, s_full);
+    fprintf(f, "bgm=%d\nse=%d\nauto_ms=%d\nscale=%d\nfullscreen=%d\n", s_bgm, s_se, s_auto_ms, s_scale, s_full);
     fprintf(f, "skip_all=%d\nseen_fast=%d\nver=%d\n", s_skip_all, s_seen_fast, CFG_VER);
     for (int i = 0; i < N_ORIG; i++) if (s_orig_set[i]) fprintf(f, "%s=%d\n", k_orig[i].cfg, s_orig[i]);
     for (int i = 0; i < ACT_COUNT; i++) fprintf(f, "key%d=%d\npad%d=%d\n", i, s_key[i], i, s_pad[i]);
@@ -123,7 +123,6 @@ void ov_init(const char *save_dir) {
             for (i = 0; i < N_ORIG; i++) if (!strcmp(k, k_orig[i].cfg)) { s_orig[i] = v != 0; s_orig_set[i] = 1; }
             if (!strcmp(k, "bgm")) s_bgm = clampi(v, 0, 100);
             else if (!strcmp(k, "se")) s_se = clampi(v, 0, 100);
-            else if (!strcmp(k, "auto")) s_auto = v != 0;
             else if (!strcmp(k, "auto_ms")) s_auto_ms = clampi(v, 500, 10000);
             else if (!strcmp(k, "scale")) s_scale = clampi(v, 0, 2);
             else if (!strcmp(k, "fullscreen")) s_full = v != 0;
@@ -162,11 +161,13 @@ static const char *key_name(int sc) {
 }
 
 /* ---- opening and closing ---- */
+static uint8_t s_eaten[ACT_COUNT + 1];   /* a press that only stopped the skip mode, until its release; the last: the left button */
 static void open_view(int v) {
     if (s_view == v || (v == V_SETTINGS && (s_view == V_CONTROLS || s_view == V_ORIG))) { s_view = V_CLOSED; s_capture = 0; return; }
     s_view = v; s_cur = 0; s_capture = 0; s_status[0] = 0;
     if (v == V_DEBUG) { int w = (int)RD(VA_WEATHER, 4); s_weather_sel = w >= 0 && w <= 3 ? w : 0; }
     s_skip_held = 0;
+    memset(s_eaten, 0, sizeof s_eaten);
     rc_release_keys();
 }
 
@@ -270,6 +271,7 @@ static int s_mouse_used;                 /* the mouse came last, not a key or bu
  * Every menu has a loop of its own, so the innermost return address into one names the menu (the
  * loops also paint through helpers of theirs, so not only the topmost call counts).  sel is its lit item, -1 for none:
  * the game opens them with nothing lit, waiting for the mouse or a first arrow key. */
+#define MENU_TITLE 0x428a00u
 enum { M_LIST, M_YESNO, M_NONE };   /* M_NONE: left as the game opens it */
 static const struct { uint32_t lo, hi, sel; int kind, hides; } k_menus[] = {
     { 0x402b60u, 0x402cd0u, 0x44e710u, M_LIST,  0 },   /* the album's lists */
@@ -291,7 +293,7 @@ static const struct { uint32_t lo, hi, sel; int kind, hides; } k_menus[] = {
     { 0x41fa00u, 0x41fbe0u, 0x457e70u, M_LIST,  1 },   /* the conversation panel */
     { 0x4212b0u, 0x421790u, 0x458050u, M_LIST,  1 },   /* the week's plan and its sub-menu */
     { 0x422c20u, 0x422dc0u, 0x459338u, M_NONE,  1 },   /* a choice asked over the plan (break a promise?): never lit, as above */
-    { 0x428a00u, 0x428b40u, 0x459ca4u, M_LIST,  0 },   /* the title */
+    { MENU_TITLE, 0x428b40u, 0x459ca4u, M_LIST,  0 },   /* the title */
     { 0x424fa0u, 0x425040u, 0,         M_NONE,  1 },   /* the text box hidden (Space) */
 };
 static int s_menu = -1;                  /* the k_menus index of the loop that polled last, -1: none */
@@ -307,13 +309,22 @@ static void find_menu(void) {
     }
 }
 
-static int s_in_msg;                     /* the last poll was the story text's, not a menu's */
-static void auto_off(void) {             /* the player takes over: OK, hide, cancel or a click on the text ends auto-read */
-    if (s_auto && s_in_msg) { s_auto = 0; cfg_save(); }
+/* Auto-read and the skip mode end when the player takes over in the story (as lvns3); menus and
+ * choices leave them on. */
+static int s_story;                      /* the story's text has come up since the title */
+static void auto_off(void) { if (s_story && s_menu < 0) s_auto = 0; }
+static int skip_stop(void) {             /* 1: text was running by in the skip mode, and the press does nothing but stop it */
+    if (!s_story || s_menu >= 0 || !s_skip_mode || !(s_skip_all || RD(VA_MSG_SEEN, 4))) return 0;
+    s_skip_mode = s_auto = 0;
+    return 1;
 }
 
 static void action(int act, int down) {
-    if (down && (act == ACT_OK || act == ACT_CANCEL || act == ACT_HIDE)) auto_off();
+    if (act == ACT_OK || act == ACT_CANCEL || act == ACT_HIDE) {
+        if (s_eaten[act]) { s_eaten[act] = (uint8_t)down; return; }
+        if (down && skip_stop()) { s_eaten[act] = 1; return; }
+    }
+    if (down && act != ACT_SKIP && act != ACT_AUTO) auto_off();   /* the skip mode's button too */
     switch (act) {
     case ACT_OK: if (s_stick_used) rc_lclick(down); else rc_vk(0x0d, down); break;
     case ACT_CLICK: rc_vk(0x25, down); break;   /* the left arrow: the previous text */
@@ -327,7 +338,7 @@ static void action(int act, int down) {
     }
     case ACT_SKIP: s_skip_held = down; break;
     case ACT_SKIPTOG: if (down) { s_skip_mode = !s_skip_mode; snprintf(s_status, sizeof s_status, "SKIP MODE %s", s_skip_mode ? "ON" : "OFF"); } break;
-    case ACT_AUTO: if (down) { s_auto = !s_auto; cfg_save(); snprintf(s_status, sizeof s_status, "AUTO-READ %s", s_auto ? "ON" : "OFF"); } break;
+    case ACT_AUTO: if (down) { s_auto = !s_auto; snprintf(s_status, sizeof s_status, "AUTO-READ %s", s_auto ? "ON" : "OFF"); } break;
     }
 }
 
@@ -361,6 +372,7 @@ int ov_event(const SDL_Event *e) {
         }
         for (int a = 0; a < ACT_COUNT; a++)
             if (s_key[a] == sc) { if (!e->key.repeat || a <= ACT_CANCEL) action(a, down); return 1; }
+        if (down && sc == SDL_SCANCODE_LEFT) auto_off();
         return 0;
     }
     case SDL_CONTROLLERBUTTONDOWN: case SDL_CONTROLLERBUTTONUP: {
@@ -391,7 +403,7 @@ int ov_event(const SDL_Event *e) {
         switch (b) {
         case SDL_CONTROLLER_BUTTON_DPAD_UP: rc_vk(0x26, down); return 1;
         case SDL_CONTROLLER_BUTTON_DPAD_DOWN: rc_vk(0x28, down); return 1;
-        case SDL_CONTROLLER_BUTTON_DPAD_LEFT: rc_vk(0x25, down); return 1;
+        case SDL_CONTROLLER_BUTTON_DPAD_LEFT: if (down) auto_off(); rc_vk(0x25, down); return 1;   /* the previous text */
         case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: rc_vk(0x27, down); return 1;
         default: break;
         }
@@ -422,7 +434,12 @@ int ov_event(const SDL_Event *e) {
     }
     case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEWHEEL:
         s_mouse_used = 1;
-        if (e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_LEFT && !ov_is_open()) auto_off();
+        if (!ov_is_open() && (e->type == SDL_MOUSEBUTTONDOWN || e->type == SDL_MOUSEBUTTONUP)) {
+            int left = e->button.button == SDL_BUTTON_LEFT, down = e->type == SDL_MOUSEBUTTONDOWN;
+            if (left && s_eaten[ACT_COUNT] && !down) { s_eaten[ACT_COUNT] = 0; return 1; }
+            if (left && down && skip_stop()) { s_eaten[ACT_COUNT] = 1; return 1; }
+            if (down) auto_off();
+        }
         if (e->type == SDL_MOUSEMOTION && !(s_ax || s_ay)) s_stick_used = 0;
         return ov_is_open();
     default:
@@ -503,7 +520,8 @@ void ov_poll(uint8_t keys[256]) {
         else { rc_vk(0x28, 1); lit_down = 1; }
     }
     int in_msg = s_menu < 0 && in_message_loop();   /* not in a menu opened over the text */
-    s_in_msg = in_msg;
+    if (in_msg) s_story = 1;
+    else if (s_menu >= 0 && k_menus[s_menu].lo == MENU_TITLE && s_story) s_story = s_auto = 0;
     int seen = RD(VA_MSG_SEEN, 4) != 0;
     if (in_msg && (s_force_skip || ((s_skip_held || s_skip_mode) && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
