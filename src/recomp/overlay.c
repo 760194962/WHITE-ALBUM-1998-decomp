@@ -288,7 +288,7 @@ static const struct { uint32_t lo, hi, sel; int kind, hides; } k_menus[] = {
     { 0x41a550u, 0x41a5f0u, 0x453de8u, M_YESNO, 0 },
     { 0x41fa00u, 0x41fbe0u, 0x457e70u, M_LIST,  1 },   /* the conversation panel */
     { 0x4212b0u, 0x421790u, 0x458050u, M_LIST,  1 },   /* the week's plan and its sub-menu */
-    { 0x422c20u, 0x422dc0u, 0x459338u, M_LIST,  1 },
+    { 0x422c20u, 0x422dc0u, 0x459338u, M_NONE,  1 },   /* a choice asked over the plan (break a promise?): never lit, as above */
     { 0x428a00u, 0x428b40u, 0x459ca4u, M_LIST,  0 },   /* the title */
     { 0x424fa0u, 0x425040u, 0,         M_NONE,  1 },   /* the text box hidden (Space) */
 };

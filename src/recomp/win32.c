@@ -200,12 +200,12 @@ static uint32_t send(uint32_t msg, uint32_t wp, uint32_t lp) {
     return rc_callback(g_wndproc, 4, a);
 }
 
-/* RC_SHOTS=<dir>: the screen saved every second as <dir>/NNNN.bmp (testing) */
+/* RC_SHOTS=<dir>: the screen saved every second (or every RC_SHOT_MS) as <dir>/NNNN.bmp (testing) */
 static void shots(void) {
-    static const char *dir; static int init, n; static uint32_t next;
-    if (!init) { init = 1; dir = getenv("RC_SHOTS"); }
+    static const char *dir; static int init, n; static uint32_t next, every = 1000;
+    if (!init) { init = 1; dir = getenv("RC_SHOTS"); const char *e = getenv("RC_SHOT_MS"); if (e && atoi(e) > 0) every = (uint32_t)atoi(e); }
     if (!dir || SDL_GetTicks() < next) return;
-    next = SDL_GetTicks() + 1000;
+    next = SDL_GetTicks() + every;
     SDL_Surface *sf = SDL_CreateRGBSurfaceWithFormatFrom(g_shown, 640, 480, 32, 640 * 4, SDL_PIXELFORMAT_ARGB8888);
     if (!sf) return;
     char p[1100]; snprintf(p, sizeof p, "%s/%04d.bmp", dir, n++);
