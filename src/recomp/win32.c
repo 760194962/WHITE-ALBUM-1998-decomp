@@ -707,6 +707,9 @@ static void pump(void) {
         if (SDL_GetTicks() - last >= 50) { last = SDL_GetTicks(); present(); }
     }
     if (g_dirty) show();
+    /* A waiting game paints nothing, but the display can lose the picture meanwhile (the Switch put
+       in its dock gets a new, black one), so it is sent again now and then */
+    else if (SDL_GetPerformanceCounter() - g_shown_at >= SDL_GetPerformanceFrequency() / 10) present();
     wave_poll();
 }
 static int take(uint32_t m, int remove) {

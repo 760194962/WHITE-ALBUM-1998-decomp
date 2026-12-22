@@ -480,15 +480,16 @@ void ov_poll(uint8_t keys[256]) {
     last_t = tnow;
 
     /* Light an item of a menu that has none lit, unless something is pointing (as lvns3): the first
-       that can be chosen, by the game's own Down; in yes / no the No, so that OK twice confirms nothing */
+       that can be chosen, by the game's own Down; in yes / no the No, so that OK twice confirms nothing.
+       The game moves on the key's release: one poll sees it down, the next sees it up. */
     find_menu();
-    static int lit_menu = -1, lit_down;
+    static int lit_menu = -1, lit_down, lit_tried;
     static uint32_t lit_t;
-    if (lit_down && tnow - lit_t >= 100) { rc_vk(0x28, 0); lit_down = 0; }
-    if (s_menu != lit_menu) { lit_menu = s_menu; lit_t = tnow; }
-    if (s_menu >= 0 && k_menus[s_menu].kind != M_NONE && !lit_down && !s_mouse_used && !s_stick_used
-        && RD(k_menus[s_menu].sel, 4) == 0xffffffffu && tnow - lit_t >= 250) {
-        lit_t = tnow;
+    if (lit_down) { rc_vk(0x28, 0); lit_down = 0; }
+    if (s_menu != lit_menu) { lit_menu = s_menu; lit_tried = 0; }
+    else if (s_menu >= 0 && k_menus[s_menu].kind != M_NONE && !s_mouse_used && !s_stick_used
+        && RD(k_menus[s_menu].sel, 4) == 0xffffffffu && (!lit_tried || tnow - lit_t >= 250)) {
+        lit_t = tnow; lit_tried = 1;
         if (k_menus[s_menu].kind == M_YESNO) WR(k_menus[s_menu].sel, 4, 1u);
         else { rc_vk(0x28, 1); lit_down = 1; }
     }
