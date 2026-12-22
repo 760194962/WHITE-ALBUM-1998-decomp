@@ -268,7 +268,7 @@ static int s_mouse_used;                 /* the mouse came last, not a key or bu
  * Every menu has a loop of its own, so the innermost return address into one names the menu (the
  * loops also paint through helpers of theirs, so not only the topmost call counts).  sel is its lit item, -1 for none:
  * the game opens them with nothing lit, waiting for the mouse or a first arrow key. */
-enum { M_LIST, M_YESNO, M_NONE };
+enum { M_LIST, M_YESNO, M_NONE };   /* M_NONE: left as the game opens it */
 static const struct { uint32_t lo, hi, sel; int kind, hides; } k_menus[] = {
     { 0x402b60u, 0x402cd0u, 0x44e710u, M_LIST,  0 },   /* the album's lists */
     { 0x4036d0u, 0x4037c0u, 0x44e938u, M_LIST,  0 },
@@ -282,8 +282,8 @@ static const struct { uint32_t lo, hi, sel; int kind, hides; } k_menus[] = {
     { 0x415570u, 0x415630u, 0x452c68u, M_LIST,  0 },
     { 0x41b150u, 0x41b260u, 0x4541a0u, M_LIST,  0 },
     { 0x41ceb0u, 0x41d190u, 0x455ff8u, M_LIST,  0 },
-    { 0x418b40u, 0x419150u, 0x453668u, M_LIST,  1 },   /* the story's choices */
-    { 0x419750u, 0x4198c0u, 0x4539c8u, M_LIST,  1 },
+    { 0x418b40u, 0x419150u, 0x453668u, M_NONE,  1 },   /* the story's choices: never lit, so that an OK meant for the text picks nothing */
+    { 0x419750u, 0x4198c0u, 0x4539c8u, M_NONE,  1 },
     { 0x419bd0u, 0x419d10u, 0x453c60u, M_LIST,  0 },   /* the right-click menu */
     { 0x41a550u, 0x41a5f0u, 0x453de8u, M_YESNO, 0 },
     { 0x41fa00u, 0x41fbe0u, 0x457e70u, M_LIST,  1 },   /* the conversation panel */
