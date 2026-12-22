@@ -1149,7 +1149,7 @@ void x86_api(uint32_t slot) {
     }
     /* sound */
     case API_waveOutGetNumDevs: case API_auxGetNumDevs: r = 1; break;
-    case API_waveOutGetDevCapsA: { uint32_t p = ARG(1); mem_set(p, 0, ARG(2)); WR(p + 0x30, 4, 0xfffu); WR(p + 0x34, 2, 2); WR(p + 0x38, 4, 0x2cu); r = 0; break; }
+    case API_waveOutGetDevCapsA: { uint32_t p = ARG(1); mem_set(p, 0, ARG(2)); WR(p + 40, 4, 0xfffu); WR(p + 44, 2, 2); WR(p + 48, 4, 0x2cu); r = 0; break; }   /* 52 bytes */
     case API_auxGetDevCapsA: { uint32_t p = ARG(1); mem_set(p, 0, ARG(2)); WR(p + 40, 2, 1); WR(p + 44, 4, 1); r = 0; break; }
     case API_waveOutOpen:
         if (ARG(5) & 1u) { r = 0; break; }   /* WAVE_FORMAT_QUERY */
