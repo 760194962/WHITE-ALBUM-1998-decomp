@@ -310,7 +310,7 @@ static void find_menu(void) {
 }
 
 /* Auto-read and the skip mode end when the player takes over in the story (as lvns3); menus and
- * choices leave them on. */
+ * choices leave auto-read on. */
 static int s_story;                      /* the story's text has come up since the title */
 static void auto_off(void) { if (s_story && s_menu < 0) s_auto = 0; }
 static int skip_stop(void) {             /* 1: text was running by in the skip mode, and the press does nothing but stop it */
@@ -523,6 +523,8 @@ void ov_poll(uint8_t keys[256]) {
     if (in_msg) s_story = 1;
     else if (s_menu >= 0 && k_menus[s_menu].lo == MENU_TITLE && s_story) s_story = s_auto = 0;
     int seen = RD(VA_MSG_SEEN, 4) != 0;
+    /* The skip mode ends at unread text, a choice or any other menu (as lvns3), and does not start again by itself */
+    if (s_menu >= 0 || (in_msg && RD(VA_MSG_WAIT, 4) && !seen && !s_skip_all)) s_skip_mode = 0;
     if (in_msg && (s_force_skip || ((s_skip_held || s_skip_mode) && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
         phase ^= 1;
         if (phase) keys[0x0d] = (uint8_t)(0x80 | (keys[0x0d] & 1));

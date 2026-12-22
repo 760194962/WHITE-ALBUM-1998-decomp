@@ -74,7 +74,8 @@ skip, A auto-read. Skip and auto-read press OK for you while the game waits
 on a message, so choices and menus still stop them.
 On the text, any button but hold to skip turns auto-read off; it is also off
 after a return to the title and at each start. OK, cancel or hide stops a
-running skip mode and does nothing else.
+running skip mode and does nothing else. The skip mode also ends at unread
+text (unless set to all), a choice or a menu.
 OK, cancel, a mouse button or hold to skip also cuts the Leaf logo short.
 
 ## Documentation
