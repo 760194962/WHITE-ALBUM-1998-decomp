@@ -92,13 +92,13 @@ int ov_se_pct(void) { return s_se; }
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static void cfg_save(void) {
-    FILE *f = fopen(s_cfg, "w");
+    FILE *f = rc_save_open(s_cfg, "w");
     if (!f) return;
     fprintf(f, "bgm=%d\nse=%d\nauto=%d\nauto_ms=%d\nscale=%d\nfullscreen=%d\n", s_bgm, s_se, s_auto, s_auto_ms, s_scale, s_full);
     fprintf(f, "skip_all=%d\nseen_fast=%d\nver=%d\n", s_skip_all, s_seen_fast, CFG_VER);
     for (int i = 0; i < N_ORIG; i++) if (s_orig_set[i]) fprintf(f, "%s=%d\n", k_orig[i].cfg, s_orig[i]);
     for (int i = 0; i < ACT_COUNT; i++) fprintf(f, "key%d=%d\npad%d=%d\n", i, s_key[i], i, s_pad[i]);
-    fclose(f);
+    rc_save_close(f, s_cfg);
 }
 
 static void binds_reset(void) {
@@ -629,8 +629,19 @@ static void draw_pointer(uint32_t *p) {   /* a small arrow where the stick has p
         }
 }
 
+static char s_notice[64];
+static uint32_t s_notice_at;
+void ov_notice(const char *msg) { snprintf(s_notice, sizeof s_notice, "%s", msg); s_notice_at = SDL_GetTicks(); }
+int ov_notice_active(void) { return s_notice[0] != 0; }
+
 void ov_draw(uint32_t *p) {
     if (s_stick_used) draw_pointer(p);
+    if (s_notice[0] && SDL_GetTicks() - s_notice_at > 6000) s_notice[0] = 0;
+    if (s_notice[0]) {
+        int w = (int)strlen(s_notice) * 12, x = (640 - w) / 2;
+        rect(p, x - 10, 2, x + w + 8, 22, 0x801818, 240);
+        text(p, x, 5, s_notice, 0xffffffffu);
+    }
     if (!ov_is_open()) return;   /* skip and auto-read show nothing: the game looks as it did */
     char lines[10][80], hdr[96];
     rect(p, 24, 24, 616, 456, 0x101828, 228);

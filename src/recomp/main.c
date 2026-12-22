@@ -1,4 +1,7 @@
 #define SDL_MAIN_HANDLED
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 /* white-album-recomp: WhiteAlb.exe Ver.2.01 itself, recompiled to C
  * (src/recomp/wa_exe.c), on the Windows of src/recomp/win32.c.
  *
@@ -43,6 +46,30 @@ static uint8_t *read_file(const char *path, size_t *len) {
 
 static Disc g_disc;
 
+/* The game cannot start: say why. On the Switch nobody sees stderr, and leaving at once looks
+ * like a crash, so the text stays on libnx's console until + is pressed. */
+static int cannot_start(const char *why, const char *dir) {
+    fprintf(stderr, "white-album-recomp: %s\n", why);
+#ifdef __SWITCH__
+    PadState pad;
+    consoleInit(NULL);
+    padConfigureInput(1, HidNpadStyleSet_NpadStandard);
+    padInitializeDefault(&pad);
+    printf("\n  WHITE ALBUM cannot start\n\n  %s\n\n", why);
+    printf("  Game folder: %s\n", dir);
+    printf("  It needs WhiteAlb.exe (Ver.2.01) and the game's .pak files.\n\n  Press + to exit.\n");
+    while (appletMainLoop()) {
+        padUpdate(&pad);
+        if (padGetButtonsDown(&pad) & HidNpadButton_Plus) break;
+        consoleUpdate(NULL);
+    }
+    consoleExit(NULL);
+#else
+    (void)dir;
+#endif
+    return 1;
+}
+
 /* RC_TRACE: where the program is, every two seconds */
 static int watchdog(void *ud) {
     (void)ud;
@@ -83,14 +110,25 @@ int main(int argc, char **argv) {
         snprintf(p, sizeof p, "%s/%s", dir, names[i]);
         uint8_t *pe = read_file(p, &len);
         if (!pe) continue;
-        if (exe_data_load(pe, len, err, sizeof err) == 0 && g_wa_exe_version == WA_VER_201 &&
-            rc_load_image(pe, len, err, sizeof err) == 0) ok = 1;
+        if (exe_data_load(pe, len, err, sizeof err) == 0) {
+            if (g_wa_exe_version != WA_VER_201) snprintf(err, sizeof err, "%s is another version", names[i]);
+            else if (rc_load_image(pe, len, err, sizeof err) == 0) ok = 1;
+        }
         free(pe);
     }
-    if (!ok) { fprintf(stderr, "white-album-recomp: %s (Ver.2.01 is needed)\n", err); return 1; }
+    if (!ok) {
+        char why[300];
+        snprintf(why, sizeof why, "%s (Ver.2.01 is needed)", err);
+        return cannot_start(why, dir);
+    }
 
     SDL_SetMainReady();
-    if (rc_win32_init(dir, save, scale) != 0) { fprintf(stderr, "white-album-recomp: SDL: %s\n", SDL_GetError()); return 1; }
+    if (rc_win32_init(dir, save, scale) != 0) {
+        char why[300];
+        snprintf(why, sizeof why, "SDL: %s", SDL_GetError());
+        rc_win32_quit();   /* the console needs the screen */
+        return cannot_start(why, dir);
+    }
     if (!font || !*font) {   /* a font the user put next to the game (Switch has no MS Gothic of its own) */
         static const char *own[] = { "msgothic.ttc", "MSGOTHIC.TTC", "font.ttc", "font.ttf", NULL };
         static char fp[1100];

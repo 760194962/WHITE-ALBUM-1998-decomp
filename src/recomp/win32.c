@@ -143,7 +143,7 @@ static uint32_t virt_alloc(uint32_t addr, uint32_t size) {
 
 /* ---- handles ---- */
 enum { H_NONE, H_FONT, H_PAL, H_SEM, H_DC, H_MENU, H_HEAP, H_FILE, H_WAVE };
-typedef struct { int type; int font_h; uint32_t pal[256]; int npal; FILE *fp; } HObj;
+typedef struct { int type; int font_h; uint32_t pal[256]; int npal; FILE *fp; char *save_to; } HObj;
 #define NH 256
 static HObj g_h[NH];
 #define H_BASE 0x00c00000u
@@ -422,13 +422,67 @@ static int find_ci(const char *dir, const char *rel, char *out, size_t cap) {
     snprintf(out, cap, "%s", cur);
     return 0;
 }
-static FILE *open_game_file(const char *name, int write, int create) {
+/* A file written whole goes to <path>.wa-tmp first and takes the old one's place only when all of
+ * it is on the disk, so a full card or a power cut in between leaves the old save as it was.
+ * <path>.wa-new is a finished file on its way there: the Switch cannot rename over an existing
+ * file, so the old one is removed first, and rc_save_recover puts a stranded one in place. */
+#define SAVE_TMP ".wa-tmp"
+#define SAVE_NEW ".wa-new"
+static int save_place(const char *from, const char *to) {
+    if (rename(from, to) == 0) return 0;
+    remove(to);
+    return rename(from, to);
+}
+FILE *rc_save_open(const char *path, const char *mode) {
+    char t[1400]; snprintf(t, sizeof t, "%s" SAVE_TMP, path);
+    FILE *f = fopen(t, mode);
+    if (!f) { fprintf(stderr, "[recomp] cannot write %s\n", t); ov_notice(SAVE_FAILED); }
+    return f;
+}
+int rc_save_close(FILE *f, const char *path) {
+    char t[1400], n[1400];
+    snprintf(t, sizeof t, "%s" SAVE_TMP, path);
+    snprintf(n, sizeof n, "%s" SAVE_NEW, path);
+    int bad = ferror(f) != 0;
+    if (fclose(f) != 0) bad = 1;
+    if (bad) remove(t);
+    else bad = save_place(t, n) != 0 || save_place(n, path) != 0;
+    if (bad) { fprintf(stderr, "[recomp] writing %s failed\n", path); ov_notice(SAVE_FAILED); }
+    return bad ? -1 : 0;
+}
+static void rc_save_recover(void) {
+    char names[32][260];
+    int n = 0;
+    DIR *d = opendir(g_save_dir);
+    if (!d) return;
+    struct dirent *e;
+    while (n < 32 && (e = readdir(d)) != NULL) {
+        size_t l = strlen(e->d_name), s = sizeof(SAVE_NEW) - 1;
+        if (l > s && l < sizeof names[0] && !strcmp(e->d_name + l - s, SAVE_NEW)) strcpy(names[n++], e->d_name);
+    }
+    closedir(d);
+    for (int i = 0; i < n; i++) {
+        char from[1300], to[1300];
+        snprintf(from, sizeof from, "%s/%s", g_save_dir, names[i]);
+        snprintf(to, sizeof to, "%.*s", (int)(strlen(from) - (sizeof(SAVE_NEW) - 1)), from);
+        fprintf(stderr, "[recomp] finishing an interrupted save: %s\n", to);
+        save_place(from, to);
+    }
+}
+
+/* save_to: set to the path a file written whole is to have (rc_save_close), else NULL */
+static FILE *open_game_file(const char *name, int write, int create, char **save_to) {
     char p[1300];
+    *save_to = NULL;
     const char *rel = base_name(name);
     if (write || create) {
         rc_mkdir(g_save_dir);
         find_ci(g_save_dir, rel, p, sizeof p);
-        if (create) return fopen(p, "w+b");
+        if (create) {
+            FILE *f = rc_save_open(p, "w+b");
+            if (f && !(*save_to = strdup(p))) { fclose(f); f = NULL; }
+            return f;
+        }
         FILE *f = fopen(p, "r+b");
         if (f) return f;
         char src[1300];
@@ -461,10 +515,10 @@ static void reg_load(void) {
 static void reg_save(void) {
     char p[1300]; reg_path(p, sizeof p);
     rc_mkdir(g_save_dir);
-    FILE *f = fopen(p, "wb");
+    FILE *f = rc_save_open(p, "wb");
     if (!f) return;
     fwrite(g_reg, sizeof g_reg[0], (size_t)g_nreg, f);
-    fclose(f);
+    rc_save_close(f, p);
 }
 static uint32_t reg_open(uint32_t parent, const char *sub) {
     for (int i = 1; i < 16; i++)
@@ -648,7 +702,7 @@ static void pump(void) {
         }
     }
     if (was_open != ov_is_open()) present();   /* the menu opened or closed: show it now */
-    else if (ov_is_open() || ov_cursor_active()) {   /* the game may not repaint while it waits */
+    else if (ov_is_open() || ov_cursor_active() || ov_notice_active()) {   /* the game may not repaint while it waits */
         static uint32_t last;
         if (SDL_GetTicks() - last >= 50) { last = SDL_GetTicks(); present(); }
     }
@@ -777,16 +831,17 @@ void x86_api(uint32_t slot) {
         char name[260]; str_get(name, ARG(0), sizeof name);
         uint32_t st = ARG(2);
         if (trace) fprintf(stderr, "[api]   OpenFile \"%s\" style %x\n", name, st);
-        FILE *f = NULL;
+        FILE *f = NULL; char *save_to = NULL;
         if (st & 0x4000u) {   /* OF_EXIST */
-            f = open_game_file(name, 0, 0);
+            f = open_game_file(name, 0, 0, &save_to);
             if (f) { fclose(f); r = 1; } else r = 0xffffffffu;
             break;
         }
-        f = open_game_file(name, (st & 3u) != 0, (st & 0x1000u) != 0);
+        f = open_game_file(name, (st & 3u) != 0, (st & 0x1000u) != 0, &save_to);
         if (!f) { r = 0xffffffffu; break; }
         uint32_t h = h_new(H_FILE);
         g_h[h - H_BASE].fp = f;
+        g_h[h - H_BASE].save_to = save_to;
         r = h; break;
     }
     case API__lread: {
@@ -805,8 +860,9 @@ void x86_api(uint32_t slot) {
         HObj *o = h_get(ARG(0), H_FILE);
         if (!o) { r = 0xffffffffu; break; }
         uint32_t n = ARG(2), src = ARG(1);
-        for (uint32_t k = 0; k < n; k++) fputc((int)RD(src + k, 1), o->fp);
-        r = n; break;
+        uint32_t k = 0;
+        while (k < n && fputc((int)RD(src + k, 1), o->fp) != EOF) k++;
+        r = k; break;   /* the exe does not look at it: rc_save_close tells the player */
     }
     case API__llseek: {
         HObj *o = h_get(ARG(0), H_FILE);
@@ -814,7 +870,15 @@ void x86_api(uint32_t slot) {
         fseek(o->fp, (long)(int32_t)ARG(1), ARG(2) == 0 ? SEEK_SET : ARG(2) == 1 ? SEEK_CUR : SEEK_END);
         r = (uint32_t)ftell(o->fp); break;
     }
-    case API__lclose: { HObj *o = h_get(ARG(0), H_FILE); if (o) { fclose(o->fp); o->type = H_NONE; } r = 0; break; }
+    case API__lclose: {
+        HObj *o = h_get(ARG(0), H_FILE);
+        if (o) {
+            if (o->save_to) { rc_save_close(o->fp, o->save_to); free(o->save_to); o->save_to = NULL; }
+            else fclose(o->fp);
+            o->type = H_NONE;
+        }
+        r = 0; break;
+    }
     /* registry */
     case API_RegOpenKeyExA: case API_RegCreateKeyA: {
         char sub[160]; str_get(sub, ARG(1), sizeof sub);
@@ -1125,6 +1189,7 @@ void x86_api(uint32_t slot) {
 int rc_win32_init(const char *game_dir, const char *save_dir, int scale) {
     snprintf(g_game_dir, sizeof g_game_dir, "%s", game_dir);
     snprintf(g_save_dir, sizeof g_save_dir, "%s", save_dir);
+    rc_save_recover();
     reg_load();
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0) return -1;
 #ifdef __SWITCH__
