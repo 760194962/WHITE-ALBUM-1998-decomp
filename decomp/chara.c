@@ -10,10 +10,189 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 #include "weather.h"
 #include "gallery.h"
 
+// SYMBOL 0x406370 chara_pal
+// SYMBOL 0x417120 f_417120
+// SYMBOL 0x417E40 f_417e40
+// SYMBOL 0x417E70 f_417e70
+// SYMBOL 0x417F30 f_417f30
+// SYMBOL 0x4237B0 f_4237b0
+// SYMBOL 0x43D970 g_chara_x
+// SYMBOL 0x43DFB0 g_chara_size
+// SYMBOL 0x43F8B0 g_pal_hour
+// SYMBOL 0x43F8C8 g_dress
+// SYMBOL 0x44F20C g_cx0
+// SYMBOL 0x44F210 g_cy0
+// SYMBOL 0x44F214 g_cx1
+// SYMBOL 0x44F218 g_cy1
+// SYMBOL 0x468904 g_468904
+// SYMBOL 0x468920 g_chara
+
+void chara_pal(int);
+void f_417120(void);
+void f_417e40(void);
+void f_417e70(void);
+void f_417f30(void);
+void f_4237b0(int);
+extern int g_cx0;
+extern int g_cy0;
+extern int g_cx1;
+extern int g_cy1;
+extern int g_468904;
+extern Pict g_chara[2];
+extern int g_fast_chara;
+extern int g_no_wait;
+extern int g_screen_h;
+void input_reset(int pad);
+extern int g_chara_size[][40];
+extern int g_chara_x[][10];
+extern int g_dress[][4];
+extern int g_pal_hour[];
 
 
 
+// FUNCTION 0x406340
+void chara_clear(void)
+{
+    pict_clear_n(&g_chara[0], 2);
+}
 
+// FUNCTION 0x406350
+void chara_free(void)
+{
+    pict_free_n(&g_chara[0], 2);
+    g_game.at_471394 = -1;
+}
 
+// FUNCTION 0x406440
+void chara_place(int a1)
+{
+    if (a1 == 2012 || a1 == 2007 || a1 == 2003 || a1 == 2004 || a1 == 2009 || a1 == 2024 || a1 == 2029) {
+        g_game.at_471388 = 0;
+    }
+}
 
+// FUNCTION 0x406480
+int chara_season(int n)
+{
+    int k;
 
+    if (n == -1) return -1;
+    if (g_game.at_471378 == 12 || g_game.at_471378 == 14) {
+        k = n / 100 % 10;
+        n %= 1000;
+        switch (g_game.plan[g_game.date.today]) {
+        case 3: n += g_dress[k][0]; break;
+        case 4: n += g_dress[k][1]; break;
+        case 6: n += g_dress[k][2]; break;
+        case 7: n += g_dress[k][3]; break;
+        }
+    }
+    return n;
+}
+
+// FUNCTION 0x406530
+void chara_load(int slot, int n)
+{
+    int c, d;
+
+    if (n != -1) {
+        pict_load_n(&g_chara[slot], "wach.pak", "n2ch%04d.grp", n, 0);
+        chara_pal(n);
+        if (g_chara[slot].data) {
+            g_chara[slot].y = g_screen_h - ((WORD *)g_chara[slot].data)[1];
+            if (n / 100 < 40 && n % 100 < 40) g_chara[slot].x = g_chara_x[n / 100][g_chara_size[n / 100][n % 100]];
+            else g_chara[slot].x = g_chara_x[0][g_chara_size[0][0]];
+            g_chara[slot].mode = 1;
+            g_chara[slot].on = 1;
+            g_game.at_471394 = n;
+            pal_changed(0);
+        }
+    }
+}
+
+// FUNCTION 0x406620
+void chara_load_to(Pict *p, int n)
+{
+    if (n != -1) {
+        pict_load_n(p, "wach.pak", "n2ch%04d.grp", n, 0);
+        chara_pal(n);
+        if (p->data) {
+            p->y = g_screen_h - ((WORD *)p->data)[1];
+            if (n / 100 < 40 && n % 100 < 40) p->x = g_chara_x[n / 100][g_chara_size[n / 100][n % 100]];
+            else p->x = g_chara_x[0][g_chara_size[0][0]];
+            p->mode = 1;
+            p->on = 1;
+        }
+    }
+}
+
+// FUNCTION 0x4066F0
+void chara_set(int a1)
+{
+    int n;
+
+    n = chara_season(a1);
+    if (g_chara[0].data == 0 || g_game.at_471394 != n) chara_load(0, n);
+}
+
+// FUNCTION 0x406B30
+void chara_leave(int ms, int wait)
+{
+    DWORD t;
+    int x, y, w, h;
+    Pict *p;
+
+    if (g_chara[0].data) {
+        if (wait) f_417e40();
+        f_417e70();
+        g_cx0 = g_chara[0].x;
+        g_cy0 = g_chara[0].y;
+        g_cx1 = g_cx0 + g_chara[0].data[0];
+        g_cy1 = g_cy0 + g_chara[0].data[1];
+        g_chara[0].pattern = 0;
+        g_chara[0].under = 0;
+        wait = 0;
+        while (1) {
+            if (g_no_wait || g_fast_chara) break;
+            if (timer_wait(ms, wait) == 0) {
+                g_chara[0].pattern++;
+                if (g_chara[0].pattern == 8) break;
+                timer_start(&wait);
+            }
+            frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+        }
+        chara_free();
+        frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+        f_417f30();
+        input_reset(0);
+    }
+}
+
+// FUNCTION 0x406C50
+void chara_draw(void)
+{
+    pict_show_n(&g_chara[0], 2);
+}
+
+// FUNCTION 0x406DD0
+void end_start(int a1)
+{
+    pal_fade_start();
+    pal_mask_all(1);
+    pal_tint_next(255, 1, 1, 1, 1);
+    fade_next(3);
+    g_468904 = 0;
+    g_game.at_471444 = 0;
+    f_4237b0(0);
+    snow_stop(0);
+    rain_stop(0);
+    blow_stop(0);
+    chara_free();
+    view_free(2);
+    f_417120();
+    screen_show_clear(0);
+    pal_fade_start();
+    fade_next(0);
+    cd_stop(g_hwnd, 1);
+    g_game.at_471420 = -1;
+}
