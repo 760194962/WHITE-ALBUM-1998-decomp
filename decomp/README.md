@@ -15,14 +15,14 @@ turns into the same bytes as in the exe.
 | `cd.c` | 18 | CD music, its volume |
 | `screen.c` | 24 | the 8-bit screen and its second copy, clipping, drawing pictures (24 ways), zoom, mosaic, waves, output to the window, data files again |
 | `palette.c` | 23 | the 256-colour palette, `.c16` files, fades |
-| `wave.c` | 17 | sound effects, volume |
+| `wave.c` | 18 | sound effects, volume |
 | `sys.c` | 33 | random numbers, clock, timers, copying, registry, tables that turn colours into steps of light, numbered file names |
 | `effect.c` | 1 | picks one of those effects |
 | `clip.c` | 2 | cutting lines to the clip rectangle |
 | `input.c` | 12 | keys and mouse; lines and rectangles |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-179 of 1028 functions (the 1028 include the C library).
+180 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -40,7 +40,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 179 of 179 functions byte for byte the same (36254 bytes).
+- `match.py`: 180 of 180 functions byte for byte the same (36315 bytes).
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light also run the same.
 
 ## What the original source looks like

@@ -44,6 +44,17 @@ extern int      g_vol_n;
 extern int      g_vol_dev[32];
 extern int      g_no_wait;
 
+// FUNCTION 0x436560
+void wave_init(void)
+{
+    WaitForSingleObject(g_wave_lock, INFINITE);
+    wave_reset();
+    g_wave_opened = 0;
+    g_wave_allowed = 1;
+    g_wave_have = 1;
+    ReleaseSemaphore(g_wave_lock, 1, NULL);
+}
+
 // FUNCTION 0x4365A0
 void wave_exit(HWND w)
 {

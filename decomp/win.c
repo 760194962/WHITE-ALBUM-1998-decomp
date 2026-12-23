@@ -81,7 +81,6 @@
 // SYMBOL 0x42CA20 f_42ca20
 // SYMBOL 0x42D850 f_42d850
 // SYMBOL 0x42D950 f_42d950
-// SYMBOL 0x436560 wave_init
 
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on);
 void exit(int code);

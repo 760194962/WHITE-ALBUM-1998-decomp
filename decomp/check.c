@@ -40,7 +40,6 @@ void f_42c900(int size) {}
 void f_42ca20(void) {}
 void f_42d850(void) {}
 void f_42d950(void) {}
-void wave_init(void) {}
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on) { return FALSE; }
 char *g_title = ""; HINSTANCE g_instance; LPSTR g_cmd_line; int g_show_cmd, g_started; HANDLE g_input_lock, g_pal_lock;
 int g_client_w, g_client_h, g_desktop_w, g_desktop_h, g_desk_w, g_desk_h, g_frame_w, g_frame_h, g_caption_h, g_win_style, g_menu_id;
