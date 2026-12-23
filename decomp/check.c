@@ -30,7 +30,7 @@ int g_lz_bits[8]; BYTE g_lz_ring[2048];
 OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
 DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
 
-int g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_467de4, g_468230, g_468240[1], g_part, g_scroll_y;
+int g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_467de4, g_468230, g_view_next[1], g_part, g_scroll_y;
 int g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc;
 int g_4755f4, g_4755f8, g_475600, g_weather, g_weather_rate; BYTE g_4713c8, g_held, g_down, g_up, g_46fee0[256], g_dither[256], g_tones[8][256];
 
@@ -40,7 +40,7 @@ int g_4684ec, g_4684f8, g_4747a8, g_talks_left, g_who_out[8], g_place_out[8][12]
 char g_first_day[8][120], g_first_open[8][12], g_place_open[4][8][12], *g_first_names[4]; BYTE g_first_on[8];
 int g_days_11[31], g_days_12[33], g_days_1[33], g_days_2[33];      /* asked for days 1 to 31 */
 int g_place_weight[8][12], g_who_weight[8], g_bit[8], g_talk_n[8][8][3];
-void f_401bc0(void) {}
+void cg_reset(void) {}
 static int g_answers;       /* what the unknown ones answer; the same in both versions */
 int is_free(int who, int day, int n, int a) { return (g_answers >> ((who + day + n + a) & 15)) & 1; }
 int love_over(int a, int b, int c) { return (g_answers >> ((a * 3 + b + c) & 15)) & 1; }
@@ -55,12 +55,12 @@ static void called(int what, int n, void *args)
     memcpy(g_calls + g_calls_n, args, n * 4);
     g_calls_n += n;
 }
-void f_404dc0(int a, int b, int c, int d, int e) { called(0x404dc0, 5, &a); }
-void f_405930(int a, int b, int c) { called(0x405930, 3, &a); }
-void f_405e50(int a, int b, int c) { called(0x405e50, 3, &a); }
-void f_4066f0(int a) { called(0x4066f0, 1, &a); }
-void f_406720(int a, int b, int c) { called(0x406720, 3, &a); }
-void f_406b30(int a, int b) { called(0x406b30, 2, &a); }
+void view_change(int a, int b, int c, int d, int e) { called(0x404dc0, 5, &a); }
+void view_over(int a, int b, int c) { called(0x405930, 3, &a); }
+void view_scroll(int a, int b, int c) { called(0x405e50, 3, &a); }
+void chara_set(int a) { called(0x4066f0, 1, &a); }
+void chara_change(int a, int b, int c) { called(0x406720, 3, &a); }
+void chara_leave(int a, int b) { called(0x406b30, 2, &a); }
 void screen_shake(int a) { called(0x40b8f0, 1, &a); }
 void tint_flash(int a) { called(0x40ba00, 1, &a); }
 void tint_set(int a, int b, int c) { called(0x40baa0, 3, &a); }
@@ -106,8 +106,8 @@ void chk_blow_stop(int a) { called(0x42a150, 1, &a); }
 void f_438be0(int a) { called(0x438be0, 1, &a); }
 void chk_wait_ms(int ms, int a) { called(0x424e30, 2, &ms); }
 static struct { DWORD at; void *f; } g_called[] = {
-    { 0x404dc0, f_404dc0 }, { 0x405930, f_405930 }, { 0x405e50, f_405e50 }, { 0x4066f0, f_4066f0 },
-    { 0x406720, f_406720 }, { 0x406b30, f_406b30 }, { 0x40b8f0, screen_shake }, { 0x40ba00, tint_flash },
+    { 0x404dc0, view_change }, { 0x405930, view_over }, { 0x405e50, view_scroll }, { 0x4066f0, chara_set },
+    { 0x406720, chara_change }, { 0x406b30, chara_leave }, { 0x40b8f0, screen_shake }, { 0x40ba00, tint_flash },
     { 0x40baa0, tint_set }, { 0x40c520, show_7_shake }, { 0x40c5c0, show_2_once }, { 0x40c650, date_add },
     { 0x40c6a0, date_set }, { 0x40c740, talks_more }, { 0x40c7b0, at_754_add }, { 0x40c7d0, at_754_sub },
     { 0x40c7f0, love_add }, { 0x40c830, love_sub }, { 0x40c860, love_add_by }, { 0x40c8d0, love_sub_by },
@@ -129,15 +129,15 @@ void f_422e10(void) {}
 void f_423a90(void) {}
 void f_423b40(void) {}
 void f_423c30(void) {}
-void f_401a90(void) {}
-void f_405fc0(void) {}
-void f_406320(void) {}
-void f_406c50(void) {}
-void f_406ed0(int *x0, int *y0, int *x1, int *y1) {}
-void f_406f40(void) {}
-void f_406f60(void) {}
-void f_408c80(int a, int b) {}
-void f_408d40(int a, int b, int c) {}
+void gal_draw(void) {}
+void view_draw(void) {}
+void card_draw(void) {}
+void chara_draw(void) {}
+void end_step(int *x0, int *y0, int *x1, int *y1) {}
+void end_draw(void) {}
+void end_draw_over(void) {}
+void script_load(int a, int b) {}
+void script_at(int a, int b, int c) {}
 void f_409000(void) {}
 void f_412020(void) {}
 void f_412f80(void) {}
@@ -652,7 +652,7 @@ static void check_frame(void)
     int  v[6], k, i, n, wave, start, from, to, frames = 0;
     DWORD end;
 
-    jump_to(0x41a6f0, f_41a6f0); jump_to(0x406ed0, f_406ed0);
+    jump_to(0x41a6f0, f_41a6f0); jump_to(0x406ed0, end_step);
     f[0][0] = effect_run; f[0][1] = effect_run_wave; f[1][0] = o_effect_run; f[1][1] = o_effect_run_wave;
     g_part = IMG32(0x46fea8) = 9;
     for (k = 0; k < 2500; k++) {

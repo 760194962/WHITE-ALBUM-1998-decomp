@@ -7,7 +7,7 @@
 #include "frame.h"
 
 // SYMBOL 0x438BE0 nothing
-// SYMBOL 0x404DC0 f_404dc0
+// SYMBOL 0x404DC0 view_change
 // SYMBOL 0x40C990 is_free
 // SYMBOL 0x418870 f_418870
 // SYMBOL 0x419150 f_419150
@@ -23,7 +23,7 @@
 // SYMBOL 0x44BD24 g_plan_text
 
 void nothing(void);
-void f_404dc0(int, int, int, int, int);
+void view_change(int, int, int, int, int);
 int is_free(int, int, int, int);
 int f_418870(int, int);
 int f_419150(int);
@@ -381,7 +381,7 @@ void days_take(int who, int day, int n)
 // FUNCTION 0x40CCD0
 void stage_open(int a1, int a2, int a3, int a4)
 {
-    if (g_game.at_471380 != a1 && g_game.at_471380) f_404dc0(0, a2, 0, 2, 0);
+    if (g_game.at_471380 != a1 && g_game.at_471380) view_change(0, a2, 0, 2, 0);
     if (g_game.at_471420 != -1 && g_game.at_471420 != a4) {
         cd_stop(g_hwnd, 1);
         g_game.at_471420 = -1;
@@ -390,13 +390,13 @@ void stage_open(int a1, int a2, int a3, int a4)
         cd_play(g_hwnd, a4, 0, 0, 1, 1);
         g_game.at_471420 = a4;
     }
-    if (g_game.at_471380 != a1) f_404dc0(a1, 1, a3, 2, 0);
+    if (g_game.at_471380 != a1) view_change(a1, 1, a3, 2, 0);
 }
 
 // FUNCTION 0x40CD70
 void stage_close(int a1, int a2, int a3)
 {
-    if (g_game.at_471380 != a1 && g_game.at_471380) f_404dc0(0, a2, 1, 2, 0);
+    if (g_game.at_471380 != a1 && g_game.at_471380) view_change(0, a2, 1, 2, 0);
     if (g_game.at_471420 != -1 && g_game.at_471420 != a3) {
         cd_stop(g_hwnd, 1);
         g_game.at_471420 = -1;

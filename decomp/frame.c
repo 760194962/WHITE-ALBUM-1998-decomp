@@ -20,7 +20,7 @@
 // SYMBOL 0x467DE0 g_fast_palette
 // SYMBOL 0x467DE4 g_467de4
 // SYMBOL 0x468230 g_468230
-// SYMBOL 0x468240 g_468240
+// SYMBOL 0x468240 g_view_next
 // SYMBOL 0x468294 g_wave_state
 // SYMBOL 0x4682A0 g_pal_state
 // SYMBOL 0x4684F4 g_4684f4
@@ -61,15 +61,15 @@
 // SYMBOL 0x4755F4 g_4755f4
 // SYMBOL 0x4755F8 g_4755f8
 // SYMBOL 0x475600 g_475600
-// SYMBOL 0x401A90 f_401a90
-// SYMBOL 0x405FC0 f_405fc0
-// SYMBOL 0x406320 f_406320
-// SYMBOL 0x406C50 f_406c50
-// SYMBOL 0x406ED0 f_406ed0
-// SYMBOL 0x406F40 f_406f40
-// SYMBOL 0x406F60 f_406f60
-// SYMBOL 0x408C80 f_408c80
-// SYMBOL 0x408D40 f_408d40
+// SYMBOL 0x401A90 gal_draw
+// SYMBOL 0x405FC0 view_draw
+// SYMBOL 0x406320 card_draw
+// SYMBOL 0x406C50 chara_draw
+// SYMBOL 0x406ED0 end_step
+// SYMBOL 0x406F40 end_draw
+// SYMBOL 0x406F60 end_draw_over
+// SYMBOL 0x408C80 script_load
+// SYMBOL 0x408D40 script_at
 // SYMBOL 0x409000 f_409000
 // SYMBOL 0x40BAA0 tint_set
 // SYMBOL 0x412020 f_412020
@@ -102,7 +102,7 @@ typedef struct {
 } Sound;
 
 extern BYTE g_patterns[104][256], g_dither[], g_46fee0[], g_tones[8][256], g_pal_base[], g_held, g_down, g_up, g_4713c8;
-extern int  g_467de4, g_fast_palette, g_468230, g_468240[], g_wave_state, g_pal_state, g_4684f4, g_frame_ms, g_fast_back, g_part;
+extern int  g_467de4, g_fast_palette, g_468230, g_view_next[], g_wave_state, g_pal_state, g_4684f4, g_frame_ms, g_fast_back, g_part;
 extern int  g_4712fc, g_dirty_x0, g_dirty_y0, g_dirty_x1, g_dirty_y1;
 extern int  g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac;
 extern int  g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc;
@@ -114,15 +114,15 @@ int   g_459734;
 int   g_skipping;
 Sound g_sounds[100];
 
-void f_401a90(void);
-void f_405fc0(void);
-void f_406320(void);
-void f_406c50(void);
-void f_406ed0(int *x0, int *y0, int *x1, int *y1);
-void f_406f40(void);
-void f_406f60(void);
-void f_408c80(int a, int b);
-void f_408d40(int a, int b, int c);
+void gal_draw(void);
+void view_draw(void);
+void card_draw(void);
+void chara_draw(void);
+void end_step(int *x0, int *y0, int *x1, int *y1);
+void end_draw(void);
+void end_draw_over(void);
+void script_load(int a, int b);
+void script_at(int a, int b, int c);
 void f_409000(void);
 void tint_set(int a, int b, int c);
 void f_412020(void);
@@ -153,8 +153,8 @@ void f_438be0(void);
 void game_play(int a, int b, int c)
 {
     if (a != -1 && b != -1) {
-        f_408c80(0, a);
-        f_408d40(0, b, g_459734);
+        script_load(0, a);
+        script_at(0, b, g_459734);
         f_417140(0, c);
         game_keep();
         log_alloc(300000, 4000);
@@ -172,14 +172,14 @@ void frame_draw(void)
     case 0:
         break;
     case 4:
-        f_405fc0();
-        f_416200(g_468240, g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac);
+        view_draw();
+        f_416200(g_view_next, g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac);
         snow_draw(0);
         rain_draw(0);
         blow_draw(0);
-        f_406320();
-        f_406f40();
-        f_406c50();
+        card_draw();
+        end_draw();
+        chara_draw();
         f_438be0();
         snow_draw(1);
         rain_draw(1);
@@ -196,7 +196,7 @@ void frame_draw(void)
         f_419a50();
         f_412020();
         f_422910();
-        f_406f60();
+        end_draw_over();
         break;
     case 6:
         title_draw();
@@ -216,7 +216,7 @@ void frame_draw(void)
         f_413770();
         break;
     case 8:
-        f_401a90();
+        gal_draw();
         break;
     case 9:
         f_41a6f0();
@@ -257,7 +257,7 @@ void frame_show(int x0, int y0, int x1, int y1, int draw, int ms)
         f_423410(x0, y0, x1, y1, g_4684f4);
         f_420e20(x0, y0, x1, y1, g_4684f4);
     }
-    f_406ed0(&x0, &y0, &x1, &y1);
+    end_step(&x0, &y0, &x1, &y1);
     if (g_4684f4) {
         if (ms != -1)
             g_frame_ms = ms;

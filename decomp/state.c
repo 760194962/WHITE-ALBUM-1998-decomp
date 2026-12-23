@@ -18,7 +18,7 @@
 // SYMBOL 0x4747A8 g_4747a8
 // SYMBOL 0x4395B0 _chkstk
 // SYMBOL 0x472BA0 g_game_kept
-// SYMBOL 0x401BC0 f_401bc0
+// SYMBOL 0x401BC0 cg_reset
 // SYMBOL 0x40C6A0 date_set
 // SYMBOL 0x4137B0 f_4137b0
 
@@ -27,7 +27,7 @@ extern BYTE  g_first_on[8];
 extern char *g_first_names[4];
 extern int   g_467de4, g_468230, g_4684ec, g_4684f8, g_4712fc, g_4747a8;
 
-void f_401bc0(void);
+void cg_reset(void);
 void date_set(int a);
 int  f_4137b0(int a, int b);
 
@@ -130,7 +130,7 @@ void game_keep(void)
 void system_load(void)
 {
     memset(g_system.seen, 0, sizeof g_system.seen);
-    f_401bc0();
+    cg_reset();
     g_system.at_46fe44 = 0;
     memset(g_system.at_46fe48, 0, sizeof g_system.at_46fe48);
     save_load(SYSTEM_FILE, &g_system);

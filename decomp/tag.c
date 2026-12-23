@@ -3,12 +3,12 @@
 #include "font.h"
 
 // SYMBOL 0x47174C g_hp
-// SYMBOL 0x404DC0 f_404dc0
-// SYMBOL 0x405930 f_405930
-// SYMBOL 0x405E50 f_405e50
-// SYMBOL 0x4066F0 f_4066f0
-// SYMBOL 0x406720 f_406720
-// SYMBOL 0x406B30 f_406b30
+// SYMBOL 0x404DC0 view_change
+// SYMBOL 0x405930 view_over
+// SYMBOL 0x405E50 view_scroll
+// SYMBOL 0x4066F0 chara_set
+// SYMBOL 0x406720 chara_change
+// SYMBOL 0x406B30 chara_leave
 // SYMBOL 0x40B8F0 screen_shake
 // SYMBOL 0x40BA00 tint_flash
 // SYMBOL 0x40BAA0 tint_set
@@ -84,12 +84,12 @@ extern int   g_hp;              /* 0..99 */
 extern DWORD g_464bac, g_464bb0;
 extern int   g_444010[];
 
-void f_404dc0(int a, int b, int c, int d, int e);
-void f_405930(int a, int b, int c);
-void f_405e50(int a, int b, int c);
-void f_4066f0(int a);
-void f_406720(int a, int b, int c);
-void f_406b30(int a, int b);
+void view_change(int a, int b, int c, int d, int e);
+void view_over(int a, int b, int c);
+void view_scroll(int a, int b, int c);
+void chara_set(int a);
+void chara_change(int a, int b, int c);
+void chara_leave(int a, int b);
 void screen_shake(int a);
 void tint_flash(int a);
 void tint_set(int a, int b, int c);
@@ -158,7 +158,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_406720(a[0], 80, 0);
+            chara_change(a[0], 80, 0);
             wait_ms(300, 0);
         }
         g_468904 = 1;
@@ -180,7 +180,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_4066f0(a[0]);
+            chara_set(a[0]);
         }
     } else if (IS("mkgc", 4)) {
         n = 4;
@@ -190,17 +190,17 @@ int tag_run(BYTE *s)
             n += k;
             switch (a[0]) {
             case 0:
-                f_406b30(40, 0);
+                chara_leave(40, 0);
                 break;
             case 1:
-                f_406b30(120, 0);
+                chara_leave(120, 0);
                 break;
             default:
-                f_406b30(80, 0);
+                chara_leave(80, 0);
                 break;
             }
         } else {
-            f_406b30(80, 0);
+            chara_leave(80, 0);
         }
         wait_ms(300, 0);
     } else if (IS("mkg", 3)) {
@@ -211,22 +211,22 @@ int tag_run(BYTE *s)
             n += k;
             switch (a[1]) {
             case 0:
-                f_406720(a[0], 40, 0);
+                chara_change(a[0], 40, 0);
                 break;
             case 1:
-                f_406720(a[0], 120, 0);
+                chara_change(a[0], 120, 0);
                 break;
             default:
-                f_406720(a[0], 80, 0);
+                chara_change(a[0], 80, 0);
                 break;
             }
         } else {
             k = numbers_read(s, a, 1);
             if (k) {
                 n += k;
-                f_406720(a[0], 80, 0);
+                chara_change(a[0], 80, 0);
             } else {
-                f_406b30(80, 0);
+                chara_leave(80, 0);
             }
         }
         wait_ms(300, 0);
@@ -238,17 +238,17 @@ int tag_run(BYTE *s)
             n += k;
             switch (a[0]) {
             case 0:
-                f_406b30(40, 1);
+                chara_leave(40, 1);
                 break;
             case 1:
-                f_406b30(120, 1);
+                chara_leave(120, 1);
                 break;
             default:
-                f_406b30(80, 1);
+                chara_leave(80, 1);
                 break;
             }
         } else {
-            f_406b30(80, 1);
+            chara_leave(80, 1);
         }
         wait_ms(300, 0);
     } else if (IS("kg", 2)) {
@@ -259,22 +259,22 @@ int tag_run(BYTE *s)
             n += k;
             switch (a[1]) {
             case 0:
-                f_406720(a[0], 40, 1);
+                chara_change(a[0], 40, 1);
                 break;
             case 1:
-                f_406720(a[0], 120, 1);
+                chara_change(a[0], 120, 1);
                 break;
             default:
-                f_406720(a[0], 80, 1);
+                chara_change(a[0], 80, 1);
                 break;
             }
         } else {
             k = numbers_read(s, a, 1);
             if (k) {
                 n += k;
-                f_406720(a[0], 80, 1);
+                chara_change(a[0], 80, 1);
             } else {
-                f_406b30(80, 1);
+                chara_leave(80, 1);
             }
         }
         wait_ms(300, 0);
@@ -284,7 +284,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_405e50(-a[0], -a[1], 0);
+            view_scroll(-a[0], -a[1], 0);
         }
     } else if (IS("movebg", 6)) {
         n = 6;
@@ -292,7 +292,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 3);
         if (k) {
             n += k;
-            f_405e50(-a[0], -a[1], a[2]);
+            view_scroll(-a[0], -a[1], a[2]);
         }
     } else if (IS("bgplace", 7)) {
         n = 7;
@@ -302,7 +302,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 || g_471380 != a[0] * 1000 + g_444010[g_47175c] || a[1] == 0 || a[2] == 0) {
                 f_417e40();
-                f_404dc0(a[0] * 1000 + g_444010[g_47175c], a[1], a[2], 2, 0);
+                view_change(a[0] * 1000 + g_444010[g_47175c], a[1], a[2], 2, 0);
                 f_4235e0(1);
             }
         }
@@ -313,7 +313,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 || g_471380 != a[0]) {
-                f_405930(a[0], a[1], 0);
+                view_over(a[0], a[1], 0);
                 f_4235e0(1);
             }
         }
@@ -324,7 +324,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
-                f_404dc0(a[0], a[1], a[2], a[3], 0);
+                view_change(a[0], a[1], a[2], a[3], 0);
                 f_4235e0(1);
             }
         } else {
@@ -332,7 +332,7 @@ int tag_run(BYTE *s)
             if (k) {
                 n += k;
                 if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
-                    f_404dc0(a[0], a[1], a[2], 2, 0);
+                    view_change(a[0], a[1], a[2], 2, 0);
                     f_4235e0(1);
                 }
             }
@@ -345,7 +345,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 || g_471380 != a[0]) {
                 f_417e40();
-                f_405930(a[0], a[1], 0);
+                view_over(a[0], a[1], 0);
                 f_4235e0(1);
             }
         }
@@ -393,7 +393,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
                 f_417e40();
-                f_404dc0(a[0], a[1], a[2], a[3], 0);
+                view_change(a[0], a[1], a[2], a[3], 0);
                 f_4235e0(1);
             }
         } else {
@@ -402,7 +402,7 @@ int tag_run(BYTE *s)
                 n += k;
                 if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
                     f_417e40();
-                    f_404dc0(a[0], a[1], a[2], 2, 0);
+                    view_change(a[0], a[1], a[2], 2, 0);
                     f_4235e0(1);
                 }
             }
@@ -413,7 +413,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_405e50(a[0], a[1], 0);
+            view_scroll(a[0], a[1], 0);
         }
     } else if (IS("moveeg", 6)) {
         n = 6;
@@ -421,7 +421,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 3);
         if (k) {
             n += k;
-            f_405e50(a[0], a[1], a[2]);
+            view_scroll(a[0], a[1], a[2]);
         }
     } else if (IS("megex", 5)) {
         n = 5;
@@ -431,7 +431,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
                 f_4235e0(0);
-                f_405930(a[0], a[1], 1);
+                view_over(a[0], a[1], 1);
             }
         }
     } else if (IS("meg", 3)) {
@@ -442,7 +442,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
                 f_4235e0(0);
-                f_404dc0(a[0], a[1], a[2], a[3], 1);
+                view_change(a[0], a[1], a[2], a[3], 1);
             }
         } else {
             k = numbers_read(s, a, 3);
@@ -450,7 +450,7 @@ int tag_run(BYTE *s)
                 n += k;
                 if (g_471384 != 1 || g_471380 != a[0]) {
                     f_4235e0(0);
-                    f_404dc0(a[0], a[1], a[2], 2, 1);
+                    view_change(a[0], a[1], a[2], 2, 1);
                 }
             }
         }
@@ -463,7 +463,7 @@ int tag_run(BYTE *s)
             if (g_471384 != 1 || g_471380 != a[0]) {
                 f_417e40();
                 f_4235e0(0);
-                f_405930(a[0], a[1], 1);
+                view_over(a[0], a[1], 1);
             }
         }
     } else if (IS("eg", 2)) {
@@ -475,7 +475,7 @@ int tag_run(BYTE *s)
             if (g_471384 != 1 || g_471380 != a[0]) {
                 f_417e40();
                 f_4235e0(0);
-                f_404dc0(a[0], a[1], a[2], a[3], 1);
+                view_change(a[0], a[1], a[2], a[3], 1);
             }
         } else {
             k = numbers_read(s, a, 3);
@@ -484,7 +484,7 @@ int tag_run(BYTE *s)
                 if (g_471384 != 1 || g_471380 != a[0]) {
                     f_417e40();
                     f_4235e0(0);
-                    f_404dc0(a[0], a[1], a[2], 2, 1);
+                    view_change(a[0], a[1], a[2], 2, 1);
                 }
             }
         }
@@ -494,7 +494,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_405e50(a[0], a[1], 0);
+            view_scroll(a[0], a[1], 0);
         }
     } else if (IS("movehg", 6)) {
         n = 6;
@@ -502,7 +502,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 3);
         if (k) {
             n += k;
-            f_405e50(a[0], a[1], a[2]);
+            view_scroll(a[0], a[1], a[2]);
         }
     } else if (IS("mhgex", 5)) {
         n = 5;
@@ -512,7 +512,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
                 f_4235e0(0);
-                f_405930(a[0], a[1], 2);
+                view_over(a[0], a[1], 2);
             }
         }
     } else if (IS("mhg", 3)) {
@@ -523,7 +523,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
                 f_4235e0(0);
-                f_404dc0(a[0], a[1], a[2], a[3], 2);
+                view_change(a[0], a[1], a[2], a[3], 2);
             }
         } else {
             k = numbers_read(s, a, 3);
@@ -531,7 +531,7 @@ int tag_run(BYTE *s)
                 n += k;
                 if (g_471384 != 2 || g_471380 != a[0]) {
                     f_4235e0(0);
-                    f_404dc0(a[0], a[1], a[2], 2, 2);
+                    view_change(a[0], a[1], a[2], 2, 2);
                 }
             }
         }
@@ -544,7 +544,7 @@ int tag_run(BYTE *s)
             if (g_471384 != 2 || g_471380 != a[0]) {
                 f_417e40();
                 f_4235e0(0);
-                f_405930(a[0], a[1], 2);
+                view_over(a[0], a[1], 2);
             }
         }
     } else if (IS("hg", 2)) {
@@ -556,7 +556,7 @@ int tag_run(BYTE *s)
             if (g_471384 != 2 || g_471380 != a[0]) {
                 f_417e40();
                 f_4235e0(0);
-                f_404dc0(a[0], a[1], a[2], a[3], 2);
+                view_change(a[0], a[1], a[2], a[3], 2);
             }
         } else {
             k = numbers_read(s, a, 3);
@@ -565,7 +565,7 @@ int tag_run(BYTE *s)
                 if (g_471384 != 2 || g_471380 != a[0]) {
                     f_417e40();
                     f_4235e0(0);
-                    f_404dc0(a[0], a[1], a[2], 2, 2);
+                    view_change(a[0], a[1], a[2], 2, 2);
                 }
             }
         }
