@@ -27,9 +27,11 @@ turns into the same bytes as in the exe.
 | `title.c` | 16 | the title menu |
 | `weather.c` | 28 | snow, rain, and flakes in the wind |
 | `frame.c` | 23 | one frame of the game, waiting for time, keys or sound, effects that go on with the time, sounds by number |
+| `state.c` | 6 | the state of a new game, the save files |
+| `day.c` | 22 | days and dates, who is met where, and which of the talks are open (`talk_ok`: a condition for each) |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-288 of 1028 functions (the 1028 include the C library).
+316 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -47,13 +49,14 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 282 of 288 functions byte for byte the same (62821 bytes). Not yet:
+- `match.py`: 309 of 316 functions byte for byte the same (73387 bytes). Not yet:
   `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
   the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
   the loop is kept on the stack in part, where the exe has it in a register),
-  `effect_run_wave` (registers, and one loop that stands at the end of the function in the exe).
+  `effect_run_wave` (registers, and one loop that stands at the end of the function in the exe),
+  `pick_place` (two additions that do not touch each other, the other way round).
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
-  window and its marks, and the effects over time also run the same.
+  window and its marks, the effects over time, a new game and the choice of who is met also run the same.
 
 ## What the original source looks like
 
@@ -62,13 +65,18 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `str_format` finds its arguments from the address of its first parameter
   (`&out + 2`), not with `va_start`.
 - `lz_unpack`, `mem_copy`, `mem_zero` and the fill in `screen_clear` are inline assembly.
+- The state of a game is one struct (`game.h`), and so is what is kept for all games. With separate
+  globals the compiler joins or splits loops and moves stores otherwise.
+- Tables are copied byte by byte in a loop, which the compiler turns into a copy of its own;
+  `memcpy` gives other registers.
 - A `switch` over `i & 15` lists its cases in one group for each kind of flake; the compiler
   gives every run of neighbouring numbers an entry of its own in the table.
 - The binary search over a directory was pasted into three functions.
 - The compiler's choice of registers depends on what stands before a function, so the
   functions of a file are in the order of their addresses.
 - It also depends on how many names were declared before (the order in which the two sides
-  of a sum are taken, in steps of 16 names). So new declarations go into small headers
+  of a sum are taken; it goes round in 32, 64 and 512 names). `names.h` makes up for names that the
+  headers of the original must have had: with it `day.c` comes out right. So new declarations go into small headers
   (`line.h`, `win.h`, `sys.h`, `effect.h`, `font.h`, `title.h`, `weather.h`, `frame.h`), and a file includes only what it needs.
 
 ## Found on the way
@@ -103,3 +111,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `line_dither` has up and down the wrong way round; the game only draws level lines with it.
 - `input_take` clears the bit of the enter key where it means the space key.
 - `WinMain` has no message loop: the whole game runs inside `WM_CREATE`.
+- `save_delete` writes a file of zeros; nothing is removed from the disk.
+- The random numbers can run into a circle of only 136, 182 or 302 numbers, from about one start
+  in 1800. A loop that draws until something fits could then go on for ever.
+- `meet_mark` looks beyond the 120 days in the last week: there it reads the number of today.

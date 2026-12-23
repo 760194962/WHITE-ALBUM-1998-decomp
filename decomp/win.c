@@ -73,7 +73,7 @@
 // SYMBOL 0x423A90 f_423a90
 // SYMBOL 0x423B40 f_423b40
 // SYMBOL 0x423C30 f_423c30
-// SYMBOL 0x426060 f_426060
+// SYMBOL 0x426060 save_write
 
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on);
 void exit(int code);
@@ -111,7 +111,7 @@ void f_422e10(void);
 void f_423a90(void);
 void f_423b40(void);
 void f_423c30(void);
-void f_426060(int a, void *b);
+int save_write(int n, void *data);
 void font_set(char *name);
 void font_get(char *name);
 void font_ask(void);
@@ -216,7 +216,7 @@ void settings_load(void)
 // FUNCTION 0x438230
 void game_leave(void)
 {
-    f_426060(99, g_46b1e0);
+    save_write(99, g_46b1e0);
     f_423b40();
 }
 

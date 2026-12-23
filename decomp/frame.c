@@ -92,7 +92,7 @@
 // SYMBOL 0x422910 f_422910
 // SYMBOL 0x4231A0 f_4231a0
 // SYMBOL 0x423410 f_423410
-// SYMBOL 0x425F70 f_425f70
+// SYMBOL 0x425F70 game_keep
 // SYMBOL 0x437D20 f_437d20
 // SYMBOL 0x438BE0 f_438be0
 
@@ -145,7 +145,7 @@ void f_420e20(int x0, int y0, int x1, int y1, int draw);
 void f_422910(void);
 void f_4231a0(void);
 void f_423410(int x0, int y0, int x1, int y1, int draw);
-void f_425f70(void);
+void game_keep(void);
 void f_437d20(int slot, int rank, int c);
 void f_438be0(void);
 
@@ -156,7 +156,7 @@ void game_play(int a, int b, int c)
         f_408c80(0, a);
         f_408d40(0, b, g_459734);
         f_417140(0, c);
-        f_425f70();
+        game_keep();
         log_alloc(300000, 4000);
         f_409000();
         log_free();

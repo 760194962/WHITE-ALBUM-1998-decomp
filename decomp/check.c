@@ -1,12 +1,15 @@
 /* Runs the functions of this folder side by side with the machine code of the user's own
  * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
  * Built and started by check.py (32-bit; the exe itself is never run).
- *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|frame|light|font|message | check <WhiteAlb.exe> pak <file.pak> */
+ *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|frame|light|font|message|day | check <WhiteAlb.exe> pak <file.pak> */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "wa.h"
 #include "effect.h"
+#include "game.h"
+#include "day.h"
+#include "state.h"
 #include "font.h"
 #include "frame.h"
 #include "line.h"
@@ -30,6 +33,18 @@ DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[25
 int g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_467de4, g_468230, g_468240[1], g_part, g_scroll_y;
 int g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc;
 int g_4755f4, g_4755f8, g_475600, g_weather, g_weather_rate; BYTE g_4713c8, g_held, g_down, g_up, g_46fee0[256], g_dither[256], g_tones[8][256];
+
+/* The game's state, and what state.c and day.c read beside it */
+Game g_game, g_game_kept; System g_system;
+int g_4684ec, g_4684f8, g_4747a8, g_talks_left, g_who_out[8], g_place_out[8][12];
+char g_first_day[8][120], g_first_open[8][12], g_place_open[4][8][12], *g_first_names[4]; BYTE g_first_on[8];
+int g_days_11[31], g_days_12[33], g_days_1[33], g_days_2[33];      /* asked for days 1 to 31 */
+int g_place_weight[8][12], g_who_weight[8], g_bit[8], g_talk_n[8][8][3];
+void f_401bc0(void) {}
+static int g_answers;       /* what the unknown ones answer; the same in both versions */
+int f_40c990(int who, int day, int n, int a) { return (g_answers >> ((who + day + n + a) & 15)) & 1; }
+int f_40d260(int a, int b, int c) { return (g_answers >> ((a * 3 + b + c) & 15)) & 1; }
+int f_4137b0(int a, int b) { return a * 7 + b; }
 
 /* What a # in the text sets off: written down, for both versions */
 static int g_calls[4000], g_calls_n;
@@ -114,7 +129,6 @@ void f_422e10(void) {}
 void f_423a90(void) {}
 void f_423b40(void) {}
 void f_423c30(void) {}
-void f_426060(int a, void *b) {}
 void f_401a90(void) {}
 void f_405fc0(void) {}
 void f_406320(void) {}
@@ -144,7 +158,6 @@ void f_420e20(int x0, int y0, int x1, int y1, int draw) {}
 void f_422910(void) {}
 void f_4231a0(void) {}
 void f_423410(int x0, int y0, int x1, int y1, int draw) {}
-void f_425f70(void) {}
 void f_437d20(int slot, int rank, int c) {}
 static int g_original;      /* which version runs */
 void f_41a6f0(void)         /* drawing of one part of the game: write down the effect */
@@ -1208,6 +1221,78 @@ static void check_message(void)
     printf("%d letters, %d texts to their end\n", letters, ends);
 }
 
+/* ---- a new game, days, and who can be met */
+static int same_day(void)
+{
+    return !memcmp(&g_game, IMG(0x471360), sizeof g_game) && !memcmp(g_who_out, IMG(0x459a68), sizeof g_who_out)
+        && !memcmp(g_place_out, IMG(0x459a88), sizeof g_place_out) && g_talks_left == IMG32(0x459a60) && g_rand == IMG32(0x4662c0);
+}
+
+DWORD chk_rand_next(int mode) { g_rand = g_rand * 214013 + 2531011; return (DWORD)g_rand >> 8; }
+static DWORD their_rand_next(int mode) { IMG32(0x4662c0) = IMG32(0x4662c0) * 214013 + 2531011; return IMG32(0x4662c0) >> 8 & 0xffffff; }
+
+static void check_day(void)
+{
+    static const struct { void *to; DWORD at; int n; } tables[] = {
+        { g_first_day, 0x443208, sizeof g_first_day }, { g_first_open, 0x4435c8, sizeof g_first_open }, { g_first_on, 0x443628, 8 },
+        { g_first_names, 0x44bd38, sizeof g_first_names }, { g_days_11, 0x44362c, sizeof g_days_11 }, { g_days_12, 0x4436a8, sizeof g_days_12 },
+        { g_days_1, 0x443724, sizeof g_days_1 }, { g_days_2, 0x4437a0, sizeof g_days_2 }, { g_place_open, 0x443830, sizeof g_place_open },
+        { g_place_weight, 0x4439b0, sizeof g_place_weight }, { g_who_weight, 0x443b30, sizeof g_who_weight }, { g_bit, 0x44b020, sizeof g_bit },
+        { g_talk_n, 0x44b1e0, sizeof g_talk_n } };
+    static const int months[4] = { 11, 12, 1, 2 }, places[4][2] = { { 8, 4 }, { 1, 4 }, { 5, 3 }, { 0, 1 } };
+    int i, k, who, x, y, met = 0, found = 0, scenes[80];
+    char what[80];
+
+    for (i = 0; i < sizeof tables / sizeof tables[0]; i++) memcpy(tables[i].to, IMG(tables[i].at), tables[i].n);
+    jump_to(0x436f30, their_rand_next);
+    jump_to(0x40c990, f_40c990); jump_to(0x40d260, f_40d260); jump_to(0x4137b0, f_4137b0); jump_to(0x40c6a0, f_40c6a0);
+    memset(scenes, 0, sizeof scenes);
+    for (k = 0; k < 20000; k++) {
+        g_rand = IMG32(0x4662c0) = (1 + rnd(65535)) << 16 | rnd(65536);
+        g_answers = rnd(65536);
+        if (k % 50 == 0) {
+            for (i = 0; i < sizeof g_game; i++) ((BYTE *)&g_game)[i] = IMG(0x471360)[i] = (BYTE)rnd(256);
+            i = k % 100 == 0;
+            if (i == 0) g_game.at_471734 = IMG32(0x471734) = 0, g_game.at_471738 = IMG32(0x471738) = 0;
+            g_calls_n = 0;
+            game_new(i); ((void (*)(int))0x425cd0)(i);
+            result(same_day() && !memcmp(&g_game_kept, IMG(0x472ba0), sizeof g_game_kept), "game_new", i ? "all" : "keeping the names");
+        }
+        g_game.date.today = rnd(120); g_game.date.month = months[rnd(4)]; g_game.date.wday = rnd(7);
+        for (i = 0; i < 120; i++) g_game.plan[i] = rnd(8);
+        for (i = 0; i < 49; i++) g_game.at_471b84[i] = rnd(10);
+        for (i = 0; i < 1000; i++) g_game.flag[i] = (BYTE)(rnd(2) ? 0 : rnd(3) ? 1 : rnd(18));
+        for (i = 0; i < 8; i++) {
+            g_game.talks[i] = rnd(4);
+            g_game.people[i].love = rnd(100); g_game.people[i].on = rnd(4) != 0; g_game.people[i].at_10 = rnd(4) != 0;
+            g_game.people[i].promise = rnd(3) ? -1 : 5;
+            for (x = 0; x < 12; x++) g_game.people[i].open[x] = rnd(4) != 0;
+            for (x = 0; x < 120; x++) ((char *)g_game.people[i].seen)[x] = rnd(3) == 0;
+        }
+        who = rnd(8); i = rnd(4);
+        if (rnd(4) == 0) meet_again();
+        memcpy(IMG(0x471360), &g_game, sizeof g_game);
+        IMG32(0x4662c0) = g_rand;
+        for (x = 0; x < 96; x++) g_place_out[0][x] = ((int *)0x459a88)[x] = rnd(2);
+        sprintf(what, "someone %d, place %d", who, i);
+        x = pick_place(who, places[i][0], places[i][1]);
+        y = ((int (*)(int, int, int))0x426670)(who, places[i][0], places[i][1]);
+        result(x == y && same_day(), "pick_place", what);
+        found += x != -1;
+        i = rnd(2);
+        x = meet_today(i); y = ((int (*)(int))0x426890)(i);
+        result(x == y && same_day(), "meet_today", i ? "to go" : "to look");
+        met += x;
+        if (i && x) scenes[g_game.at_471434 % 80]++;
+        meet_again(); ((void (*)(void))0x426570)();
+        result(same_day(), "meet_again", "");
+        if (g_bad > 5) return;
+    }
+    for (i = x = 0; i < 80; i++) x += scenes[i] != 0;
+    result(found > 5000 && met > 2000 && x > 18, "places, meetings and scenes seen", "");
+    printf("%d places found, %d meetings, %d scenes\n", found, met, x);
+}
+
 int main(int argc, char **argv)
 {
     if (!GetEnvironmentVariable("WA_CHECK_CHILD", NULL, 0))
@@ -1234,6 +1319,8 @@ int main(int argc, char **argv)
         check_font();
     else if (!strcmp(argv[2], "message"))
         check_message();
+    else if (!strcmp(argv[2], "day"))
+        check_day();
     else
         check_pak(argv[3]);
     printf("%d comparisons, %d different\n", g_done, g_bad);

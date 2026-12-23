@@ -18,7 +18,7 @@ def vc_env(vc):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--vc', default=os.environ.get('WA_VC'), required='WA_VC' not in os.environ)
-    ap.add_argument('--only', help='text, sys, files, draw, pict, effect, frame, light, font, message, or part of a .pak name')
+    ap.add_argument('--only', help='text, sys, files, draw, pict, effect, frame, light, font, message, day, or part of a .pak name')
     ap.add_argument('--game', default=os.environ.get('WA_GAME'), required='WA_GAME' not in os.environ)
     a = ap.parse_args()
     exe = next(p for p in (os.path.join(a.game, n) for n in ('WhiteAlb.org', 'WhiteAlb.exe')) if os.path.exists(p))
@@ -26,7 +26,7 @@ def main():
     with tempfile.TemporaryDirectory() as td:
         cl = [os.path.join(a.vc, 'bin', 'CL.EXE'), '/nologo', '/W3', '/O2', '/DWA_CHECK']
         env = vc_env(a.vc)
-        kinds = {'frame.c': ['/DWA_REAL'], 'check.c': ['/DWA_REAL'], 'tag.c': ['/DWA_TAGS']}      # see wa.h
+        kinds = {'frame.c': ['/DWA_REAL'], 'check.c': ['/DWA_REAL'], 'tag.c': ['/DWA_TAGS'], 'day.c': ['/DWA_DAYS']}      # see wa.h
         rest = [s for s in src if os.path.basename(s) not in kinds]
 
         def compile(args):
@@ -52,7 +52,7 @@ def main():
             return args, subprocess.run([os.path.join(td, 'check.exe'), exe, *args], cwd=wd, capture_output=True,
                                         text=True, errors='replace', timeout=600)
 
-        jobs = [['text'], ['sys'], ['files'], ['draw'], ['pict'], ['effect'], ['frame'], ['light'], ['font'], ['message']] + [['pak', p] for p in sorted(glob.glob(os.path.join(a.game, '*.pak')))]
+        jobs = [['text'], ['sys'], ['files'], ['draw'], ['pict'], ['effect'], ['frame'], ['light'], ['font'], ['message'], ['day']] + [['pak', p] for p in sorted(glob.glob(os.path.join(a.game, '*.pak')))]
         if a.only:
             jobs = [j for j in jobs if a.only.lower() in os.path.basename(j[-1]).lower()]
         bad = 0

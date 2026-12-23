@@ -28,6 +28,9 @@ MCIERROR WINAPI chk_mciSendCommandA(MCIDEVICEID dev, UINT msg, DWORD how, DWORD 
 #define sound_play   chk_sound_play
 #define pal_load_num chk_pal_load_num
 #endif
+#ifdef WA_DAYS      /* day.c: the generator of the game can run into a short circle, and then it asks for ever */
+#define rand_next    chk_rand_next
+#endif
 #ifdef WA_TAGS      /* tag.c */
 #define snow_rate    chk_snow_rate
 #define snow_start   chk_snow_start
