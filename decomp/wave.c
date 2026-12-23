@@ -45,7 +45,7 @@ extern int      g_vol_dev[32];
 extern int      g_no_wait;
 
 // FUNCTION 0x4365A0
-void wave_exit(void)
+void wave_exit(HWND w)
 {
     wave_shut_device(g_hwnd);
     wave_free_all();

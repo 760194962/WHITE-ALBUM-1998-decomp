@@ -18,14 +18,14 @@ def vc_env(vc):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--vc', default=os.environ.get('WA_VC'), required='WA_VC' not in os.environ)
-    ap.add_argument('--only', help='text, sys, files, or part of a .pak name')
+    ap.add_argument('--only', help='text, sys, files, draw, light, or part of a .pak name')
     ap.add_argument('--game', default=os.environ.get('WA_GAME'), required='WA_GAME' not in os.environ)
     a = ap.parse_args()
     exe = next(p for p in (os.path.join(a.game, n) for n in ('WhiteAlb.org', 'WhiteAlb.exe')) if os.path.exists(p))
     src = sorted(glob.glob(os.path.join(HERE, '*.c')))
     with tempfile.TemporaryDirectory() as td:
         r = subprocess.run([os.path.join(a.vc, 'bin', 'CL.EXE'), '/nologo', '/W3', '/O2', '/DWA_CHECK', '/Fecheck.exe', *src,
-                            '/link', '/BASE:0x10000000', '/FIXED', 'kernel32.lib', 'user32.lib', 'gdi32.lib', 'advapi32.lib', 'winmm.lib'],
+                            '/link', '/SUBSYSTEM:CONSOLE', '/BASE:0x10000000', '/FIXED', 'kernel32.lib', 'user32.lib', 'gdi32.lib', 'advapi32.lib', 'winmm.lib'],
                            cwd=td, env=vc_env(a.vc), capture_output=True, text=True, errors='replace')
         if r.returncode or 'warning' in r.stdout:
             print(r.stdout + r.stderr)
@@ -38,7 +38,7 @@ def main():
             return args, subprocess.run([os.path.join(td, 'check.exe'), exe, *args], cwd=wd, capture_output=True,
                                         text=True, errors='replace', timeout=600)
 
-        jobs = [['text'], ['sys'], ['files']] + [['pak', p] for p in sorted(glob.glob(os.path.join(a.game, '*.pak')))]
+        jobs = [['text'], ['sys'], ['files'], ['draw'], ['light']] + [['pak', p] for p in sorted(glob.glob(os.path.join(a.game, '*.pak')))]
         if a.only:
             jobs = [j for j in jobs if a.only.lower() in os.path.basename(j[-1]).lower()]
         bad = 0

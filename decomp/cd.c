@@ -451,7 +451,7 @@ void cd_on(void)
 }
 
 // FUNCTION 0x42B610
-int cd_off(void)
+int cd_off(HWND w)
 {
     cd_vol_keep();
     cd_vol_set(0);

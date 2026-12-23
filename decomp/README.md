@@ -16,10 +16,12 @@ turns into the same bytes as in the exe.
 | `screen.c` | 17 | the 8-bit screen and its second copy, clipping, output to the window, data files again |
 | `palette.c` | 23 | the 256-colour palette, `.c16` files, fades |
 | `wave.c` | 17 | sound effects, volume |
-| `sys.c` | 22 | random numbers, clock, timers, copying, registry, numbered file names |
-| `win.c` | 1 | window messages |
+| `sys.c` | 33 | random numbers, clock, timers, copying, registry, tables that turn colours into steps of light, numbered file names |
+| `clip.c` | 2 | cutting lines to the clip rectangle |
+| `input.c` | 12 | keys and mouse; lines and rectangles |
+| `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-127 of 1028 functions (the 1028 include the C library).
+171 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -37,8 +39,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 127 of 127 functions byte for byte the same (17006 bytes).
-- `check.py`: the first 22 (strings, archives, clock) also run the same, on all 20 archives.
+- `match.py`: 171 of 171 functions byte for byte the same (29855 bytes).
+- `check.py`: strings, archives (all 20), clock, lines and rectangles, tables of light also run the same.
 
 ## What the original source looks like
 
@@ -50,6 +52,9 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - The binary search over a directory was pasted into three functions.
 - The compiler's choice of registers depends on what stands before a function, so the
   functions of a file are in the order of their addresses.
+- It also depends on how many names were declared before (the order in which the two sides
+  of a sum are taken, in steps of 16 names). So new declarations go into small headers
+  (`line.h`, `win.h`, `sys.h`), and a file includes only what it needs.
 
 ## Found on the way
 
@@ -64,3 +69,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `cd_exit` promises a result and gives none after closing.
 - `cd_watch` starts a track again through `g_cd_numbers`, although it already has the number
   from that table. It does no harm: from 2 on the table gives each number itself.
+- `line_pattern` from right to left writes until it crashes: the length stays negative.
+- `line_dither` has up and down the wrong way round; the game only draws level lines with it.
+- `input_take` clears the bit of the enter key where it means the space key.
+- `WinMain` has no message loop: the whole game runs inside `WM_CREATE`.

@@ -81,7 +81,7 @@ def plain(l):
 def link(exe, symbols, obj, name, va):
     """The bytes of one function with its addresses filled in, and what could not be."""
     syms, secs = obj
-    hit = [s for s in syms.values() if s[2] > 0 and s[3] == 0x20 and s[0] == '_' + name]
+    hit = [s for s in syms.values() if s[2] > 0 and s[3] == 0x20 and re.sub(r'@\d+$', '', s[0]) == '_' + name]
     if not hit:
         return None, ['not in the object']
     _, off, sec, _ = hit[0]

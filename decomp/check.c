@@ -1,11 +1,14 @@
 /* Runs the functions of this folder side by side with the machine code of the user's own
  * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
  * Built and started by check.py (32-bit; the exe itself is never run).
- *   check <WhiteAlb.exe> text|sys|files | check <WhiteAlb.exe> pak <file.pak> */
+ *   check <WhiteAlb.exe> text|sys|files|draw|light | check <WhiteAlb.exe> pak <file.pak> */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "wa.h"
+#include "line.h"
+#include "sys.h"
+#include "win.h"
 #undef OpenFile
 #undef GetLocalTime
 #undef GetTickCount
@@ -24,7 +27,28 @@ DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[25
 /* Pictures, screen, palette, sound and CD are only linked in; match.py checks them. */
 void f_424c20(int a, int b, int c, int d, int e, int f) {}
 void f_424e30(int ms, int a) {}
-void f_432960(void) {}
+void f_422e10(void) {}
+void f_423a90(void) {}
+void f_423b40(void) {}
+void f_423c30(void) {}
+void f_426060(int a, void *b) {}
+void font_set(char *name) {}
+void font_get(char *name) {}
+void font_ask(void) {}
+void f_42c900(int size) {}
+void f_42ca20(void) {}
+void f_42d850(void) {}
+void f_42d950(void) {}
+void wave_init(void) {}
+BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on) { return FALSE; }
+char *g_title = ""; HINSTANCE g_instance; LPSTR g_cmd_line; int g_show_cmd, g_started; HANDLE g_input_lock, g_pal_lock;
+int g_client_w, g_client_h, g_desktop_w, g_desktop_h, g_desk_w, g_desk_h, g_frame_w, g_frame_h, g_caption_h, g_win_style, g_menu_id;
+int g_4684f4, g_mouse_x, g_mouse_y, g_mouse_win_x, g_mouse_win_y, g_no_weather, g_fast_palette, g_fast_back, g_fast_chara;
+int g_fast_message, g_font_new, g_other_found, g_4712e4, g_46b1b4, g_467dac, g_472b90, g_472b8c, g_474320, g_46feb8;
+HWND g_other_window; WNDENUMPROC g_find_proc; BYTE g_46b1e0[1];
+char g_keys[256]; BYTE g_input, g_input_down, g_input_up; int g_input_off[8], g_input_step[8], g_input_pad; RECT g_pad_areas[8];
+int g_left_held, g_left_x, g_left_y, g_left_win_x, g_left_win_y, g_right_held, g_right_x, g_right_y, g_right_win_x, g_right_win_y;
+BYTE *g_light_pal; int g_light[256], g_light_sorted[256], g_light_order[256], g_hue_kind[256], g_hue_code8[256], g_hue_code4[256], g_hue_code2[256];
 BYTE g_sine[91]; int g_full_screen, g_cursor_on, g_dirty_x0, g_cd_open, g_cd_playing; DWORD g_frame_ms, g_idle_last;
 DWORD g_frame_last; int g_win_w, g_win_h, g_468274, g_top, g_stretch, g_shift_x, g_shift_y, g_dirty_y0, g_dirty_x1, g_dirty_y1;
 MCIDEVICEID g_cd_dev; int g_cd_numbers[100]; char g_cd_text[1], g_cd_title[1]; int g_cd_track, g_cd_again, g_4623a0; DWORD g_46239c;
@@ -40,6 +64,21 @@ int g_clip_x0, g_clip_y0, g_clip_x1, g_clip_y1; BYTE g_bmi_data[552]; void *g_bm
 HPALETTE g_hpal; int g_pal_animate, g_pal_state, g_no_wait; int g_syscolour_n[20]; COLORREF g_syscolour[20]; PALETTEENTRY g_pal[256], g_pal_base[256], g_pal_next[256], g_pal_from[256]; BYTE g_pal_mask[256];
 
 /* The original */
+#define o_line_draw    ((void (*)(int, int, int, int, int))0x433050)
+#define o_box_draw     ((void (*)(int, int, int, int, int))0x4331e0)
+#define o_box_fill     ((void (*)(int, int, int, int, int))0x433240)
+#define o_line_pattern ((void (*)(int, int, int, int, BYTE *))0x433280)
+#define o_box_pattern  ((void (*)(int, int, int, int, int, BYTE *))0x433370)
+#define o_line_tone    ((void (*)(int, int, int, int, BYTE *))0x4333c0)
+#define o_line_dither  ((void (*)(int, int, int, int, BYTE *))0x433550)
+#define o_box_dither   ((void (*)(int, int, int, int, BYTE *))0x4337b0)
+#define o_line_point   ((int (*)(int, int, int, int, int *, int *, int))0x4337f0)
+#define o_line_clip    ((int (*)(int *, int *, int *, int *))0x42b630)
+#define o_light_init   ((void (*)(BYTE *))0x437990)
+#define o_light_table  ((void (*)(BYTE *, int, int))0x437b00)
+#define o_light_table_from   ((void (*)(BYTE *, int, int, int))0x437b50)
+#define o_light_table_dither ((void (*)(BYTE *, int, int))0x437c00)
+#define o_input_take   ((void (*)(BYTE *, BYTE *, BYTE *))0x432ed0)
 #define o_str_size     ((int (*)(BYTE *))0x432560)
 #define o_str_copy     ((int (*)(char *, char *))0x4325a0)
 #define o_name_set_ext ((void (*)(char *, char *))0x42ba00)
@@ -278,6 +317,102 @@ static void check_sys(void)
         }
 }
 
+/* ---- lines and rectangles, into two screens with room around them */
+#define ROOM (160 * 130)       /* a slanting line_dither leaves the screen: it goes up in place of down */
+
+static void check_draw(void)
+{
+    static BYTE a[ROOM + 160 * 120 + ROOM], b[sizeof a], pattern[256], tone[256], dither[1024], *pat;
+    int k, i, p[4], q[4], x, y, u, v, colour, kind;
+    char what[100];
+
+    for (i = 0; i < sizeof a; i++) a[i] = b[i] = (BYTE)rnd(256);
+    g_screen = a + ROOM; *(BYTE **)0x46b1b0 = b + ROOM;
+    g_screen_w = IMG32(0x472ad8) = 160; g_screen_h = IMG32(0x472ae4) = 120;
+    for (k = 0; k < 200000; k++) {
+        if (k % 100 == 0) {
+            g_clip_x0 = IMG32(0x468224) = rnd(80); g_clip_x1 = IMG32(0x467dc0) = g_clip_x0 + rnd(160 - g_clip_x0);
+            g_clip_y0 = IMG32(0x468220) = rnd(60); g_clip_y1 = IMG32(0x467db8) = g_clip_y0 + rnd(120 - g_clip_y0);
+            for (i = 0; i < 256; i++) { pattern[i] = (BYTE)rnd(2); tone[i] = (BYTE)rnd(256); }
+            for (i = 0; i < 1024; i++) dither[i] = (BYTE)rnd(256);
+        }
+        for (i = 0; i < 4; i++)
+            q[i] = p[i] = rnd(50) ? (int)rnd(300) - 80 : (int)rnd(200000) - 100000;
+        if (rnd(4) == 0) q[2] = p[2] = p[0];
+        if (rnd(4) == 0) q[3] = p[3] = p[1];
+        colour = rnd(256);
+        kind = rnd(10);
+        if (kind != 8 && kind != 9 && kind & 1)     /* the filled ones go line by line */
+            for (i = 0; i < 4; i++) q[i] = p[i] = (short)p[i] % 400;
+        if ((kind == 3 || kind == 7) && p[0] > p[2]) {      /* from right to left both write until they crash */
+            i = p[0]; q[0] = p[0] = p[2]; q[2] = p[2] = i;
+        }
+        sprintf(what, "%d,%d-%d,%d", p[0], p[1], p[2], p[3]);
+        pat = rnd(8) ? pattern : 0;
+        switch (kind) {
+        case 0: line_draw(p[0], p[1], p[2], p[3], (BYTE)colour); o_line_draw(p[0], p[1], p[2], p[3], colour); break;
+        case 1: box_fill(p[0], p[1], p[2], p[3], (BYTE)colour); o_box_fill(p[0], p[1], p[2], p[3], colour); break;
+        case 2: box_draw(p[0], p[1], p[2], p[3], colour); o_box_draw(p[0], p[1], p[2], p[3], colour); break;
+        case 3: box_pattern(p[0], p[1], p[2], p[3], (BYTE)colour, pat); o_box_pattern(p[0], p[1], p[2], p[3], colour, pat); break;
+        case 4: line_tone(p[0], p[1], p[2], p[3], tone); o_line_tone(p[0], p[1], p[2], p[3], tone); break;
+        case 5: box_dither(p[0], p[1], p[2], p[3], dither); o_box_dither(p[0], p[1], p[2], p[3], dither); break;
+        case 6: line_dither(p[0], p[1], p[2], p[3], dither); o_line_dither(p[0], p[1], p[2], p[3], dither); break;
+        case 7: line_pattern(p[0], p[1], p[2], (BYTE)colour, pat); o_line_pattern(p[0], p[1], p[2], colour, pat); break;
+        case 8:
+            i = rnd(400);
+            result(line_point(p[0], p[1], p[2], p[3], &x, &y, i) == o_line_point(p[0], p[1], p[2], p[3], &u, &v, i)
+                   && x == u && y == v, "line_point", what);
+            break;
+        default:
+            result(line_clip(p, p + 1, p + 2, p + 3) == o_line_clip(q, q + 1, q + 2, q + 3)
+                   && !memcmp(p, q, sizeof p), "line_clip", what);
+        }
+        if (kind < 8) {
+            static const char *name[] = {"line_draw", "box_fill", "box_draw", "box_pattern", "line_tone", "box_dither", "line_dither", "line_pattern"};
+            result(!memcmp(a, b, sizeof a), name[kind], what);
+        }
+    }
+}
+
+/* ---- tables of light, keys */
+static void check_light(void)
+{
+    static BYTE pal[1024], a[1100], b[1100];
+    BYTE x[3], y[3];
+    int k, i, j, first, n, from;
+
+    for (k = 0; k < 3000; k++) {
+        for (i = 0; i < 1024; i++) pal[i] = (BYTE)(k & 1 ? rnd(256) : rnd(4) * 85);
+        light_init(pal); o_light_init(pal);
+        result(!memcmp(g_light, IMG(0x4662c8), 236 * 4) && !memcmp(g_light_sorted, IMG(0x465ec0), 236 * 4)
+               && !memcmp(g_light_order, IMG(0x4676d0), 236 * 4) && !memcmp(g_hue_kind, IMG(0x466ad0), 236 * 4)
+               && !memcmp(g_hue_code8, IMG(0x466ed0), 236 * 4) && !memcmp(g_hue_code4, IMG(0x4672d0), 236 * 4)
+               && !memcmp(g_hue_code2, IMG(0x4666d0), 236 * 4), "light_init", "");
+        for (i = 0; i < 20; i++) {
+            n = rnd(65); first = rnd(236 - n); from = rnd(300);
+            memset(a, 0x55, sizeof a); memset(b, 0x55, sizeof b);
+            switch (i % 3) {
+            case 0: light_table(a, (BYTE)first, n); o_light_table(b, first, n); break;
+            case 1: light_table_from(a, first, n, from); o_light_table_from(b, first, n, from); break;
+            case 2: light_table_dither(a, (BYTE)first, n); o_light_table_dither(b, first, n); break;
+            }
+            result(!memcmp(a, b, sizeof a), i % 3 == 0 ? "light_table" : i % 3 == 1 ? "light_table_from" : "light_table_dither", "");
+        }
+        g_input_lock = *(HANDLE *)0x467e10 = CreateSemaphore(NULL, 1, 1, NULL);
+        g_input = *IMG(0x464cd8) = (BYTE)rnd(256);
+        g_input_down = *IMG(0x464cdc) = (BYTE)rnd(256);
+        g_input_up = *IMG(0x464ce0) = (BYTE)rnd(256);
+        for (j = 0; j < 8; j++) {
+            g_input_off[j] = ((int *)0x464ce8)[j] = rnd(2);
+            g_input_step[j] = ((int *)0x464d08)[j] = rnd(3);
+        }
+        input_take(x, x + 1, x + 2); o_input_take(y, y + 1, y + 2);
+        result(!memcmp(x, y, 3) && g_input_down == *IMG(0x464cdc) && g_input_up == *IMG(0x464ce0)
+               && !memcmp(g_input_off, IMG(0x464ce8), 32) && !memcmp(g_input_step, IMG(0x464d08), 32), "input_take", "");
+        CloseHandle(g_input_lock);
+    }
+}
+
 /* ---- files */
 static void same_block(int na, HGLOBAL a, int nb, HGLOBAL b, const char *what, const char *name)
 {
@@ -409,6 +544,10 @@ int main(int argc, char **argv)
         check_sys();
     else if (!strcmp(argv[2], "files"))
         check_files();
+    else if (!strcmp(argv[2], "draw"))
+        check_draw();
+    else if (!strcmp(argv[2], "light"))
+        check_light();
     else
         check_pak(argv[3]);
     printf("%d comparisons, %d different\n", g_done, g_bad);

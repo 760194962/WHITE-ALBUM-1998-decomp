@@ -126,7 +126,7 @@ void  pal_refresh(void);
 void  pal_refresh_fade(void);
 
 /* wave.c */
-void wave_exit(void);
+void wave_exit(HWND);
 int  wave_shut_device(HWND w);
 int  wave_open(HWND w);
 void wave_reset(void);
@@ -184,7 +184,7 @@ void cd_vol_fade_out(void);
 void cd_vol_keep(void);
 void cd_vol_back(void);
 void cd_on(void);
-int  cd_off(void);
+int  cd_off(HWND);
 
 /* win.c */
 void win_idle(void);
