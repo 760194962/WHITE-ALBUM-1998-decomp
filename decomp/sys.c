@@ -75,7 +75,7 @@ void cursor_show(int on)
 }
 
 // FUNCTION 0x436F30
-int rand_next(int mode)
+DWORD rand_next(int mode)
 {
     int year, month, day, weekday;
     int r, a, b;

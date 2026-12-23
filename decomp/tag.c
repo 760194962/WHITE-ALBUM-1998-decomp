@@ -38,20 +38,6 @@
 // SYMBOL 0x4239D0 f_4239d0
 // SYMBOL 0x423A00 f_423a00
 // SYMBOL 0x423A30 f_423a30
-// SYMBOL 0x424E30 f_424e30
-// SYMBOL 0x4250A0 f_4250a0
-// SYMBOL 0x425820 f_425820
-// SYMBOL 0x4258B0 f_4258b0
-// SYMBOL 0x425980 f_425980
-// SYMBOL 0x428E20 f_428e20
-// SYMBOL 0x428E60 f_428e60
-// SYMBOL 0x428F90 f_428f90
-// SYMBOL 0x429700 f_429700
-// SYMBOL 0x429740 f_429740
-// SYMBOL 0x429840 f_429840
-// SYMBOL 0x429FE0 f_429fe0
-// SYMBOL 0x42A020 f_42a020
-// SYMBOL 0x42A150 f_42a150
 // SYMBOL 0x438BE0 f_438be0
 // SYMBOL 0x444010 g_444010
 // SYMBOL 0x464BAC g_464bac
@@ -133,19 +119,19 @@ void f_4238e0(int a);
 void f_4239d0(int a);
 void f_423a00(int a);
 void f_423a30(int a);
-void f_4250a0(int a);
-void f_425820(int a);
-void f_4258b0(int a, int b);
-void f_425980(int a, int b);
-void f_428e20(int a);
-void f_428e60(int a, int b);
-void f_428f90(int a);
-void f_429700(int a);
-void f_429740(int a, int b);
-void f_429840(int a);
-void f_429fe0(int a);
-void f_42a020(int a, int b);
-void f_42a150(int a);
+void wait_wave(int a);
+int sound_free(int a);
+void sound_load(int a, int b);
+void sound_play(int a, int b);
+void snow_rate(int a);
+void snow_start(int a, int b);
+void snow_stop(int a);
+void rain_rate(int a);
+void rain_start(int a, int b);
+void rain_stop(int a);
+void blow_rate(int a);
+void blow_start(int a, int b);
+void blow_stop(int a);
 void f_438be0(int a);          /* empty */
 
 #define IS(w, n) text_same((BYTE *)w, s, n)
@@ -165,7 +151,7 @@ int tag_run(BYTE *s)
     } else if (IS("moff", 4)) {
         n = 4;
         f_417e40();
-        f_424e30(300, 0);
+        wait_ms(300, 0);
     } else if (IS("mon", 3)) {
         n = 3;
         s += n;
@@ -173,11 +159,11 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             f_406720(a[0], 80, 0);
-            f_424e30(300, 0);
+            wait_ms(300, 0);
         }
         g_468904 = 1;
         f_4183a0();
-        f_424e30(300, 0);
+        wait_ms(300, 0);
     } else if (IS("name", 4)) {
         n = 4;
         s += n;
@@ -216,7 +202,7 @@ int tag_run(BYTE *s)
         } else {
             f_406b30(80, 0);
         }
-        f_424e30(300, 0);
+        wait_ms(300, 0);
     } else if (IS("mkg", 3)) {
         s += 3;
         n = 3;
@@ -243,7 +229,7 @@ int tag_run(BYTE *s)
                 f_406b30(80, 0);
             }
         }
-        f_424e30(300, 0);
+        wait_ms(300, 0);
     } else if (IS("kgc", 3)) {
         n = 3;
         s += n;
@@ -264,7 +250,7 @@ int tag_run(BYTE *s)
         } else {
             f_406b30(80, 1);
         }
-        f_424e30(300, 0);
+        wait_ms(300, 0);
     } else if (IS("kg", 2)) {
         s += 2;
         n = 2;
@@ -291,7 +277,7 @@ int tag_run(BYTE *s)
                 f_406b30(80, 1);
             }
         }
-        f_424e30(300, 0);
+        wait_ms(300, 0);
     } else if (IS("posbg", 5)) {
         n = 5;
         s += n;
@@ -653,21 +639,21 @@ int tag_run(BYTE *s)
             t = g_464bac - g_464bb0;
             if (t < (DWORD)a[0]) {
                 g_464bb4 = a[0] - t;
-                f_424e30(g_464bb4, 0);
+                wait_ms(g_464bb4, 0);
             }
         } else {
             timer_start(&g_464bb0);
         }
     } else if (IS("pwait", 5)) {
         n = 5;
-        f_4250a0(0);
+        wait_wave(0);
     } else if (IS("kwait", 5)) {
         n = 5;
         s += n;
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_424e30(a[0], 1);
+            wait_ms(a[0], 1);
         }
     } else if (IS("wait", 4)) {
         n = 4;
@@ -675,7 +661,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_424e30(a[0], 0);
+            wait_ms(a[0], 0);
         }
     } else if (IS("muss", 4)) {
         n = 4;
@@ -721,13 +707,13 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471424 != -1) {
                 wave_close(a[0], 0, 0);
-                f_425820(g_471424);
+                sound_free(g_471424);
                 g_471424 = -1;
             }
         } else {
             if (g_471424 != -1) {
                 wave_close(0, 0, 0);
-                f_425820(g_471424);
+                sound_free(g_471424);
                 g_471424 = -1;
             }
         }
@@ -738,8 +724,8 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471424 != a[0]) {
-                f_4258b0(a[0], 1);
-                f_425980(a[0], 1);
+                sound_load(a[0], 1);
+                sound_play(a[0], 1);
                 g_471424 = a[0];
             }
         }
@@ -754,7 +740,7 @@ int tag_run(BYTE *s)
             wave_close(0, 0, 0);
         }
         if (g_471424 != -1) {
-            f_425820(g_471424);
+            sound_free(g_471424);
             g_471424 = -1;
         }
     } else if (IS("pcmf", 4)) {
@@ -763,9 +749,9 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_425820(a[0]);
+            sound_free(a[0]);
         } else {
-            f_425820(-1);
+            sound_free(-1);
         }
     } else if (IS("pcml", 4)) {
         n = 4;
@@ -773,7 +759,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_4258b0(a[0], 0);
+            sound_load(a[0], 0);
         }
     } else if (IS("pcm", 3)) {
         n = 3;
@@ -781,7 +767,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_425980(a[0], 0);
+            sound_play(a[0], 0);
         }
     } else if (IS("snow_start", 10)) {
         n = 10;
@@ -789,7 +775,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_428e60(a[0], a[1]);
+            snow_start(a[0], a[1]);
         }
     } else if (IS("snow_stop", 9)) {
         n = 9;
@@ -797,7 +783,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_428f90(a[0]);
+            snow_stop(a[0]);
         }
     } else if (IS("snow_wait", 9)) {
         n = 9;
@@ -805,7 +791,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_428e20(a[0]);
+            snow_rate(a[0]);
         }
     } else if (IS("rain_start", 10)) {
         n = 10;
@@ -813,7 +799,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_429740(a[0], a[1]);
+            rain_start(a[0], a[1]);
         }
     } else if (IS("rain_stop", 9)) {
         n = 9;
@@ -821,7 +807,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_429840(a[0]);
+            rain_stop(a[0]);
         }
     } else if (IS("rain_wait", 9)) {
         n = 9;
@@ -829,7 +815,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_429700(a[0]);
+            rain_rate(a[0]);
         }
     } else if (IS("snowex_start", 12)) {
         n = 12;
@@ -837,7 +823,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_42a020(a[0], a[1]);
+            blow_start(a[0], a[1]);
         }
     } else if (IS("snowex_stop", 11)) {
         n = 11;
@@ -845,7 +831,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_42a150(a[0]);
+            blow_stop(a[0]);
         }
     } else if (IS("snowex_wait", 11)) {
         n = 11;
@@ -853,17 +839,17 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_429fe0(a[0]);
+            blow_rate(a[0]);
         }
     } else if (IS("snowex", 6)) {
         n = 6;
-        f_42a020(1, 0);
+        blow_start(1, 0);
     } else if (IS("snow", 4)) {
         n = 4;
-        f_428e60(1, 0);
+        snow_start(1, 0);
     } else if (IS("rain", 4)) {
         n = 4;
-        f_429740(1, 0);
+        rain_start(1, 0);
     } else if (IS("event", 5)) {
         n = 5;
         s += n;

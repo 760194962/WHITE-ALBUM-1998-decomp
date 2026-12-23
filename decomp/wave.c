@@ -18,8 +18,6 @@
 // SYMBOL 0x475420 g_vol_n
 // SYMBOL 0x4754C0 g_vol_dev
 // SYMBOL 0x47432C g_no_wait
-// SYMBOL 0x424C20 f_424c20
-// SYMBOL 0x424E30 f_424e30
 
 typedef struct {
     HGLOBAL mem;
@@ -398,12 +396,12 @@ void volume_fade_out(void)
             if (i == g_vol_n)
                 break;
             if (!g_no_wait) {
-                f_424c20(0, 0, 0, 0, 0, 0);
+                frame_show(0, 0, 0, 0, 0, 0);
                 while (timer_wait(40, t))
-                    f_424c20(0, 0, 0, 0, 0, 0);
+                    frame_show(0, 0, 0, 0, 0, 0);
             }
         }
-        f_424e30(500, 0);
+        wait_ms(500, 0);
     }
 }
 

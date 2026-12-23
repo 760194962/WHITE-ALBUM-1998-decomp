@@ -19,6 +19,26 @@ MCIERROR WINAPI chk_mciSendCommandA(MCIDEVICEID dev, UINT msg, DWORD how, DWORD 
 #define mciSendCommand chk_mciSendCommandA
 #undef  MessageBox
 #define MessageBox   chk_MessageBoxA
+#ifndef WA_REAL     /* all but frame.c: these only write down that they were called */
+#define frame_show   chk_frame_show
+#define wait_ms      chk_wait_ms
+#define wait_wave    chk_wait_wave
+#define sound_free   chk_sound_free
+#define sound_load   chk_sound_load
+#define sound_play   chk_sound_play
+#define pal_load_num chk_pal_load_num
+#endif
+#ifdef WA_TAGS      /* tag.c */
+#define snow_rate    chk_snow_rate
+#define snow_start   chk_snow_start
+#define snow_stop    chk_snow_stop
+#define rain_rate    chk_rain_rate
+#define rain_start   chk_rain_start
+#define rain_stop    chk_rain_stop
+#define blow_rate    chk_blow_rate
+#define blow_start   chk_blow_start
+#define blow_stop    chk_blow_stop
+#endif
 #endif
 
 #define GMEM_SHARED (GMEM_DDESHARE | GMEM_MOVEABLE | GMEM_ZEROINIT)   /* 0x2042, on every allocation */
@@ -152,7 +172,7 @@ void wave_off(void);
 /* sys.c */
 int  sine(int deg);
 void cursor_show(int on);
-int  rand_next(int mode);
+DWORD rand_next(int mode);
 void int_swap(int *a, int *b);
 void mem_zero(void *dst, int n);
 void screen_show(DWORD ms);
@@ -194,9 +214,9 @@ int  cd_off(HWND);
 /* win.c */
 void win_idle(void);
 
-/* not written yet */
-void f_424c20(int a, int b, int c, int d, int e, int f);
-void f_424e30(int ms, int a);
+/* frame.c (the rest is in frame.h) */
+void frame_show(int x0, int y0, int x1, int y1, int draw, int ms);
+void wait_ms(int ms, int key);
 
 extern HWND g_hwnd;
 extern char g_msg[];

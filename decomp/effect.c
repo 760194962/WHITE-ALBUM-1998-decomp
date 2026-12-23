@@ -10,7 +10,7 @@ extern BYTE *g_screen, *g_back;
 /* Changes the screen by way of its second copy: 1 mosaic, 2 larger, 3 and 4 moved,
  * 5 smaller, 6 waves, 7 every other line to the other side */
 // FUNCTION 0x42A8C0
-void screen_effect(int kind, int a, int b, int c)
+void screen_effect(int kind, int a, int b, int c, int unused1, int unused2)
 {
     BYTE *p;
 

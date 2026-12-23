@@ -1,13 +1,14 @@
 /* Runs the functions of this folder side by side with the machine code of the user's own
  * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
  * Built and started by check.py (32-bit; the exe itself is never run).
- *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|light|font|message | check <WhiteAlb.exe> pak <file.pak> */
+ *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|frame|light|font|message | check <WhiteAlb.exe> pak <file.pak> */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "wa.h"
 #include "effect.h"
 #include "font.h"
+#include "frame.h"
 #include "line.h"
 #include "sys.h"
 #include "win.h"
@@ -25,6 +26,10 @@ int g_rand, g_rand_hour, g_rand_minute, g_rand_second, g_rand_ms;
 int g_lz_bits[8]; BYTE g_lz_ring[2048];
 OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
 DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
+
+int g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_467de4, g_468230, g_468240[1], g_part, g_scroll_y;
+int g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc;
+int g_4755f4, g_4755f8, g_475600, g_weather, g_weather_rate; BYTE g_4713c8, g_held, g_down, g_up, g_46fee0[256], g_dither[256], g_tones[8][256];
 
 /* What a # in the text sets off: written down, for both versions */
 static int g_calls[4000], g_calls_n;
@@ -70,21 +75,21 @@ void f_4238e0(int a) { called(0x4238e0, 1, &a); }
 void f_4239d0(int a) { called(0x4239d0, 1, &a); }
 void f_423a00(int a) { called(0x423a00, 1, &a); }
 void f_423a30(int a) { called(0x423a30, 1, &a); }
-void f_4250a0(int a) { called(0x4250a0, 1, &a); }
-void f_425820(int a) { called(0x425820, 1, &a); }
-void f_4258b0(int a, int b) { called(0x4258b0, 2, &a); }
-void f_425980(int a, int b) { called(0x425980, 2, &a); }
-void f_428e20(int a) { called(0x428e20, 1, &a); }
-void f_428e60(int a, int b) { called(0x428e60, 2, &a); }
-void f_428f90(int a) { called(0x428f90, 1, &a); }
-void f_429700(int a) { called(0x429700, 1, &a); }
-void f_429740(int a, int b) { called(0x429740, 2, &a); }
-void f_429840(int a) { called(0x429840, 1, &a); }
-void f_429fe0(int a) { called(0x429fe0, 1, &a); }
-void f_42a020(int a, int b) { called(0x42a020, 2, &a); }
-void f_42a150(int a) { called(0x42a150, 1, &a); }
+void chk_wait_wave(int a) { called(0x4250a0, 1, &a); }
+int chk_sound_free(int a) { called(0x425820, 1, &a); return 0; }
+void chk_sound_load(int a, int b) { called(0x4258b0, 2, &a); }
+void chk_sound_play(int a, int b) { called(0x425980, 2, &a); }
+void chk_snow_rate(int a) { called(0x428e20, 1, &a); }
+void chk_snow_start(int a, int b) { called(0x428e60, 2, &a); }
+void chk_snow_stop(int a) { called(0x428f90, 1, &a); }
+void chk_rain_rate(int a) { called(0x429700, 1, &a); }
+void chk_rain_start(int a, int b) { called(0x429740, 2, &a); }
+void chk_rain_stop(int a) { called(0x429840, 1, &a); }
+void chk_blow_rate(int a) { called(0x429fe0, 1, &a); }
+void chk_blow_start(int a, int b) { called(0x42a020, 2, &a); }
+void chk_blow_stop(int a) { called(0x42a150, 1, &a); }
 void f_438be0(int a) { called(0x438be0, 1, &a); }
-void f_424e30(int ms, int a) { called(0x424e30, 2, &ms); }
+void chk_wait_ms(int ms, int a) { called(0x424e30, 2, &ms); }
 static struct { DWORD at; void *f; } g_called[] = {
     { 0x404dc0, f_404dc0 }, { 0x405930, f_405930 }, { 0x405e50, f_405e50 }, { 0x4066f0, f_4066f0 },
     { 0x406720, f_406720 }, { 0x406b30, f_406b30 }, { 0x40b8f0, f_40b8f0 }, { 0x40ba00, f_40ba00 },
@@ -94,21 +99,61 @@ static struct { DWORD at; void *f; } g_called[] = {
     { 0x40ccd0, f_40ccd0 }, { 0x417e40, f_417e40 }, { 0x418000, f_418000 }, { 0x4183a0, f_4183a0 },
     { 0x418870, f_418870 }, { 0x4194f0, f_4194f0 }, { 0x41f840, f_41f840 }, { 0x4235e0, f_4235e0 },
     { 0x423600, f_423600 }, { 0x4237b0, f_4237b0 }, { 0x4237e0, f_4237e0 }, { 0x4238e0, f_4238e0 },
-    { 0x4239d0, f_4239d0 }, { 0x423a00, f_423a00 }, { 0x423a30, f_423a30 }, { 0x4250a0, f_4250a0 },
-    { 0x425820, f_425820 }, { 0x4258b0, f_4258b0 }, { 0x425980, f_425980 }, { 0x428e20, f_428e20 },
-    { 0x428e60, f_428e60 }, { 0x428f90, f_428f90 }, { 0x429700, f_429700 }, { 0x429740, f_429740 },
-    { 0x429840, f_429840 }, { 0x429fe0, f_429fe0 }, { 0x42a020, f_42a020 }, { 0x42a150, f_42a150 },
+    { 0x4239d0, f_4239d0 }, { 0x423a00, f_423a00 }, { 0x423a30, f_423a30 }, { 0x4250a0, chk_wait_wave },
+    { 0x425820, chk_sound_free }, { 0x4258b0, chk_sound_load }, { 0x425980, chk_sound_play }, { 0x428e20, chk_snow_rate },
+    { 0x428e60, chk_snow_start }, { 0x428f90, chk_snow_stop }, { 0x429700, chk_rain_rate }, { 0x429740, chk_rain_start },
+    { 0x429840, chk_rain_stop }, { 0x429fe0, chk_blow_rate }, { 0x42a020, chk_blow_start }, { 0x42a150, chk_blow_stop },
     { 0x438be0, f_438be0 },
-    { 0x424e30, f_424e30 }
+    { 0x424e30, chk_wait_ms }
 };
 
 /* Pictures, screen, palette, sound and CD are only linked in; match.py checks them. */
-void f_424c20(int a, int b, int c, int d, int e, int f) {}
+void chk_pal_load_num(char *pak, char *fmt, int n, int now) {}
+void chk_frame_show(int a, int b, int c, int d, int e, int f) {}
 void f_422e10(void) {}
 void f_423a90(void) {}
 void f_423b40(void) {}
 void f_423c30(void) {}
 void f_426060(int a, void *b) {}
+void f_401a90(void) {}
+void f_405fc0(void) {}
+void f_406320(void) {}
+void f_406c50(void) {}
+void f_406ed0(int *x0, int *y0, int *x1, int *y1) {}
+void f_406f40(void) {}
+void f_406f60(void) {}
+void f_408c80(int a, int b) {}
+void f_408d40(int a, int b, int c) {}
+void f_409000(void) {}
+void f_412020(void) {}
+void f_412f80(void) {}
+void f_413770(void) {}
+void f_4156a0(BYTE a, int b, int c, int d, int e, int f, int g) {}
+void f_416200(int *a, int b, int c, int d, int e, int f, int g) {}
+void f_417140(int a, int b) {}
+void f_418160(void) {}
+void f_418480(void) {}
+void f_418830(void) {}
+void f_4194b0(void) {}
+void f_419a50(void) {}
+void f_41f040(void) {}
+void f_41f0b0(void) {}
+void f_41f2a0(void) {}
+void f_420870(void) {}
+void f_420e20(int x0, int y0, int x1, int y1, int draw) {}
+void f_422910(void) {}
+void f_4231a0(void) {}
+void f_423410(int x0, int y0, int x1, int y1, int draw) {}
+void f_425f70(void) {}
+void f_437d20(int slot, int rank, int c) {}
+static int g_original;      /* which version runs */
+void f_41a6f0(void)         /* drawing of one part of the game: write down the effect */
+{
+    int v[2];
+
+    v[0] = g_original ? *(int *)0x4713f8 : g_effect_a; v[1] = g_original ? *(int *)0x4713fc : g_effect_b;
+    called(0x41a6f0, 2, v);
+}
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on) { return FALSE; }
 char *g_title = ""; HINSTANCE g_instance; LPSTR g_cmd_line; int g_show_cmd, g_started; HANDLE g_input_lock, g_pal_lock;
 int g_client_w, g_client_h, g_desktop_w, g_desktop_h, g_desk_w, g_desk_h, g_frame_w, g_frame_h, g_caption_h, g_win_style, g_menu_id;
@@ -180,6 +225,8 @@ char *g_wday_name[7], g_names[2][14]; int g_person[8 * 70];
 #define o_line_dither  ((void (*)(int, int, int, int, BYTE *))0x433550)
 #define o_box_dither   ((void (*)(int, int, int, int, BYTE *))0x4337b0)
 #define o_line_point   ((int (*)(int, int, int, int, int *, int *, int))0x4337f0)
+#define o_effect_run      ((void (*)(int, int, int, int, int, int))0x4252f0)
+#define o_effect_run_wave ((void (*)(int, int, int, int, int, int))0x425510)
 #define o_screen_effect ((void (*)(int, int, int, int))0x42a8c0)
 #define o_pict_draw    ((int (*)(BYTE *, int, int, int, int, int, int, int, BYTE *, int, int, BYTE *, int))0x433ef0)
 #define o_line_clip    ((int (*)(int *, int *, int *, int *))0x42b630)
@@ -236,7 +283,12 @@ HFILE WINAPI chk_OpenFile(LPCSTR name, LPOFSTRUCT of, UINT style)
     return OpenFile(name, of, style);
 }
 void WINAPI chk_GetLocalTime(LPSYSTEMTIME t) { *t = g_clock; }
-DWORD WINAPI chk_GetTickCount(void) { return g_ticks; }
+static DWORD g_tick_step;       /* not 0: the clock goes on by itself */
+DWORD WINAPI chk_GetTickCount(void)
+{
+    if (g_tick_step) g_ticks += 1 + (g_ticks * 7 + g_ticks / 13) % g_tick_step;
+    return g_ticks;
+}
 static DWORD g_cd_place;        /* what the CD player answers */
 MCIERROR WINAPI chk_mciSendCommandA(MCIDEVICEID dev, UINT msg, DWORD how, DWORD p)
 {
@@ -556,7 +608,7 @@ static void check_effect(void)
         if (kind == 6) { x = rnd(20000); y = rnd(45); }
         if (kind == 7) n = rnd(700);
         sprintf(what, "%d, %d, %d", n, x, y);
-        screen_effect(kind, n, x, y);
+        screen_effect(kind, n, x, y, 0, 0);
         o_screen_effect(kind, n, x, y);
         result(!memcmp(a, b, sizeof a) && (g_screen == a[0] + ROOM) == (*(BYTE **)0x46b1b0 == b[0] + ROOM), name[kind], what);
         if (k % 5 == 0)                     /* fresh pictures, or all ends in one colour */
@@ -566,6 +618,57 @@ static void check_effect(void)
                 memcpy(b[i], noise + n, sizeof b[i]);
             }
     }
+}
+
+/* ---- the effects as they go on with the time */
+static void jump_to(DWORD at, void *f)
+{
+    *(BYTE *)at = 0xe9;
+    *(DWORD *)(at + 1) = (DWORD)f - at - 5;
+}
+
+static void check_frame(void)
+{
+    static int calls[sizeof g_calls / sizeof *g_calls];
+    static int *both[][2] = {
+        { &g_effect_a, (int *)0x4713f8 }, { &g_effect_b, (int *)0x4713fc }, { &g_4755f8, (int *)0x4755f8 }, { &g_no_wait, (int *)0x47432c },
+        { &g_fast_back, (int *)0x46fea0 }, { &g_part, (int *)0x46fea8 }, { &g_4684f4, (int *)0x4684f4 }, { &g_472b8c, (int *)0x472b8c }
+    };
+    void (*f[2][2])(int, int, int, int, int, int);
+    char what[200];
+    int  v[6], k, i, n, wave, start, from, to, frames = 0;
+    DWORD end;
+
+    jump_to(0x41a6f0, f_41a6f0); jump_to(0x406ed0, f_406ed0);
+    f[0][0] = effect_run; f[0][1] = effect_run_wave; f[1][0] = o_effect_run; f[1][1] = o_effect_run_wave;
+    g_part = IMG32(0x46fea8) = 9;
+    for (k = 0; k < 2500; k++) {
+        wave = rnd(4) != 0;
+        v[0] = rnd(4) ? rnd(6) : 0;                             /* ms for a step of the palette */
+        v[5] = rnd(2);                                          /* down */
+        from = v[5] ? 5 + rnd(300) : rnd(5); to = v[5] ? rnd(5) : 5 + rnd(300);
+        v[1] = from; v[2] = to; v[3] = rnd(6) ? 1 + rnd(rnd(2) ? 60 : 8) : 0;
+        v[4] = rnd(3) ? (int)rnd(306) - 1 : -1;
+        g_effect_b = IMG32(0x4713fc) = rnd(3) ? rnd(3000) : 0;
+        g_fast_back = IMG32(0x46fea0) = rnd(20) == 0;
+        g_4755f8 = IMG32(0x4755f8) = rnd(40) == 0;
+        g_tick_step = 1 + rnd(rnd(2) ? 5 : 30);
+        start = g_ticks = rnd(5) ? 1000 + rnd(100000) : rnd(20);
+        sprintf(what, "%d %d %d %d %d %d, step %d", v[0], v[1], v[2], v[3], v[4], v[5], g_tick_step);
+        g_frame_last = IMG32(0x464ED4) = 0; g_idle_last = IMG32(0x467AD8) = 0;
+        g_original = 0; g_calls_n = 0;
+        f[0][wave](v[0], v[1], v[2], v[3], v[4], v[5]);
+        end = g_ticks; n = g_calls_n; memcpy(calls, g_calls, n * 4);
+        g_original = 1; g_calls_n = 0; g_ticks = start;
+        f[1][wave](v[0], v[1], v[2], v[3], v[4], v[5]);
+        for (i = 0; i < sizeof both / sizeof both[0] && *both[i][0] == *both[i][1]; i++) ;
+        result(end == g_ticks && n == g_calls_n && !memcmp(calls, g_calls, n * 4) && i == sizeof both / sizeof both[0],
+               wave ? "effect_run_wave" : "effect_run", what);
+        frames += n / 3;
+    }
+    g_tick_step = 0;
+    result(frames > 20000, "frames seen", "");
+    printf("%d frames\n", frames);
 }
 
 /* ---- tables of light, keys */
@@ -1123,6 +1226,8 @@ int main(int argc, char **argv)
         check_pict();
     else if (!strcmp(argv[2], "effect"))
         check_effect();
+    else if (!strcmp(argv[2], "frame"))
+        check_frame();
     else if (!strcmp(argv[2], "light"))
         check_light();
     else if (!strcmp(argv[2], "font"))

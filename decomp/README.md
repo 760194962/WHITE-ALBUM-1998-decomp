@@ -24,9 +24,12 @@ turns into the same bytes as in the exe.
 | `log.c` | 8 | the text already read, kept as marked-up text; `text_run` once more, writing it |
 | `message.c` | 18 | state of the text window, letters and signs with their shadow, layers that text is written into |
 | `tag.c` | 4 | the marks `#` (88 commands in the text: pictures, music, weather, the calendar, love) and `%` (dates and names) |
+| `title.c` | 16 | the title menu |
+| `weather.c` | 28 | snow, rain, and flakes in the wind |
+| `frame.c` | 23 | one frame of the game, waiting for time, keys or sound, effects that go on with the time, sounds by number |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-221 of 1028 functions (the 1028 include the C library).
+288 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -44,12 +47,13 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 216 of 221 functions byte for byte the same (50668 bytes). Not yet:
+- `match.py`: 282 of 288 functions byte for byte the same (62821 bytes). Not yet:
   `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
   the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
-  the loop is kept on the stack in part, where the exe has it in a register).
+  the loop is kept on the stack in part, where the exe has it in a register),
+  `effect_run_wave` (registers, and one loop that stands at the end of the function in the exe).
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
-  window and its marks also run the same.
+  window and its marks, and the effects over time also run the same.
 
 ## What the original source looks like
 
@@ -58,12 +62,14 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `str_format` finds its arguments from the address of its first parameter
   (`&out + 2`), not with `va_start`.
 - `lz_unpack`, `mem_copy`, `mem_zero` and the fill in `screen_clear` are inline assembly.
+- A `switch` over `i & 15` lists its cases in one group for each kind of flake; the compiler
+  gives every run of neighbouring numbers an entry of its own in the table.
 - The binary search over a directory was pasted into three functions.
 - The compiler's choice of registers depends on what stands before a function, so the
   functions of a file are in the order of their addresses.
 - It also depends on how many names were declared before (the order in which the two sides
   of a sum are taken, in steps of 16 names). So new declarations go into small headers
-  (`line.h`, `win.h`, `sys.h`, `effect.h`, `font.h`), and a file includes only what it needs.
+  (`line.h`, `win.h`, `sys.h`, `effect.h`, `font.h`, `title.h`, `weather.h`, `frame.h`), and a file includes only what it needs.
 
 ## Found on the way
 
@@ -81,6 +87,9 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - The mark `#event` calls an empty function.
 - `text_run` has the test for a double-byte letter wrong when it looks at the next one:
   every letter from 0x80 passes. It does no harm, as no single-byte letter stands in its list.
+- The title has a hidden place, 21 x 19 points at 310, 76, that gives a sixth answer.
+- `rain_step` also works out the other end of every drop, but `rain_draw` never uses it.
+- `sound_init` asks for sound 1 twice; the second time does nothing.
 - `layer_put` returns 1 when it draws nothing, and no set value after drawing.
 - `cd_exit` promises a result and gives none after closing.
 - `cd_watch` starts a track again through `g_cd_numbers`, although it already has the number

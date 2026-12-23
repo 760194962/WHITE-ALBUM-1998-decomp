@@ -11,6 +11,6 @@ void screen_wave(UINT n, UINT waves, int t);
 void screen_split(UINT n);
 
 /* effect.c */
-void screen_effect(int kind, int a, int b, int c);
+void screen_effect(int kind, int a, int b, int c, int, int);
 
 #endif
