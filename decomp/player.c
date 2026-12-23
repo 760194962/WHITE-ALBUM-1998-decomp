@@ -7,7 +7,6 @@
 #include "effect.h"
 #include "frame.h"
 
-// SYMBOL 0x415340 birth_keys
 // SYMBOL 0x415630 birth_run
 // SYMBOL 0x41B300 kana_clear
 // SYMBOL 0x41B3F0 kana_free
@@ -115,7 +114,6 @@
 // SYMBOL 0x45325C g_45325c
 
 void sum_keys(void);
-void birth_keys(void);
 int birth_run(void);
 void kana_clear(void);
 void kana_free(void);
@@ -228,6 +226,11 @@ int sum_run(int a1, int a2, int a3, int a4, int a5, int a6);
 void birth_clear(void);
 void birth_free(void);
 void birth_draw(void);
+// SYMBOL 0x440F88 g_440f88
+// SYMBOL 0x440FC0 g_440fc0
+// SYMBOL 0x440FF0 g_440ff0
+// SYMBOL 0x453260 g_453260
+extern int g_440f88[], g_440fc0[], g_440ff0[], g_453260[];
 
 // FUNCTION 0x4130E0
 void yesno_clear(void)
@@ -1364,6 +1367,104 @@ int f_4152d0(void)
         break;
     }
     return n;
+}
+
+// FUNCTION 0x415340
+void birth_keys(void)
+{
+    int k;
+
+    if (g_up & 15) {
+        sound_play(3, 0);
+        if (g_452c68 == -1) {
+            g_452c5c = g_452c64 = 0;
+            g_452cb0 = 1;
+            g_452c68 = g_440f90[0][0];
+            return;
+        }
+        switch (g_452cb0) {
+        case 1:
+            g_452c64 = g_440fc0[g_453230];
+            g_452c5c = g_440ff0[g_453230];
+            if (g_up & 1) {
+                while (1) {
+                    g_452c5c--;
+                    if (g_452c5c < 0) {
+                        g_452cb0 = g_452c5c = 0;
+                        g_452c68 = f_4152d0();
+                        return;
+                    }
+                    k = g_452c64;
+                    if (g_440f90[g_452c5c][k] != -1) {
+                        g_452c68 = g_440f90[g_452c5c][g_452c64];
+                        return;
+                    }
+                }
+            } else if (g_up & 4) {
+                while (1) {
+                    g_452c5c++;
+                    if (g_452c5c >= 6) {
+                        g_452c5c = 5;
+                        g_452cb0 = 0;
+                        g_452c68 = f_4152d0();
+                        return;
+                    } else {
+                        k = g_452c64;
+                        if (g_440f90[g_452c5c][k] != -1) {
+                            g_452c68 = g_440f90[g_452c5c][g_452c64];
+                            return;
+                        }
+                    }
+                }
+            } else if (g_up & 8) {
+                do {
+                    g_452c64--;
+                    if (g_452c64 < 0) {
+                        g_452c64 = 1;
+                    }
+                } while (g_440f90[g_452c5c][g_452c64] == -1);
+                g_452c68 = g_440f90[g_452c5c][g_452c64];
+            } else if (g_up & 2) {
+                do {
+                    g_452c64++;
+                    if (g_452c64 >= 2) {
+                        g_452c64 = 0;
+                    }
+                } while (g_440f90[g_452c5c][g_452c64] == -1);
+                g_452c68 = g_440f90[g_452c5c][g_452c64];
+            }
+            break;
+        case 0:
+            g_452c60 = g_440f88[g_453230];
+            g_452c58 = g_453260[g_453230];
+            if (g_up & 1) {
+                g_452cb0 = 1;
+                g_452c5c = 5;
+                g_452c68 = f_4152d0();
+            } else if (g_up & 4) {
+                g_452cb0 = 1;
+                g_452c5c = 0;
+                g_452c68 = f_4152d0();
+            } else if (g_up & 8) {
+                do {
+                    g_452c60--;
+                    if (g_452c60 < 0) {
+                        g_452c60 = 1;
+                    }
+                } while (g_440f80[g_452c58][g_452c60] == -1);
+                g_452c68 = g_440f80[g_452c58][g_452c60];
+            } else if (g_up & 2) {
+                do {
+                    g_452c60++;
+                    if (g_452c60 >= 2) {
+                        g_452c60 = 0;
+                    }
+                } while (g_440f80[g_452c58][g_452c60] == -1);
+                g_452c68 = g_440f80[g_452c58][g_452c60];
+            }
+            break;
+        }
+    }
 }
 
 // FUNCTION 0x415570

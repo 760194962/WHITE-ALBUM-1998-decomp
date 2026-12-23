@@ -7,7 +7,7 @@
 #include "frame.h"
 
 // SYMBOL 0x438BE0 nothing
-// SYMBOL 0x401020 f_401020
+// SYMBOL 0x401020 logo
 // SYMBOL 0x4240F0 game_loop
 // SYMBOL 0x459730 g_459730
 // SYMBOL 0x459734 g_459734
@@ -20,7 +20,7 @@
 // SYMBOL 0x475600 g_475600
 
 void nothing(void);
-void f_401020(void);
+void logo(void);
 void game_loop(void);
 extern int g_459730;
 extern int g_459734;
@@ -130,7 +130,7 @@ void main_run(void)
     g_part = 4;
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 1, 0);
-    f_401020();
+    logo();
     g_part = 4;
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 1, 0);

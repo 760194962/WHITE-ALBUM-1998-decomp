@@ -9,7 +9,6 @@
 #include "weather.h"
 #include "gallery.h"
 
-// SYMBOL 0x404DC0 view_change
 // SYMBOL 0x4170E0 window_load
 // SYMBOL 0x417E70 talk_hide
 // SYMBOL 0x417F30 talk_unhide
@@ -25,7 +24,6 @@
 // SYMBOL 0x4755F8 g_4755f8
 // SYMBOL 0x475600 g_475600
 
-void view_change(int, int, int, int, int);
 void window_load(int);
 void talk_hide(void);
 void talk_unhide(void);
@@ -48,8 +46,28 @@ extern int g_scroll_y;
 extern BYTE g_up;
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
-
-
+// SYMBOL 0x406350 chara_free
+// SYMBOL 0x40BAA0 tint_set
+// SYMBOL 0x40C0D0 show_1
+// SYMBOL 0x40C160 show_2
+// SYMBOL 0x40C1E0 show_5
+// SYMBOL 0x40C260 show_2_slow
+// SYMBOL 0x40C2E0 show_3
+// SYMBOL 0x40C380 show_4
+// SYMBOL 0x40C420 show_6
+// SYMBOL 0x40C4B0 show_7
+// SYMBOL 0x467DE4 g_467de4
+extern int g_467de4;
+void chara_free(void);
+void tint_set(int a1, int a2, int a3);
+void show_1(int a1, int a2);
+void show_2(int a1, int a2);
+void show_2_slow(int a1, int a2);
+void show_3(int a1, int a2, int a3);
+void show_4(int a1, int a2, int a3);
+void show_5(int a1, int a2);
+void show_6(int a1, int a2);
+void show_7(int a1, int a2);
 
 // FUNCTION 0x404A50
 void view_clear(void)
@@ -156,6 +174,575 @@ void count_to(int *p, int ms, int step, int to)
             frame_show(-1, 0, 0, 0, 0, 0);
         }
     }
+}
+
+// FUNCTION 0x404DC0
+void view_change(int n, int out, int in, int tint, int kind)
+{
+    int light;
+    int sepia;
+
+    if (g_4755f8) {
+        return;
+    }
+    if (out) {
+        talk_hide();
+    }
+    light = g_game.at_471428;
+    if (g_game.at_4713c4 == 12) {
+        out = 0;
+    }
+    sepia = 1;
+    if (g_game.at_471444 == 0 || g_467de4 == 0) {
+        sepia = 0;
+    }
+    if (g_game.at_471384 == 0 && g_game.at_471380 == 1) {
+        tint = 1;
+        out = sepia == 1 ? 3 : 1;
+    }
+    if (out) {
+        g_game.at_4713c8 = tint;
+    }
+    if (g_game.at_471384 == 0 && g_game.at_471380 == 0 && out == 2 && sepia == 0) {
+        out = 1;
+    }
+    if (kind == 0 && n == 0 && in == 2 && sepia == 0) {
+        in = 1;
+    }
+    if (g_game.at_471384 == 0 && g_game.at_471380 == 0 && out == 1 && sepia == 1) {
+        out = 2;
+    }
+    if (kind == 0 && n == 0 && in == 1 && sepia == 1) {
+        in = 2;
+    }
+    switch (out) {
+    case 0:
+        break;
+    case 2:
+        tint_set(1, 3, 1);
+        break;
+    case 3:
+        tint_set(2, 3, 1);
+        break;
+    case 4:
+        g_game.at_4713c4 = 1;
+        g_game.at_4713cc = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 8);
+        break;
+    case 5:
+        g_game.at_4713c4 = 1;
+        g_game.at_4713cc = 52;
+        count_to(&g_game.at_4713cc, 30, 2, 37);
+        break;
+    case 6:
+        g_game.at_4713c4 = 1;
+        g_game.at_4713cc = 37;
+        count_to(&g_game.at_4713cc, 30, 1, 23);
+        break;
+    case 7:
+        g_game.at_4713c4 = 2;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 50);
+        break;
+    case 8:
+        g_game.at_4713c4 = 2;
+        g_game.at_4713cc = 50;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 9:
+        g_game.at_4713c4 = 4;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 40);
+        break;
+    case 10:
+        g_game.at_4713c4 = 4;
+        g_game.at_4713cc = 40;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 11:
+        g_game.at_4713c4 = 3;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 50);
+        break;
+    case 12:
+        g_game.at_4713c4 = 3;
+        g_game.at_4713cc = 50;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 13:
+        g_game.at_4713c4 = 5;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 40);
+        break;
+    case 14:
+        g_game.at_4713c4 = 5;
+        g_game.at_4713cc = 40;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 15:
+        show_3(1, 0, 0);
+        break;
+    case 16:
+        show_3(1, 0, 1);
+        break;
+    case 17:
+        show_4(1, 0, 0);
+        break;
+    case 18:
+        show_4(1, 0, 1);
+        break;
+    case 19:
+        show_1(1, 0);
+        break;
+    case 20:
+        show_2(1, 0);
+        break;
+    case 21:
+        show_5(1, 0);
+        break;
+    case 22:
+        g_game.at_4713c4 = 6;
+        g_game.at_4713cc = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 24);
+        break;
+    case 23:
+        g_game.at_4713c4 = 7;
+        g_game.at_4713cc = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 19);
+        break;
+    case 24:
+        g_game.at_4713c4 = 8;
+        g_game.at_4713cc = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 28);
+        break;
+    case 25:
+        g_game.at_4713c4 = 9;
+        g_game.at_4713cc = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 23);
+        break;
+    case 26:
+        g_game.at_4713c4 = 10;
+        g_game.at_4713cc = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 28);
+        break;
+    case 27:
+        g_game.at_4713c4 = 11;
+        g_game.at_4713cc = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 23);
+        break;
+    case 28:
+        g_game.at_4713c4 = 13;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 90);
+        break;
+    case 29:
+        g_game.at_4713c4 = 13;
+        g_game.at_4713cc = 90;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        break;
+    case 30:
+        g_game.at_4713c4 = 14;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 70);
+        break;
+    case 31:
+        g_game.at_4713c4 = 14;
+        g_game.at_4713cc = 70;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        break;
+    case 33:
+        g_game.at_4713c4 = 15;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 90);
+        break;
+    case 34:
+        g_game.at_4713c4 = 15;
+        g_game.at_4713cc = 90;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        break;
+    case 35:
+        g_game.at_4713c4 = 16;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 70);
+        break;
+    case 36:
+        g_game.at_4713c4 = 16;
+        g_game.at_4713cc = 70;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        break;
+    case 37:
+        show_6(1, 0);
+        break;
+    case 38:
+        show_7(1, 0);
+        break;
+    case 39:
+        show_2_slow(2, 0);
+        break;
+    case 40:
+        tint_set(1, 8, 1);
+        break;
+    case 41:
+        tint_set(2, 8, 1);
+        break;
+    default:
+        break;
+    }
+    if (g_4755f8) {
+        return;
+    }
+    if (out) {
+        switch (out) {
+        case 2:
+            view_free(2);
+            break;
+        case 3:
+            view_free(1);
+            break;
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 19:
+        case 20:
+        case 21:
+            view_free(2);
+            break;
+        case 37:
+        case 38:
+            view_free(2);
+            break;
+        case 39:
+            view_free(1);
+            break;
+        case 40:
+            view_free(2);
+            break;
+        case 41:
+            view_free(1);
+            break;
+        default:
+            view_free(g_game.at_4713c8);
+            break;
+        }
+        frame_show(-1, 0, 0, 0, 1, 0);
+        tint_set(light, 0, 1);
+        chara_free();
+        snow_stop(0);
+        rain_stop(0);
+        blow_stop(0);
+        g_47133c = 0;
+        g_scroll_y = 0;
+    }
+    if (in) {
+        view_load(&g_view, n, kind, 1);
+        switch (in) {
+        case 2:
+            if (g_game.at_4713c8 == 1) {
+                tint_set(2, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+                in = 3;
+            } else {
+                tint_set(1, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+            }
+            break;
+        case 3:
+            if (g_game.at_4713c8 == 2) {
+                tint_set(1, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+                in = 2;
+            } else {
+                tint_set(2, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+            }
+            break;
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 19:
+        case 20:
+        case 21:
+            if (g_game.at_4713c8 == 1) {
+                tint_set(2, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+                in = 3;
+            } else {
+                tint_set(1, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+            }
+            break;
+        case 37:
+        case 38:
+            if (g_game.at_4713c8 == 1) {
+                tint_set(2, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+                in = 3;
+            } else {
+                tint_set(1, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+            }
+            break;
+        case 39:
+            if (g_game.at_4713c8 == 2) {
+                tint_set(1, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+                in = 2;
+            } else {
+                tint_set(2, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+            }
+            break;
+        case 40:
+            if (g_game.at_4713c8 == 1) {
+                tint_set(2, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+                in = 3;
+            } else {
+                tint_set(1, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+            }
+            break;
+        case 41:
+            if (g_game.at_4713c8 == 2) {
+                tint_set(1, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+                in = 2;
+            } else {
+                tint_set(2, 0, 1);
+                g_game.at_4713c4 = 0;
+                frame_show(-1, 0, 0, 0, 1, 0);
+            }
+            break;
+        }
+    }
+    switch (in) {
+    case 2:
+    case 3:
+        tint_set(light, 3, 1);
+        break;
+    case 4:
+        g_game.at_4713c4 = 1;
+        g_game.at_4713cc = 7;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        break;
+    case 5:
+        g_game.at_4713c4 = 1;
+        g_game.at_4713cc = 8;
+        count_to(&g_game.at_4713cc, 30, 2, 24);
+        break;
+    case 6:
+        g_game.at_4713c4 = 1;
+        g_game.at_4713cc = 53;
+        count_to(&g_game.at_4713cc, 30, 1, 67);
+        break;
+    case 7:
+        g_game.at_4713c4 = 2;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 50);
+        break;
+    case 8:
+        g_game.at_4713c4 = 2;
+        g_game.at_4713cc = 50;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 9:
+        g_game.at_4713c4 = 4;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 40);
+        break;
+    case 10:
+        g_game.at_4713c4 = 4;
+        g_game.at_4713cc = 40;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 11:
+        g_game.at_4713c4 = 3;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 50);
+        break;
+    case 12:
+        g_game.at_4713c4 = 3;
+        g_game.at_4713cc = 50;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 13:
+        g_game.at_4713c4 = 5;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 2, 40);
+        break;
+    case 14:
+        g_game.at_4713c4 = 5;
+        g_game.at_4713cc = 40;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 2, 0);
+        break;
+    case 15:
+        show_3(light, 1, 0);
+        break;
+    case 16:
+        show_3(light, 1, 1);
+        break;
+    case 17:
+        show_4(light, 1, 0);
+        break;
+    case 18:
+        show_4(light, 1, 1);
+        break;
+    case 19:
+        show_1(light, 1);
+        break;
+    case 20:
+        show_2(light, 1);
+        break;
+    case 21:
+        show_5(light, 1);
+        break;
+    case 22:
+        g_game.at_4713c4 = 6;
+        g_game.at_4713cc = 24;
+        count_to(&g_game.at_4713cc, 30, 1, -1);
+        break;
+    case 23:
+        g_game.at_4713c4 = 7;
+        g_game.at_4713cc = 19;
+        count_to(&g_game.at_4713cc, 30, 1, -1);
+        break;
+    case 24:
+        g_game.at_4713c4 = 8;
+        g_game.at_4713cc = 28;
+        count_to(&g_game.at_4713cc, 30, 1, -1);
+        break;
+    case 25:
+        g_game.at_4713c4 = 9;
+        g_game.at_4713cc = 23;
+        count_to(&g_game.at_4713cc, 30, 1, -1);
+        break;
+    case 26:
+        g_game.at_4713c4 = 10;
+        g_game.at_4713cc = 28;
+        count_to(&g_game.at_4713cc, 30, 1, -1);
+        break;
+    case 27:
+        g_game.at_4713c4 = 11;
+        g_game.at_4713cc = 23;
+        count_to(&g_game.at_4713cc, 30, 1, -1);
+        break;
+    case 28:
+        g_game.at_4713c4 = 13;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 90);
+        break;
+    case 29:
+        g_game.at_4713c4 = 13;
+        g_game.at_4713cc = 90;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        goto done;
+    case 30:
+        g_game.at_4713c4 = 14;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 70);
+        break;
+    case 31:
+        g_game.at_4713c4 = 14;
+        g_game.at_4713cc = 70;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        goto done;
+    case 33:
+        g_game.at_4713c4 = 15;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 90);
+        break;
+    case 34:
+        g_game.at_4713c4 = 15;
+        g_game.at_4713cc = 90;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        goto done;
+    case 35:
+        g_game.at_4713c4 = 16;
+        g_game.at_4713cc = 0;
+        g_game.at_4713d0 = 1;
+        count_to(&g_game.at_4713cc, 30, 1, 70);
+        break;
+    case 36:
+        g_game.at_4713c4 = 16;
+        g_game.at_4713cc = 70;
+        g_game.at_4713d0 = 0;
+        count_to(&g_game.at_4713cc, 30, 1, 0);
+        break;
+    case 37:
+        show_6(light, 1);
+        break;
+    case 38:
+        show_7(light, 1);
+        break;
+    case 39:
+        show_2_slow(light, 1);
+        break;
+    case 40:
+    case 41:
+        tint_set(light, 8, 1);
+        break;
+    case 0:
+        break;
+    default:
+        break;
+    }
+done:
+    if (g_4755f8) {
+        return;
+    }
+    if (in) {
+        g_game.at_4713c4 = 0;
+        frame_show(-1, 0, 0, 0, 1, 0);
+    }
+    if (in) {
+        talk_unhide();
+    }
+    input_reset(0);
 }
 
 // FUNCTION 0x405930
@@ -409,6 +996,55 @@ void view_scroll(int x, int y, int ms)
     if (g_4755f8) return;
     frame_show(-1, 0, 0, 0, 1, 0);
     talk_unhide();
+}
+
+// FUNCTION 0x405FC0
+void view_draw(void)
+{
+    int w, h, x, y;
+
+    if (g_view.data) {
+        g_view.x = g_47133c;
+        g_view.y = g_scroll_y;
+        pict_show(&g_view);
+        w = g_view.data[0];
+        h = g_view.data[1];
+        if (g_47133c > 0) {
+            if (g_scroll_y > 0) {
+                box_fill(0, 0, g_47133c - 1, 479, 2);
+                box_fill(g_47133c, 0, 639, g_scroll_y - 1, 2);
+            } else if (g_scroll_y < 0) {
+                box_fill(0, 0, g_47133c - 1, 479, 2);
+                y = h + g_scroll_y;
+                if (h < 480) box_fill(g_47133c, y, 639, 479, 2);
+            } else {
+                box_fill(0, 0, g_47133c - 1, 479, 2);
+            }
+        } else if (g_47133c < 0) {
+            if (g_scroll_y > 0) {
+                x = w + g_47133c;
+                if (w < 640) box_fill(x, 0, 639, 479, 2);
+                box_fill(0, 0, g_47133c + 639, g_scroll_y - 1, 2);
+            } else if (g_scroll_y < 0) {
+                x = w + g_47133c;
+                if (w < 640) box_fill(x, 0, 639, 479, 2);
+                y = h + g_scroll_y;
+                if (h < 480) box_fill(0, y, g_47133c + 639, 479, 2);
+            } else {
+                x = w + g_47133c;
+                if (w < 640) box_fill(x, 0, 639, 479, 2);
+            }
+        } else {
+            if (g_scroll_y > 0) {
+                box_fill(0, 0, 639, g_scroll_y - 1, 2);
+            } else if (g_scroll_y < 0) {
+                y = h + g_scroll_y;
+                if (h < 480) box_fill(0, y, g_47133c + 639, 479, 2);
+            }
+        }
+    } else {
+        box_fill(0, 0, 639, 479, 2);
+    }
 }
 
 // FUNCTION 0x4061C0

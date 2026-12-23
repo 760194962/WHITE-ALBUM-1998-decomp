@@ -200,6 +200,52 @@ void chara_draw(void)
     pict_show_n(&g_chara[0], 2);
 }
 
+// FUNCTION 0x406C60
+void demo_keys(int *ms, DWORD *t, int *list, int *at, int *held, int *end, int *up)
+{
+    int *p;
+
+    *end = 0;
+    *up = 0;
+    if (timer_wait(*ms, *t) == 0 || g_no_wait) {
+        timer_start(t);
+        p = list + *at;
+        *held = 0;
+        if (*p) {
+            switch (*p) {
+            case 1:
+                *up = 1;
+                break;
+            case 2:
+                *up = 4;
+                break;
+            case 3:
+                *up = 8;
+                break;
+            case 4:
+                *up = 2;
+                break;
+            case 5:
+                *up = 32;
+                break;
+            case 6:
+                *up = 16;
+                break;
+            case 7:
+                *held = 32;
+                break;
+            case 9:
+                *end = 1;
+                break;
+            }
+            *ms = p[1];
+            *at += 2;
+        } else {
+            *held = 0;
+        }
+    }
+}
+
 // FUNCTION 0x406DD0
 void end_start(int a1)
 {

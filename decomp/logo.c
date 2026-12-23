@@ -14,8 +14,10 @@
 
 extern Pict g_logo;
 extern short g_43d020[];
-
-
+extern int g_screen_w, g_screen_h;
+extern BYTE g_clear_colour;
+extern int g_pal_animate, g_frame_ms, g_dirty_x0;
+void logo_shine(BYTE *c, int n);
 
 // FUNCTION 0x401000
 void logo_clear(void)
@@ -27,6 +29,105 @@ void logo_clear(void)
 void logo_free(void)
 {
     pict_free(&g_logo);
+}
+
+// FUNCTION 0x401020
+void logo(void)
+{
+    DWORD start, last, now;
+    PALETTEENTRY c[16], black[16];
+    int k, i, n, y, w, h;
+
+    fade_to_black(0);
+    screen_show_clear(0);
+    pict_clear(&g_logo);
+    pict_load("leaflogo.pak", "leaflogo.grp", &g_logo, 1);
+    g_logo.on = 1;
+    g_logo.mode = 0;
+    if (g_logo.data) {
+        w = g_logo.data[0];
+        h = g_logo.data[1];
+        if (g_screen_w < w) g_logo.x = -((w - g_screen_w) >> 1);
+        else g_logo.x = (g_screen_w - w) >> 1;
+        if (g_screen_h < h) g_logo.y = 0;
+        else g_logo.y = (g_screen_h - h) >> 1;
+        for (i = 0; i < 16; i++) pal_get_one(&c[i], i);
+        for (i = 0; i < 16; i++) {
+            black[i].peRed = 0;
+            black[i].peGreen = 0;
+            black[i].peBlue = 0;
+            black[i].peFlags = 1;
+            pal_set_one(i, &black[i]);
+        }
+        pal_refresh();
+        g_clear_colour = 15;
+        screen_show_clear(0);
+        g_clear_colour = 0;
+        cd_play(g_hwnd, 2, 0, 0, 0, 1);
+        timer_start(&start);
+        fade_from_black(20);
+        fade_to_white(20);
+        for (i = 0; i < 16; i++) {
+            black[i].peRed = 255;
+            black[i].peGreen = 255;
+            black[i].peBlue = 255;
+            black[i].peFlags = 1;
+            pal_set_one(i, &black[i]);
+        }
+        pal_refresh();
+        for (i = 0; i <= 4; i++) pal_set_one(i, &c[i]);
+        pal_refresh();
+        pict_show(&g_logo);
+        g_frame_ms = 0;
+        g_dirty_x0 = -1;
+        screen_blit();
+        win_idle();
+        while (timer_wait(0, start)) win_idle();
+        fade_from_white(20);
+        while (timer_wait(0, start)) win_idle();
+        timer_start(&last);
+        n = 40;
+        for (k = 0; k < 60; k++) {
+            for (i = 5; i < 15; i++) {
+                logo_shine((BYTE *)&c[i], i + k - 15);
+                pal_set_one(i, &c[i]);
+            }
+            if (n / 40 <= 1 || k == 60) {
+                pal_refresh();
+                if (g_pal_animate == 0) screen_show(0);
+            }
+            while (1) {
+                timer_start(&now);
+                if ((int)now < (int)last) last = 0;
+                if ((int)(now - last) >= 40) break;
+                win_idle();
+            }
+            n = now - last;
+            last = now;
+        }
+        while (timer_wait(7500, start)) win_idle();
+        for (k = 0; k < 170; k += 5) {
+            y = k;
+            for (i = 0; i < 5; i++) {
+                if (y >= 0) {
+                    line_draw(0, y, g_screen_w - 1, y, 0);
+                    line_draw(0, g_screen_h - y - 1, g_screen_w - 1, g_screen_h - y - 1, 0);
+                }
+                y -= 4;
+            }
+            if (k & 1) {
+                g_frame_ms = 50;
+                g_dirty_x0 = -1;
+                screen_blit();
+                win_idle();
+            }
+        }
+        while (timer_wait(9500, start)) win_idle();
+        fade_to_black(5);
+        screen_show_clear(0);
+        cd_stop(g_hwnd, 0);
+        pict_free(&g_logo);
+    }
 }
 
 // FUNCTION 0x401400

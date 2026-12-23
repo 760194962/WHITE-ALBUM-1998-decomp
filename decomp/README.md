@@ -31,14 +31,14 @@ turns into the same bytes as in the exe.
 | `day.c` | 22 | days and dates, who is met where, and which of the talks are open (`talk_ok`: a condition for each) |
 | `stage.c` | 15 | light of the screen by colour and hour, the wipes from one picture to the next, shaking |
 | `scene.c` | 178 | the calendar, love points, promises, and `scene_KK_NN`: 150 functions, each asking whether one scene of the story is due |
-| `logo.c` | 3 | the mark of the maker at the start (the show itself is still missing) |
+| `logo.c` | 4 | the mark of the maker at the start |
 | `gallery.c` | 80 | the gallery: the list of pictures seen, and its seven screens |
-| `view.c` | 11 | the picture behind the text, and the forty ways from one to the next |
-| `chara.c` | 11 | who stands in front of the picture, coming and going |
+| `view.c` | 13 | the picture behind the text, and the forty ways from one to the next |
+| `chara.c` | 12 | who stands in front of the picture, coming and going |
 | `ending.c` | 46 | the endings: those who took part, the names rolling up, lines that fade in and out |
 | `script.c` | 8 | the script of a scene: load, find a place in it, go back |
 | `save.c` | 24 | the screen of the save files |
-| `player.c` | 51 | who plays: the names, the birthday, the blood type, and all of it once more |
+| `player.c` | 52 | who plays: the names, the birthday, the blood type, and all of it once more |
 | `wipe.c` | 2 | from one picture to the next, 14 ways |
 | `talk.c` | 33 | the text window, the line and the page of text |
 | `choice.c` | 20 | the answers to choose from |
@@ -73,7 +73,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 959 of 966 functions byte for byte the same (197260 bytes). Not yet:
+- `match.py`: 964 of 971 functions byte for byte the same (202582 bytes). Not yet:
   `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
   the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
   the loop is kept on the stack in part, where the exe has it in a register),
