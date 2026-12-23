@@ -9,7 +9,7 @@
 // SYMBOL 0x406C60 demo_keys
 // SYMBOL 0x418B40 choice_wait_log
 // SYMBOL 0x419750 pick_wait
-// SYMBOL 0x419D10 f_419d10
+// SYMBOL 0x419D10 sys_menu
 // SYMBOL 0x4415A8 g_4415a8
 // SYMBOL 0x453378 g_453378
 // SYMBOL 0x453478 g_453478
@@ -38,7 +38,7 @@
 void demo_keys(int, int, int, int, int, int, int);
 int choice_wait_log(int);
 int pick_wait(int);
-int f_419d10(int);
+int sys_menu(int);
 extern int g_453668;
 extern int g_4539c8;
 extern TextBox g_453ab0;
@@ -246,7 +246,7 @@ int choice_wait(int *keys)
         }
         if ((up & 16) && g_467e0c) {
             sound_play(1, 0);
-            if (f_419d10(1)) break;
+            if (sys_menu(1)) break;
         } else if (up & 1) {
             now = choice_key(0, 1);
             sound_play(3, 0);

@@ -69,10 +69,10 @@
 // SYMBOL 0x474398 g_desktop_h
 // SYMBOL 0x47439C g_desktop_w
 // SYMBOL 0x4747AC g_menu_id
-// SYMBOL 0x422E10 f_422e10
-// SYMBOL 0x423A90 f_423a90
-// SYMBOL 0x423B40 f_423b40
-// SYMBOL 0x423C30 f_423c30
+// SYMBOL 0x422E10 state_clear
+// SYMBOL 0x423A90 parts_init
+// SYMBOL 0x423B40 parts_exit
+// SYMBOL 0x423C30 main_run
 // SYMBOL 0x426060 save_write
 
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on);
@@ -107,10 +107,10 @@ extern WNDENUMPROC g_find_proc;
 extern int    g_4712e4, g_46b1b4, g_467dac, g_472b90, g_472b8c, g_474320, g_46feb8;
 extern BYTE   g_46b1e0[];
 
-void f_422e10(void);
-void f_423a90(void);
-void f_423b40(void);
-void f_423c30(void);
+void state_clear(void);
+void parts_init(void);
+void parts_exit(void);
+void main_run(void);
 int save_write(int n, void *data);
 void font_set(char *name);
 void font_get(char *name);
@@ -160,7 +160,7 @@ void game_run(void)
     g_4712e4 = 8;
     g_4684f4 = 0;
     g_46b1b4 = 0;
-    f_423c30();
+    main_run();
     g_4712e4 = 9;
     PostMessage(g_hwnd, WM_CLOSE, 0, 0);
     win_idle();
@@ -209,15 +209,15 @@ void settings_load(void)
     g_fast_message = 0;
     if (reg_get_int(REG_KEY, "message", &v) == 0)
         g_fast_message = v;
-    f_422e10();
-    f_423a90();
+    state_clear();
+    parts_init();
 }
 
 // FUNCTION 0x438230
 void game_leave(void)
 {
     save_write(99, g_46b1e0);
-    f_423b40();
+    parts_exit();
 }
 
 /* WM_CREATE */

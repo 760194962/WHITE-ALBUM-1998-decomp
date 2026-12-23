@@ -29,15 +29,15 @@
 // SYMBOL 0x4183A0 talk_redraw
 // SYMBOL 0x418870 choice_add
 // SYMBOL 0x4194F0 pick_add
-// SYMBOL 0x41F840 f_41f840
-// SYMBOL 0x4235E0 f_4235e0
-// SYMBOL 0x423600 f_423600
-// SYMBOL 0x4237B0 f_4237b0
-// SYMBOL 0x4237E0 f_4237e0
-// SYMBOL 0x4238E0 f_4238e0
-// SYMBOL 0x4239D0 f_4239d0
-// SYMBOL 0x423A00 f_423a00
-// SYMBOL 0x423A30 f_423a30
+// SYMBOL 0x41F840 topic_test
+// SYMBOL 0x4235E0 state_show
+// SYMBOL 0x423600 state_slide
+// SYMBOL 0x4237B0 state_kind
+// SYMBOL 0x4237E0 hp_add_slow
+// SYMBOL 0x4238E0 hp_sub_slow
+// SYMBOL 0x4239D0 at_750_add
+// SYMBOL 0x423A00 at_750_sub
+// SYMBOL 0x423A30 at_750_set
 // SYMBOL 0x438BE0 f_438be0
 // SYMBOL 0x444010 g_444010
 // SYMBOL 0x464BAC g_464bac
@@ -110,15 +110,15 @@ void talk_name(int a, int b);
 void talk_redraw(void);
 int  choice_add(int a, BYTE *s);
 int  pick_add(int a, BYTE *s);
-void f_41f840(int a);
-void f_4235e0(int a);
-void f_423600(int a, int b);
-void f_4237b0(int a);
-void f_4237e0(int a);
-void f_4238e0(int a);
-void f_4239d0(int a);
-void f_423a00(int a);
-void f_423a30(int a);
+void topic_test(int a);
+void state_show(int a);
+void state_slide(int a, int b);
+void state_kind(int a);
+void hp_add_slow(int a);
+void hp_sub_slow(int a);
+void at_750_add(int a);
+void at_750_sub(int a);
+void at_750_set(int a);
 void wait_wave(int a);
 int sound_free(int a);
 void sound_load(int a, int b);
@@ -303,7 +303,7 @@ int tag_run(BYTE *s)
             if (g_471384 || g_471380 != a[0] * 1000 + g_444010[g_47175c] || a[1] == 0 || a[2] == 0) {
                 talk_close();
                 view_change(a[0] * 1000 + g_444010[g_47175c], a[1], a[2], 2, 0);
-                f_4235e0(1);
+                state_show(1);
             }
         }
     } else if (IS("mbgex", 5)) {
@@ -314,7 +314,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 || g_471380 != a[0]) {
                 view_over(a[0], a[1], 0);
-                f_4235e0(1);
+                state_show(1);
             }
         }
     } else if (IS("mbg", 3)) {
@@ -325,7 +325,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
                 view_change(a[0], a[1], a[2], a[3], 0);
-                f_4235e0(1);
+                state_show(1);
             }
         } else {
             k = numbers_read(s, a, 3);
@@ -333,7 +333,7 @@ int tag_run(BYTE *s)
                 n += k;
                 if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
                     view_change(a[0], a[1], a[2], 2, 0);
-                    f_4235e0(1);
+                    state_show(1);
                 }
             }
         }
@@ -346,7 +346,7 @@ int tag_run(BYTE *s)
             if (g_471384 || g_471380 != a[0]) {
                 talk_close();
                 view_over(a[0], a[1], 0);
-                f_4235e0(1);
+                state_show(1);
             }
         }
     } else if (IS("bgx", 3)) {
@@ -394,7 +394,7 @@ int tag_run(BYTE *s)
             if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
                 talk_close();
                 view_change(a[0], a[1], a[2], a[3], 0);
-                f_4235e0(1);
+                state_show(1);
             }
         } else {
             k = numbers_read(s, a, 3);
@@ -403,7 +403,7 @@ int tag_run(BYTE *s)
                 if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
                     talk_close();
                     view_change(a[0], a[1], a[2], 2, 0);
-                    f_4235e0(1);
+                    state_show(1);
                 }
             }
         }
@@ -430,7 +430,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
-                f_4235e0(0);
+                state_show(0);
                 view_over(a[0], a[1], 1);
             }
         }
@@ -441,7 +441,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
-                f_4235e0(0);
+                state_show(0);
                 view_change(a[0], a[1], a[2], a[3], 1);
             }
         } else {
@@ -449,7 +449,7 @@ int tag_run(BYTE *s)
             if (k) {
                 n += k;
                 if (g_471384 != 1 || g_471380 != a[0]) {
-                    f_4235e0(0);
+                    state_show(0);
                     view_change(a[0], a[1], a[2], 2, 1);
                 }
             }
@@ -462,7 +462,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
                 talk_close();
-                f_4235e0(0);
+                state_show(0);
                 view_over(a[0], a[1], 1);
             }
         }
@@ -474,7 +474,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
                 talk_close();
-                f_4235e0(0);
+                state_show(0);
                 view_change(a[0], a[1], a[2], a[3], 1);
             }
         } else {
@@ -483,7 +483,7 @@ int tag_run(BYTE *s)
                 n += k;
                 if (g_471384 != 1 || g_471380 != a[0]) {
                     talk_close();
-                    f_4235e0(0);
+                    state_show(0);
                     view_change(a[0], a[1], a[2], 2, 1);
                 }
             }
@@ -511,7 +511,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
-                f_4235e0(0);
+                state_show(0);
                 view_over(a[0], a[1], 2);
             }
         }
@@ -522,7 +522,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
-                f_4235e0(0);
+                state_show(0);
                 view_change(a[0], a[1], a[2], a[3], 2);
             }
         } else {
@@ -530,7 +530,7 @@ int tag_run(BYTE *s)
             if (k) {
                 n += k;
                 if (g_471384 != 2 || g_471380 != a[0]) {
-                    f_4235e0(0);
+                    state_show(0);
                     view_change(a[0], a[1], a[2], 2, 2);
                 }
             }
@@ -543,7 +543,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
                 talk_close();
-                f_4235e0(0);
+                state_show(0);
                 view_over(a[0], a[1], 2);
             }
         }
@@ -555,7 +555,7 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
                 talk_close();
-                f_4235e0(0);
+                state_show(0);
                 view_change(a[0], a[1], a[2], a[3], 2);
             }
         } else {
@@ -564,7 +564,7 @@ int tag_run(BYTE *s)
                 n += k;
                 if (g_471384 != 2 || g_471380 != a[0]) {
                     talk_close();
-                    f_4235e0(0);
+                    state_show(0);
                     view_change(a[0], a[1], a[2], 2, 2);
                 }
             }
@@ -591,9 +591,9 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_423600(1, a[0]);
+            state_slide(1, a[0]);
         } else {
-            f_423600(1, 0);
+            state_slide(1, 0);
         }
     } else if (IS("poff", 4)) {
         n = 4;
@@ -601,9 +601,9 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_423600(0, a[0]);
+            state_slide(0, a[0]);
         } else {
-            f_423600(0, 0);
+            state_slide(0, 0);
         }
     } else if (IS("settime", 7)) {
         n = 7;
@@ -615,19 +615,19 @@ int tag_run(BYTE *s)
         }
     } else if (IS("ton", 3)) {
         n = 3;
-        f_41f840(1);
+        topic_test(1);
     } else if (IS("toff", 4)) {
         n = 4;
-        f_41f840(0);
+        topic_test(0);
     } else if (IS("doki", 4)) {
         n = 4;
         s += n;
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_4237b0(a[0]);
+            state_kind(a[0]);
         } else {
-            f_4237b0(0);
+            state_kind(0);
         }
     } else if (IS("twait", 5)) {
         n = 5;
@@ -889,7 +889,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_hp <= 99)
-                f_4237e0(a[0]);
+                hp_add_slow(a[0]);
         }
     } else if (IS("ev_hp_sub", 9)) {
         n = 9;
@@ -898,7 +898,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_hp >= 0)
-                f_4238e0(a[0]);
+                hp_sub_slow(a[0]);
         }
     } else if (IS("ev_hp_set", 9)) {
         n = 9;
@@ -909,22 +909,22 @@ int tag_run(BYTE *s)
             if (a[0] > 99)
                 a[0] = 99;
             if (g_hp > a[0])
-                f_4238e0(g_hp - a[0]);
+                hp_sub_slow(g_hp - a[0]);
             else if (g_hp < a[0])
-                f_4237e0(a[0] - g_hp);
+                hp_add_slow(a[0] - g_hp);
         }
     } else if (IS("ev_hp_half", 10)) {
         n = 10;
         k = g_hp / 2;
         if (k)
-            f_4238e0(k);
+            hp_sub_slow(k);
     } else if (IS("ev_krm_add", 10)) {
         n = 10;
         s += n;
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_4239d0(a[0]);
+            at_750_add(a[0]);
         }
     } else if (IS("ev_krm_sub", 10)) {
         n = 10;
@@ -932,7 +932,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_423a00(a[0]);
+            at_750_sub(a[0]);
         }
     } else if (IS("ev_krm_set", 10)) {
         n = 10;
@@ -940,11 +940,11 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_423a30(a[0]);
+            at_750_set(a[0]);
         }
     } else if (IS("ev_krm_lie", 10)) {
         n = 10;
-        f_4239d0((g_471754 + 3) * g_471754);
+        at_750_add((g_471754 + 3) * g_471754);
     } else if (IS("ev_exp_add", 10)) {
         n = 10;
         s += n;

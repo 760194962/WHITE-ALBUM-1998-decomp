@@ -81,15 +81,15 @@ void talk_name(int a, int b) { called(0x418000, 2, &a); }
 void talk_redraw(void) { called(0x4183a0, 0, 0); }
 int choice_add(int a, BYTE *s) { called(0x418870, 2, &a); return 3; }
 int pick_add(int a, BYTE *s) { called(0x4194f0, 2, &a); return 5; }
-void f_41f840(int a) { called(0x41f840, 1, &a); }
-void f_4235e0(int a) { called(0x4235e0, 1, &a); }
-void f_423600(int a, int b) { called(0x423600, 2, &a); }
-void f_4237b0(int a) { called(0x4237b0, 1, &a); }
-void f_4237e0(int a) { called(0x4237e0, 1, &a); }
-void f_4238e0(int a) { called(0x4238e0, 1, &a); }
-void f_4239d0(int a) { called(0x4239d0, 1, &a); }
-void f_423a00(int a) { called(0x423a00, 1, &a); }
-void f_423a30(int a) { called(0x423a30, 1, &a); }
+void topic_test(int a) { called(0x41f840, 1, &a); }
+void state_show(int a) { called(0x4235e0, 1, &a); }
+void state_slide(int a, int b) { called(0x423600, 2, &a); }
+void state_kind(int a) { called(0x4237b0, 1, &a); }
+void hp_add_slow(int a) { called(0x4237e0, 1, &a); }
+void hp_sub_slow(int a) { called(0x4238e0, 1, &a); }
+void at_750_add(int a) { called(0x4239d0, 1, &a); }
+void at_750_sub(int a) { called(0x423a00, 1, &a); }
+void at_750_set(int a) { called(0x423a30, 1, &a); }
 void chk_wait_wave(int a) { called(0x4250a0, 1, &a); }
 int chk_sound_free(int a) { called(0x425820, 1, &a); return 0; }
 void chk_sound_load(int a, int b) { called(0x4258b0, 2, &a); }
@@ -112,9 +112,9 @@ static struct { DWORD at; void *f; } g_called[] = {
     { 0x40c6a0, date_set }, { 0x40c740, talks_more }, { 0x40c7b0, at_754_add }, { 0x40c7d0, at_754_sub },
     { 0x40c7f0, love_add }, { 0x40c830, love_sub }, { 0x40c860, love_add_by }, { 0x40c8d0, love_sub_by },
     { 0x40ccd0, stage_open }, { 0x417e40, talk_close }, { 0x418000, talk_name }, { 0x4183a0, talk_redraw },
-    { 0x418870, choice_add }, { 0x4194f0, pick_add }, { 0x41f840, f_41f840 }, { 0x4235e0, f_4235e0 },
-    { 0x423600, f_423600 }, { 0x4237b0, f_4237b0 }, { 0x4237e0, f_4237e0 }, { 0x4238e0, f_4238e0 },
-    { 0x4239d0, f_4239d0 }, { 0x423a00, f_423a00 }, { 0x423a30, f_423a30 }, { 0x4250a0, chk_wait_wave },
+    { 0x418870, choice_add }, { 0x4194f0, pick_add }, { 0x41f840, topic_test }, { 0x4235e0, state_show },
+    { 0x423600, state_slide }, { 0x4237b0, state_kind }, { 0x4237e0, hp_add_slow }, { 0x4238e0, hp_sub_slow },
+    { 0x4239d0, at_750_add }, { 0x423a00, at_750_sub }, { 0x423a30, at_750_set }, { 0x4250a0, chk_wait_wave },
     { 0x425820, chk_sound_free }, { 0x4258b0, chk_sound_load }, { 0x425980, chk_sound_play }, { 0x428e20, chk_snow_rate },
     { 0x428e60, chk_snow_start }, { 0x428f90, chk_snow_stop }, { 0x429700, chk_rain_rate }, { 0x429740, chk_rain_start },
     { 0x429840, chk_rain_stop }, { 0x429fe0, chk_blow_rate }, { 0x42a020, chk_blow_start }, { 0x42a150, chk_blow_stop },
@@ -125,10 +125,10 @@ static struct { DWORD at; void *f; } g_called[] = {
 /* Pictures, screen, palette, sound and CD are only linked in; match.py checks them. */
 void chk_pal_load_num(char *pak, char *fmt, int n, int now) {}
 void chk_frame_show(int a, int b, int c, int d, int e, int f) {}
-void f_422e10(void) {}
-void f_423a90(void) {}
-void f_423b40(void) {}
-void f_423c30(void) {}
+void state_clear(void) {}
+void parts_init(void) {}
+void parts_exit(void) {}
+void main_run(void) {}
 void gal_draw(void) {}
 void view_draw(void) {}
 void card_draw(void) {}
@@ -149,18 +149,18 @@ void talk_draw(void) {}
 void pages_draw(void) {}
 void choice_draw(void) {}
 void pick_draw(void) {}
-void f_419a50(void) {}
-void f_41f040(void) {}
-void f_41f0b0(void) {}
-void f_41f2a0(void) {}
-void f_420870(void) {}
-void f_420e20(int x0, int y0, int x1, int y1, int draw) {}
-void f_422910(void) {}
-void f_4231a0(void) {}
-void f_423410(int x0, int y0, int x1, int y1, int draw) {}
+void sys_draw(void) {}
+void op_effects(void) {}
+void op_draw(void) {}
+void topic_draw(void) {}
+void week_draw(void) {}
+void week_redraw(int x0, int y0, int x1, int y1, int draw) {}
+void answer_draw(void) {}
+void state_draw(void) {}
+void state_redraw(int x0, int y0, int x1, int y1, int draw) {}
 void f_437d20(int slot, int rank, int c) {}
 static int g_original;      /* which version runs */
-void f_41a6f0(void)         /* drawing of one part of the game: write down the effect */
+void room_draw(void)         /* drawing of one part of the game: write down the effect */
 {
     int v[2];
 
@@ -652,7 +652,7 @@ static void check_frame(void)
     int  v[6], k, i, n, wave, start, from, to, frames = 0;
     DWORD end;
 
-    jump_to(0x41a6f0, f_41a6f0); jump_to(0x406ed0, end_step);
+    jump_to(0x41a6f0, room_draw); jump_to(0x406ed0, end_step);
     f[0][0] = effect_run; f[0][1] = effect_run_wave; f[1][0] = o_effect_run; f[1][1] = o_effect_run_wave;
     g_part = IMG32(0x46fea8) = 9;
     for (k = 0; k < 2500; k++) {

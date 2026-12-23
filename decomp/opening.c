@@ -1,0 +1,808 @@
+/* The opening: pictures and scrolls that keep to the place in the music. A key ends it: g_457e44. */
+#include "wa.h"
+#include "font.h"
+#include "line.h"
+#include "game.h"
+#include "effect.h"
+#include "frame.h"
+#include "weather.h"
+
+typedef struct {            /* a picture, and how it changes */
+    int n;                  /* number of the file */
+    int kind, step, dir;    /* see screen_wipe in wipe.c; -1: not drawn */
+    int at_10, at_14, at_18;
+} Change;
+
+// SYMBOL 0x438BE0 nothing
+// SYMBOL 0x41DA60 op_shake
+// SYMBOL 0x441EA8 g_441ea8
+// SYMBOL 0x441EE8 g_441ee8
+// SYMBOL 0x4579A8 g_4579a8
+// SYMBOL 0x4579B0 g_4579b0
+// SYMBOL 0x457AE8 g_457ae8
+// SYMBOL 0x457AF0 g_457af0
+// SYMBOL 0x457CF8 g_457cf8
+// SYMBOL 0x457CFC g_457cfc
+// SYMBOL 0x457D00 g_457d00
+// SYMBOL 0x457D04 g_457d04
+// SYMBOL 0x457D08 g_457d08
+// SYMBOL 0x457D10 g_457d10
+// SYMBOL 0x457D14 g_457d14
+// SYMBOL 0x457D18 g_457d18
+// SYMBOL 0x457D1C g_457d1c
+// SYMBOL 0x457D20 g_457d20
+// SYMBOL 0x457D28 g_457d28
+// SYMBOL 0x457E40 g_457e40
+// SYMBOL 0x457E44 g_457e44
+// SYMBOL 0x457E48 g_457e48
+// SYMBOL 0x457E4C g_457e4c
+// SYMBOL 0x4684F4 g_4684f4
+// SYMBOL 0x468900 g_468900
+// SYMBOL 0x471334 g_scroll_y
+
+void nothing(void);
+void op_shake(int, int, int, int, int, int);
+extern Data g_4579a8;
+extern Pict g_4579b0[6];
+extern Pict g_457af0[10];
+extern int g_457e4c;
+extern int g_4684f4;
+extern int g_468900;
+extern int g_scroll_y;
+extern BYTE g_down;
+extern BYTE g_held;
+extern int g_pal_state;
+extern int g_part;
+extern BYTE g_up;
+int cd_before(DWORD t);
+void input_reset(int pad);
+void input_take(BYTE *held, BYTE *down, BYTE *up);
+extern Change g_457d28[10];
+extern int g_441ea8[16], g_441ee8[16];
+extern int g_457e44, g_457e48, g_457d10, g_457d14, g_457d18, g_457d1c, g_457d20, g_457e40, g_457cf8, g_457cfc, g_457d00, g_457d04, g_457d08;
+extern BYTE g_457ae8;
+void wipe_color(BYTE c, int kind, int n, int dir, int at_4, int at_5, int at_6);
+void tint_next(int);
+
+
+// FUNCTION 0x41D6B0
+void op_change_clear(int a1)
+{
+    g_457d28[a1].kind = 0;
+}
+
+// FUNCTION 0x41D6D0
+void op_clear(void)
+{
+    int i;
+
+    pict_clear_n(&g_457af0[0], 10);
+    pict_clear_n(&g_4579b0[0], 6);
+    data_clear(&g_4579a8);
+    for (i = 0; i < 10; i++) {
+        op_change_clear(i);
+    }
+    g_457e40 = 0;
+    g_457e48 = 0;
+}
+
+// FUNCTION 0x41D730
+void op_free(void)
+{
+    pict_free_n(&g_457af0[0], 10);
+    pict_free_n(&g_4579b0[0], 6);
+    data_free(&g_4579a8);
+}
+
+// FUNCTION 0x41D760
+void op_move(int a1, int a2)
+{
+    mem_copy(&g_457d28[a1], &g_457d28[a2], 28);
+    op_change_clear(a2);
+    pict_free(&g_457af0[a1]);
+    mem_copy(&g_457af0[a1], &g_457af0[a2], 52);
+    pict_clear(&g_457af0[a2]);
+}
+
+// FUNCTION 0x41D7E0
+void op_load(int a1, int a2)
+{
+    pict_load_n(&g_457af0[a1], "waop.pak", "n2op%03d.grp", a2, 0);
+    g_457d28[a1].n = a2;
+}
+
+// FUNCTION 0x41D820
+void op_load_small(int a1, int a2)
+{
+    pict_load_n(&g_4579b0[a1], "waop.pak", "n2op%03d.grp", a2, 0);
+}
+
+// FUNCTION 0x41D850
+void op_load_text(int a1)
+{
+    data_load_n(&g_4579a8, "waop.pak", "n2opa%03d.gad", a1, 0);
+}
+
+// FUNCTION 0x41D870
+void op_palette(int a1, int a2)
+{
+    if (a2 == 2) {
+        pal_load_n("waop.pak", "n2op%03d.grp", a1, 1);
+        return;
+    }
+    pal_load_n("waop.pak", "n2op%03d.grp", a1, 0);
+    pal_changed(a2);
+}
+
+// FUNCTION 0x41D8C0
+void op_drop(int a1)
+{
+    pict_free(&g_457af0[a1]);
+    g_457af0[a1].data = 0;
+    g_457af0[a1].on = 0;
+    g_457af0[a1].x = 0;
+    g_457af0[a1].y = 0;
+    g_457af0[a1].pattern = -1;
+    g_457af0[a1].under = -1;
+}
+
+// FUNCTION 0x41D910
+int op_skip(void)
+{
+    input_take(&g_held, &g_down, &g_up);
+    if ((g_up & 32)) {
+        g_457e44 = 1;
+        return 1;
+    }
+    if ((g_up & 16)) {
+        g_457e44 = 1;
+        return 1;
+    }
+    return 0;
+}
+
+// FUNCTION 0x41D950
+void op_until(int a1)
+{
+    int n;
+
+    if (g_457e44 == 0) {
+        while (1) {
+            if (cd_before(a1) == 0) break;
+            n = op_skip();
+            if (n) break;
+            frame_show(-1, n, n, n, n, n);
+            continue;
+        }
+    }
+}
+
+// FUNCTION 0x41D990
+void op_step(int *v, int ms, int step, int to)
+{
+    int n;
+    DWORD t;
+
+    if (*v != to && step > 0) {
+        n = (*v > to);
+        t = 0;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        while (1) {
+            if (timer_wait(ms, t) == 0) {
+                if (n == 0) {
+                    *v = *v + step;
+                    if (*v >= to) break;
+L_41da09:
+                    timer_start(&t);
+                    g_4684f4 = 1;
+L_41da20:
+                    frame_show(-1, 0, 0, 0, 0, 0);
+                    if (op_skip() == 0) continue;
+                } else {
+                    *v = *v - step;
+                    if (*v <= to) break;
+                    goto L_41da09;
+                }
+            } else {
+                goto L_41da20;
+            }
+            break;
+        }
+        frame_show(-1, 0, 0, 0, 1, 0);
+    }
+}
+
+// FUNCTION 0x41DBF0
+void op_fade(int ms)
+{
+    DWORD old, now;
+    int step, level;
+    HDC dc;
+
+    dc = GetDC(g_hwnd);
+    if (ms == 0) {
+        pal_fade(dc, 255);
+    } else {
+        step = ms / 255;
+        if (step == 0) step = 1;
+        level = 0;
+        timer_start(&old);
+        while (1) {
+            timer_start(&now);
+            if ((int)now < (int)old) now = old;
+            level += (int)(now - old) / step;
+            pal_fade(dc, level);
+            frame_show(0, 0, 0, 0, 0, 0);
+            old = now;
+            if (level >= 255) break;
+            if (op_skip()) break;
+        }
+    }
+    ReleaseDC(g_hwnd, dc);
+}
+
+// FUNCTION 0x41DCC0
+void op_scroll(int ms, int *v, int to)
+{
+    DWORD old, now;
+    int down, speed, sum, n;
+
+    if (*v != to) {
+        if (ms == 0) {
+            *v = to;
+            frame_show(-1, 0, 0, 0, 1, 0);
+            return;
+        }
+        if (*v <= to) {
+            down = 0;
+            n = to - *v;
+        } else {
+            n = *v - to;
+            down = 1;
+        }
+        speed = (n << 10) / ms;
+        if (speed == 0) speed = 1;
+        sum = 0;
+        timer_start(&old);
+        frame_show(-1, 0, 0, 0, 1, 0);
+        while (1) {
+            timer_start(&now);
+            if ((int)now < (int)old) now = old;
+            sum += (now - old) * speed;
+            old = now;
+            if (sum >= 256) {
+                if (down == 0) *v += sum >> 10;
+                else *v -= sum >> 10;
+                g_4684f4 = 1;
+                sum %= 1024;
+            }
+            if (down == 0) {
+                if (*v >= to) break;
+            } else {
+                if (*v <= to) break;
+            }
+            g_scroll_y = *v;
+            frame_show(-1, 0, 0, 0, 0, 0);
+            if (op_skip()) goto end;
+        }
+        *v = to;
+        g_scroll_y = to;
+        frame_show(-1, 0, 0, 0, 1, 0);
+end:
+        g_scroll_y = 0;
+    }
+}
+
+// FUNCTION 0x41DE20
+void op_scroll_fade(int ms, int *v, int to, int in, int out)
+{
+    DWORD old, now;
+    int down, speed, sum, n, last, all, end, stage, level;
+    HDC dc;
+
+    if (*v != to) {
+        if (ms == 0) {
+            *v = to;
+            frame_show(-1, 0, 0, 0, 1, 0);
+            return;
+        }
+        if (*v <= to) {
+            down = 0;
+            n = to - *v;
+        } else {
+            down = 1;
+            n = *v - to;
+        }
+        speed = (n << 10) / ms;
+        if (speed == 0) speed = 1;
+        last = 0;
+        if (out == 0) last = 1;
+        all = 0;
+        end = ms - out;
+        if (end <= 0) end = ms - 1;
+        if (in > out) in = 0;
+        in = in / 255;
+        out = out / 255;
+        if (in == 0) in = 1;
+        if (out == 0) out = 1;
+        level = 0;
+        stage = 0;
+        sum = 0;
+        timer_start(&old);
+        frame_show(-1, 0, 0, 0, 1, 0);
+        while (1) {
+            timer_start(&now);
+            if ((int)now < (int)old) now = old;
+            all += now - old;
+            if (stage == 0) {
+                dc = GetDC(g_hwnd);
+                level += (int)(now - old) / in;
+                pal_fade(dc, level);
+                if (level >= 255) stage = last ? 3 : 1;
+                ReleaseDC(g_hwnd, dc);
+            } else if (stage == 1) {
+                if (end <= all) {
+                    level = 0;
+                    pal_fade_start();
+                    pal_mask_all(1);
+                    pal_tint_next(255, 1, 1, 1, 1);
+                    stage = 2;
+                }
+            }
+            if (stage == 2) {
+                dc = GetDC(g_hwnd);
+                level += (int)(now - old) / out;
+                pal_fade(dc, level);
+                if (level >= 255) stage = 3;
+                ReleaseDC(g_hwnd, dc);
+            }
+            sum += (now - old) * speed;
+            old = now;
+            if (sum >= 256) {
+                if (down == 0) *v += sum >> 10;
+                else *v -= sum >> 10;
+                g_4684f4 = 1;
+                sum %= 1024;
+            }
+            if (stage == 3) {
+                if (down == 0) {
+                    if (*v >= to) break;
+                } else {
+                    if (*v <= to) break;
+                }
+            }
+            g_scroll_y = *v;
+            frame_show(-1, 0, 0, 0, 0, 0);
+            if (op_skip()) goto end;
+        }
+        *v = to;
+        g_scroll_y = to;
+        frame_show(-1, 0, 0, 0, 1, 0);
+end:
+        g_scroll_y = 0;
+    }
+}
+
+// FUNCTION 0x41E100
+void op_hide(int n)
+{
+    if (g_457e44 == 0) {
+        g_457e40 = 12;
+        g_457ae8 = 2;
+        g_457af0[n].on = 0;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        op_drop(n);
+    }
+}
+
+// FUNCTION 0x41E150
+void op_from_white(int n)
+{
+    if (g_457e44 == 0) {
+        g_457e40 = 12;
+        g_457ae8 = 2;
+        g_457af0[n].on = 1;
+        op_palette(g_457d28[n].n, 1);
+        pal_fade_start();
+        pal_mask_all(1);
+        pal_tint_next(255, 1, 1, 1, 1);
+        op_fade(0);
+        g_457e40 = 0;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        pal_fade_start();
+        pal_mask_all(1);
+    }
+}
+
+// FUNCTION 0x41E200
+void op_show(int a1, int a2)
+{
+    if (g_457e44 == 0) {
+        if (a2) op_palette(g_457d28[a1].n, 1);
+        g_457e40 = 0;
+        g_457af0[a1].on = 1;
+        frame_show(-1, 0, 0, 0, 1, 0);
+    }
+}
+
+// FUNCTION 0x41E260
+void op_dim(int ms, int white)
+{
+    if (g_457e44 == 0) {
+        pal_fade_start();
+        pal_mask_all(1);
+        pal_tint_next(255, 1, 1, 1, white);
+        op_fade(ms);
+        g_457e40 = 12;
+        g_457ae8 = white + 1;
+        frame_show(-1, 0, 0, 0, 1, 0);
+    }
+}
+
+// FUNCTION 0x41E2D0
+void op_fade_out(int n, int ms, int white)
+{
+    if (g_457e44 == 0) {
+        pal_fade_start();
+        pal_mask_all(1);
+        pal_tint_next(255, 1, 1, 1, white);
+        op_fade(ms);
+        g_457e40 = 12;
+        g_457ae8 = white + 1;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        op_drop(n);
+    }
+}
+
+// FUNCTION 0x41E350
+void op_fade_in(int n, int ms, int white)
+{
+    if (g_457e44 == 0) {
+        op_palette(g_457d28[n].n, 1);
+        pal_fade_start();
+        pal_mask_all(1);
+        pal_tint_next(255, 1, 1, 1, white);
+        op_fade(0);
+        g_457e40 = 0;
+        g_457af0[n].on = 1;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        pal_fade_start();
+        pal_mask_all(1);
+        op_fade(ms);
+    }
+}
+
+// FUNCTION 0x41E400
+void op_next(int from, int to, int white)
+{
+    op_hide(from);
+    op_fade_in(to, 100, 1);
+}
+
+// FUNCTION 0x41E420
+void op_wave_out(int n)
+{
+    if (g_457e44 == 0) {
+        tint_next(1);
+        g_457e48 = 7;
+        op_shake(4, 0, 640, 2, 0, 0);
+        g_457e48 = 0;
+        g_457e40 = 12;
+        g_457af0[n].on = 0;
+        g_457ae8 = 2;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        op_drop(n);
+    }
+}
+
+// FUNCTION 0x41E4B0
+void op_wave_in(int a1)
+{
+    if (g_457e44 == 0) {
+        op_palette(g_457d28[a1].n, 1);
+        op_dim(0, 1);
+        tint_next(0);
+        g_457e40 = 0;
+        g_457e48 = 7;
+        g_457af0[a1].on = 1;
+        op_shake(4, 640, 0, 2, 640, 1);
+        g_457e48 = 0;
+        frame_show(-1, 0, 0, 0, 1, 0);
+    }
+}
+
+// FUNCTION 0x41E550
+int op_dancers(int from, int to)
+{
+    int i, stage;
+    DWORD old, last;
+
+    if (g_457e44) return 0;
+    g_457e4c = 0;
+    stage = 0;
+    last = 0;
+    i = 0;
+    g_457af0[1].data = g_4579b0[g_441ea8[0]].data;
+    g_457d28[1].n = g_441ea8[0] + 21;
+    op_next(0, 1, 2);
+    g_457af0[1].pattern = -1;
+    g_457af0[1].under = -1;
+    timer_start(&old);
+    g_457af0[2].data = g_457af0[1].data;
+    g_457d28[2].n = g_457d28[1].n;
+    g_457af0[2].pattern = 4;
+    g_457af0[2].under = i;
+    g_457af0[2].on = 1;
+    while (1) {
+        if (timer_wait(g_441ee8[i], old) == 0) {
+            g_457af0[2].data = g_457af0[1].data;
+            g_457d28[2].n = g_457d28[1].n;
+            timer_start(&old);
+            i++;
+            if (i == 16) i = 0;
+            g_457af0[1].data = g_4579b0[g_441ea8[i]].data;
+            g_457d28[1].n = g_441ea8[i] + 21;
+            g_4684f4 = 1;
+        }
+        if (stage == 0) {
+            if (cd_before(from) == 0) stage = 1;
+        } else if (stage == 2) {
+            if (cd_before(to) == 0) break;
+        }
+        if (stage && g_457e4c < 4 && timer_wait(150, last) == 0) {
+            timer_start(&last);
+            g_457e4c++;
+            if (g_457e4c == 4) stage = 2;
+            g_4684f4 = 1;
+        }
+        if (op_skip()) break;
+        frame_show(-1, 0, 0, 0, 0, 0);
+    }
+    g_457af0[2].pattern = -1;
+    g_457af0[2].under = -1;
+    op_drop(1);
+    op_drop(2);
+    return i;
+}
+
+// FUNCTION 0x41E720
+void op_play(void)
+{
+    if (g_457e44 == 0) {
+        op_load(0, 0);
+        op_palette(0, 1);
+        op_load(1, 18);
+        op_load(2, 2);
+        op_load(3, 3);
+        op_load(4, 4);
+        op_load(5, 26);
+        snow_start(0, 640);
+    }
+    op_show(0, 1);
+    op_until(2000);
+    snow_rate(100);
+    op_until(8700);
+    if (g_457e44 == 0) {
+        g_457af0[1].on = 1;
+        g_457d28[1].kind = 13;
+        g_457d28[1].step = 0;
+        g_457d28[1].dir = 0;
+        op_step(&g_457d28[1].step, 30, 2, 100);
+        op_drop(0);
+        g_457d28[1].kind = 0;
+    }
+    op_until(13300);
+    if (g_457e44 == 0) {
+        g_457af0[2].on = 1;
+        g_457d28[2].kind = 1;
+        g_457d28[2].step = 8;
+        op_step(&g_457d28[2].step, 60, 1, 0);
+        op_drop(1);
+        g_457d28[2].kind = 0;
+    }
+    op_until(26700);
+    op_fade_out(2, 0, 0);
+    if (g_457e44 == 0) snow_stop(0);
+    op_fade_in(3, 300, 0);
+    op_until(27600);
+    if (g_457e44 == 0) {
+        g_457e40 = 8;
+        g_457ae8 = 1;
+        g_457cf8 = 0;
+        op_step(&g_457cf8, 30, 1, 28);
+        op_drop(3);
+        if (g_457e44 == 0) {
+            op_palette(4, 1);
+            g_457af0[4].on = 1;
+            g_457e40 = 8;
+            g_457ae8 = 1;
+            g_457cf8 = 28;
+            op_step(&g_457cf8, 30, 1, 0);
+            g_457e40 = 0;
+            frame_show(-1, 0, 0, 0, 1, 0);
+            if (g_457e44 == 0) {
+                g_457af0[5].on = 1;
+                g_457d28[5].kind = 1;
+                g_457d28[5].step = 8;
+                op_step(&g_457d28[5].step, 60, 1, 0);
+                op_drop(4);
+                g_457d28[5].kind = 0;
+                if (g_457e44 == 0) {
+                    op_move(3, 5);
+                    op_load(4, 4);
+                    op_load(5, 5);
+                    op_load(6, 7);
+                }
+            }
+        }
+    }
+    op_until(36500);
+    if (g_457e44 == 0) {
+        g_457af0[4].on = 1;
+        g_457d28[4].kind = 1;
+        g_457d28[4].step = 8;
+        op_step(&g_457d28[4].step, 60, 1, 0);
+        op_drop(3);
+        g_457d28[4].kind = 0;
+    }
+    op_until(38000);
+    op_fade_out(4, 2, 1);
+    op_from_white(5);
+    if (g_457e44 == 0) op_scroll_fade(9000, &g_457af0[5].x, -639, 1500, 1500);
+    op_hide(5);
+    op_fade_in(6, 100, 1);
+    if (g_457e44 == 0) op_load(7, 6);
+    op_until(56500);
+    op_wave_out(6);
+    op_wave_in(7);
+    if (g_457e44 == 0) {
+        op_load(0, 9);
+        op_load(1, 10);
+        op_load(2, 11);
+        op_load(3, 19);
+    }
+    op_until(65000);
+    op_hide(7);
+    if (g_457e44 == 0) {
+        op_palette(9, 1);
+        pal_fade_start();
+        pal_mask_all(1);
+        pal_mask_range(0, 7, 0);
+        pal_tint_next(140, 1, 1, 1, 0);
+        op_fade(0);
+    }
+    op_show(0, 0);
+    if (g_457e44 == 0) {
+        pal_fade_start();
+        op_fade(50);
+    }
+    op_until(0x10040);
+    op_hide(0);
+    op_show(1, 1);
+    if (g_457e44 == 0) {
+        g_457af0[1].on = 0;
+        g_457af0[2].on = 1;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        g_457af0[2].on = 0;
+        g_457af0[3].on = 1;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        op_drop(1);
+        op_drop(2);
+        op_move(2, 3);
+        op_load(3, 12);
+        op_load(4, 13);
+    }
+    op_until(0x10298);
+    op_hide(2);
+    op_show(3, 1);
+    op_until(0x10680);
+    if (g_457e44 == 0) {
+        g_457af0[4].on = 1;
+        g_457d28[4].kind = 10;
+        g_457d28[4].step = 0;
+        op_step(&g_457d28[4].step, 30, 1, 28);
+        g_457d28[4].kind = 0;
+        op_drop(3);
+        if (g_457e44 == 0) op_load(5, 14);
+    }
+    op_until(0x1174c);
+    op_next(4, 5, 2);
+    if (g_457e44 == 0) op_load(6, 15);
+    op_until(0x12ad4);
+    op_next(5, 6, 2);
+    if (g_457e44 == 0) op_load(7, 16);
+    op_until(0x13f24);
+    op_next(6, 7, 2);
+    if (g_457e44 == 0) {
+        op_load(8, 17);
+        g_457af0[8].y = -480;
+    }
+    op_until(0x151e4);
+    op_hide(7);
+    op_from_white(8);
+    if (g_457e44 == 0) {
+        op_scroll_fade(7000, &g_457af0[8].y, 0, 1500, 0);
+        op_move(0, 8);
+        if (g_457e44 == 0) {
+            op_load_small(0, 21);
+            op_load_small(1, 22);
+            op_load_small(2, 23);
+            op_load_small(3, 24);
+            op_load_small(4, 25);
+            op_load_text(0);
+        }
+    }
+    op_until(0x1750c);
+    if (g_457e44 == 0) op_dancers(0x186a0, 0x188f8);
+    op_fade_out(1, 1500, 0);
+    if (g_457e44 == 0) {
+        pict_free(&g_4579b0[0]);
+        pict_free(&g_4579b0[1]);
+        pict_free(&g_4579b0[2]);
+        pict_free(&g_4579b0[3]);
+        pict_free(&g_4579b0[4]);
+        data_free(&g_4579a8);
+        if (g_457e44 == 0) {
+            op_load(0, 20);
+            g_457af0[0].y = -960;
+        }
+    }
+    op_until(0x194b0);
+    if (g_457e44 == 0) {
+        g_game.at_471428 = 2;
+        blow_start(0, 240);
+    }
+    op_fade_in(0, 1500, 0);
+    if (g_457e44 == 0) blow_rate(60);
+    op_until(0x19ce4);
+    if (g_457e44 == 0) op_scroll(16500, &g_457af0[0].y, 0);
+    op_until(0x1e848);
+    op_fade_out(0, 2000, 1);
+    op_until(0x1fbd0);
+}
+
+// FUNCTION 0x41EEE0
+void opening(void)
+{
+    char n[6004];
+    int m;
+
+    cursor_show(0);
+    g_468900 = 3;
+    op_clear();
+    g_457e44 = 0;
+    mem_copy(n, &g_game.head[0], 6004);
+    m = g_part;
+    g_part = 10;
+    snow_load();
+    nothing();
+    blow_load();
+    fade_to_black(10);
+    screen_show_clear(0);
+    pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
+    g_game.at_471428 = 0;
+    g_pal_state = 1;
+    pal_refresh();
+    cd_play(g_hwnd, 3, 0, 0, 0, 1);
+    input_reset(0);
+    op_play();
+    fade_to_black(10);
+    screen_show_clear(0);
+    cd_stop(g_hwnd, 0);
+    op_free();
+    g_scroll_y = 0;
+    snow_stop(0);
+    rain_stop(0);
+    blow_stop(0);
+    g_part = m;
+    mem_copy(&g_game.head[0], n, 6004);
+    g_468900 = -1;
+    cursor_show(1);
+}
+
+// FUNCTION 0x41F040
+void op_effects(void)
+{
+    screen_effect(g_457e48, g_457d10, g_457d14, g_457d18, g_457d1c, g_457d20);
+    wipe_color(g_457ae8, g_457e40, g_457cf8, g_457cfc, g_457d00, g_457d04, g_457d08);
+}

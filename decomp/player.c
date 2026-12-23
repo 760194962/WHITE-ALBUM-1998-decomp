@@ -7,14 +7,13 @@
 #include "effect.h"
 #include "frame.h"
 
-// SYMBOL 0x414840 sum_keys
 // SYMBOL 0x415340 birth_keys
 // SYMBOL 0x415630 birth_run
-// SYMBOL 0x41B300 f_41b300
-// SYMBOL 0x41B3F0 f_41b3f0
-// SYMBOL 0x41B4F0 f_41b4f0
-// SYMBOL 0x41BE20 f_41be20
-// SYMBOL 0x41D190 f_41d190
+// SYMBOL 0x41B300 kana_clear
+// SYMBOL 0x41B3F0 kana_free
+// SYMBOL 0x41B4F0 kana_make
+// SYMBOL 0x41BE20 kana_draw
+// SYMBOL 0x41D190 kana_run
 // SYMBOL 0x4405E0 g_4405e0
 // SYMBOL 0x4405E4 g_4405e4
 // SYMBOL 0x4405E8 g_4405e8
@@ -34,6 +33,9 @@
 // SYMBOL 0x440D20 g_440d20
 // SYMBOL 0x440D40 g_440d40
 // SYMBOL 0x440D60 g_440d60
+// SYMBOL 0x440D80 g_440d80
+// SYMBOL 0x440DA0 g_440da0
+// SYMBOL 0x440DC0 g_440dc0
 // SYMBOL 0x440EA0 g_440ea0
 // SYMBOL 0x440ED0 g_440ed0
 // SYMBOL 0x440ED4 g_440ed4
@@ -115,11 +117,11 @@
 void sum_keys(void);
 void birth_keys(void);
 int birth_run(void);
-void f_41b300(void);
-void f_41b3f0(void);
-void f_41b4f0(void);
-void f_41be20(void);
-int f_41d190(int, int);
+void kana_clear(void);
+void kana_free(void);
+void kana_make(void);
+void kana_draw(void);
+int kana_run(int, int);
 extern int g_4405e0[];
 extern int g_4405e4[];
 extern int g_4405e8[];
@@ -171,13 +173,12 @@ extern int g_452a04;
 extern int g_452a08;
 extern Layer g_452a10[1];
 extern int g_452a2c;
-extern int g_452a30;
 extern int g_452a34;
 extern int g_452a38;
 extern int g_452a3c;
 extern int g_452a40;
-extern int g_452c08;
-extern int g_452c0c;
+extern int g_452c0c, g_452c08, g_452a30;
+extern int g_440d80[][1], g_440da0[], g_440dc0[];
 extern int g_452c10;
 extern int g_452c50;
 extern int g_452c58;
@@ -423,7 +424,7 @@ void player_clear(void)
     blood_clear();
     sum_clear();
     birth_clear();
-    f_41b300();
+    kana_clear();
     pict_clear(&g_451cf0);
     g_451d24 = 0;
 }
@@ -436,7 +437,7 @@ void player_free(void)
     blood_free();
     sum_free();
     birth_free();
-    f_41b3f0();
+    kana_free();
     pict_free(&g_451cf0);
     g_451d24 = 0;
 }
@@ -449,7 +450,7 @@ void player_make(void)
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 1, 0);
     pal_changed(0);
-    f_41b4f0();
+    kana_make();
 }
 
 // FUNCTION 0x413770
@@ -462,7 +463,7 @@ void player_draw(void)
         blood_draw();
         sum_draw();
         birth_draw();
-        f_41be20();
+        kana_draw();
         return;
     }
 }
@@ -500,10 +501,10 @@ int player_run(void)
     while (1) {
         if (step == -1) break;
         switch (step) {
-        case 0: r = f_41d190(0, g_game.names[0]); if (r) step = 1; else step = -1; break;
-        case 1: r = f_41d190(1, g_game.names[1]); if (r) step = 2; else step = 0; break;
-        case 2: r = f_41d190(2, g_game.names[2]); if (r) step = 3; else step = 1; break;
-        case 3: r = f_41d190(3, g_game.names[3]); if (r) step = 4; else step = 2; break;
+        case 0: r = kana_run(0, g_game.names[0]); if (r) step = 1; else step = -1; break;
+        case 1: r = kana_run(1, g_game.names[1]); if (r) step = 2; else step = 0; break;
+        case 2: r = kana_run(2, g_game.names[2]); if (r) step = 3; else step = 1; break;
+        case 3: r = kana_run(3, g_game.names[3]); if (r) step = 4; else step = 2; break;
         case 4:
             r = birth_run();
             if (r != -1) {
@@ -539,10 +540,10 @@ int player_run(void)
                     break;
                 }
                 switch (r) {
-                case 2: f_41d190(0, g_game.names[0]); break;
-                case 3: f_41d190(1, g_game.names[1]); break;
-                case 4: f_41d190(2, g_game.names[2]); break;
-                case 5: f_41d190(3, g_game.names[3]); break;
+                case 2: kana_run(0, g_game.names[0]); break;
+                case 3: kana_run(1, g_game.names[1]); break;
+                case 4: kana_run(2, g_game.names[2]); break;
+                case 5: kana_run(3, g_game.names[3]); break;
                 case 6:
                     r = birth_run();
                     if (r != -1) month = r;
@@ -1003,6 +1004,119 @@ void sum_mouse(void)
             }
         }
         return;
+    }
+}
+
+// FUNCTION 0x414840
+void sum_keys(void)
+{
+    if (g_up & 1) {
+        sound_play(3, 0);
+        if (g_452a34 == -1) {
+            g_452c08 = 0;
+            g_452c0c = 0;
+            g_452a30 = 0;
+            g_452a34 = g_440d80[0][0];
+        } else {
+            g_452a30 = g_440dc0[g_452a34];
+            if (g_452a30 == 6) g_452c0c = g_440da0[g_452a34];
+            else g_452c08 = g_440da0[g_452a34];
+            while (1) {
+                g_452a30--;
+                if (g_452a30 < 0) g_452a30 = 6;
+                if (g_452a30 == 6) {
+                    if (g_440d80[6][g_452c0c] != -1) {
+                        g_452a34 = g_440d80[6][g_452c0c];
+                        break;
+                    }
+                } else {
+                    if (g_440d80[g_452a30][g_452c08] != -1) {
+                        g_452a34 = g_440d80[g_452a30][g_452c08];
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (g_up & 4) {
+        sound_play(3, 0);
+        if (g_452a34 == -1) {
+            g_452c08 = 0;
+            g_452c0c = 0;
+            g_452a30 = 0;
+            g_452a34 = g_440d80[0][0];
+        } else {
+            g_452a30 = g_440dc0[g_452a34];
+            if (g_452a30 == 6) g_452c0c = g_440da0[g_452a34];
+            else g_452c08 = g_440da0[g_452a34];
+            while (1) {
+                g_452a30++;
+                if (g_452a30 > 6) g_452a30 = 0;
+                if (g_452a30 == 6) {
+                    if (g_440d80[6][g_452c0c] != -1) {
+                        g_452a34 = g_440d80[6][g_452c0c];
+                        break;
+                    }
+                } else {
+                    if (g_440d80[g_452a30][g_452c08] != -1) {
+                        g_452a34 = g_440d80[g_452a30][g_452c08];
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (g_up & 8) {
+        sound_play(3, 0);
+        if (g_452a34 == -1) {
+            g_452c08 = 0;
+            g_452c0c = 0;
+            g_452a30 = 0;
+            g_452a34 = g_440d80[0][0];
+        } else {
+            g_452a30 = g_440dc0[g_452a34];
+            if (g_452a30 == 6) {
+                g_452c0c = g_440da0[g_452a34];
+                do {
+                    g_452c0c--;
+                    if (g_452c0c < 0) g_452c0c = 1;
+                } while (g_440d80[6][g_452c0c] == -1);
+                g_452a34 = g_440d80[6][g_452c0c];
+            } else {
+                g_452c08 = g_440da0[g_452a34];
+                do {
+                    g_452c08--;
+                    if (g_452c08 < 0) g_452c08 = 0;
+                } while (g_440d80[g_452a30][g_452c08] == -1);
+                g_452a34 = g_440d80[g_452a30][g_452c08];
+            }
+        }
+    }
+    if (g_up & 2) {
+        sound_play(3, 0);
+        if (g_452a34 == -1) {
+            g_452c08 = 0;
+            g_452c0c = 0;
+            g_452a30 = 0;
+            g_452a34 = g_440d80[0][0];
+        } else {
+            g_452a30 = g_440dc0[g_452a34];
+            if (g_452a30 == 6) {
+                g_452c0c = g_440da0[g_452a34];
+                do {
+                    g_452c0c++;
+                    if (g_452c0c > 1) g_452c0c = 0;
+                } while (g_440d80[6][g_452c0c] == -1);
+                g_452a34 = g_440d80[6][g_452c0c];
+            } else {
+                g_452c08 = g_440da0[g_452a34];
+                do {
+                    g_452c08++;
+                    if (g_452c08 > 0) g_452c08 = 0;
+                } while (g_440d80[g_452a30][g_452c08] == -1);
+                g_452a34 = g_440d80[g_452a30][g_452c08];
+            }
+        }
     }
 }
 

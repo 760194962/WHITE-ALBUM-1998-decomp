@@ -14,7 +14,7 @@ typedef struct {
     int gap[21];
 } Slot;
 
-// SYMBOL 0x41A070 f_41a070
+// SYMBOL 0x41A070 notice
 // SYMBOL 0x4403A0 g_4403a0
 // SYMBOL 0x4403AC g_4403ac
 // SYMBOL 0x4403B0 g_4403b0
@@ -55,7 +55,7 @@ typedef struct {
 // SYMBOL 0x472ADC g_472adc
 // SYMBOL 0x474394 g_474394
 
-void f_41a070(int);
+void notice(int);
 extern int g_4403c8[];
 extern int g_4404c8[];
 extern int g_4404d4;
@@ -388,7 +388,7 @@ int slots_run(int kind)
                 save_write(99, &g_system);
                 slots_make();
                 slot_make(1);
-                f_41a070("\203\132\201\133\203\165\202\265\202\334\202\265\202\275");
+                notice("\203\132\201\133\203\165\202\265\202\334\202\265\202\275");
             }
         } else if (kind == 2) {
             if (g_451348[n].used) {

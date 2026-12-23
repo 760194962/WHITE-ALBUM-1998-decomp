@@ -15,7 +15,7 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 // SYMBOL 0x417E40 talk_close
 // SYMBOL 0x417E70 talk_hide
 // SYMBOL 0x417F30 talk_unhide
-// SYMBOL 0x4237B0 f_4237b0
+// SYMBOL 0x4237B0 state_kind
 // SYMBOL 0x43D970 g_chara_x
 // SYMBOL 0x43DFB0 g_chara_size
 // SYMBOL 0x43F8B0 g_pal_hour
@@ -32,7 +32,7 @@ void window_free(void);
 void talk_close(void);
 void talk_hide(void);
 void talk_unhide(void);
-void f_4237b0(int);
+void state_kind(int);
 extern int g_cx0;
 extern int g_cy0;
 extern int g_cx1;
@@ -183,7 +183,7 @@ void end_start(int a1)
     fade_next(3);
     g_468904 = 0;
     g_game.at_471444 = 0;
-    f_4237b0(0);
+    state_kind(0);
     snow_stop(0);
     rain_stop(0);
     blow_stop(0);

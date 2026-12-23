@@ -1,0 +1,549 @@
+/* What to talk of: eight signs at the right, those without a talk left are shut. */
+#include "wa.h"
+#include "font.h"
+#include "line.h"
+#include "game.h"
+#include "effect.h"
+#include "frame.h"
+
+typedef struct {            /* one of the eight */
+    int shut;
+    int pic, step;
+    int kind, scene;        /* the talk that would come */
+    int group, number;
+    int fade, frame;        /* as they come and go */
+} Spot;
+
+// SYMBOL 0x406C60 demo_keys
+// SYMBOL 0x419D10 sys_menu
+// SYMBOL 0x441F28 g_441f28
+// SYMBOL 0x442128 g_442128
+// SYMBOL 0x442148 g_442148
+// SYMBOL 0x442168 g_442168
+// SYMBOL 0x442188 g_442188
+// SYMBOL 0x4421A8 g_4421a8
+// SYMBOL 0x4421C8 g_4421c8
+// SYMBOL 0x4421E8 g_4421e8
+// SYMBOL 0x442208 g_442208
+// SYMBOL 0x442228 g_442228
+// SYMBOL 0x442258 g_442258
+// SYMBOL 0x442298 g_442298
+// SYMBOL 0x4422D8 g_4422d8
+// SYMBOL 0x442300 g_442300
+// SYMBOL 0x442340 g_442340
+// SYMBOL 0x442350 g_442350
+// SYMBOL 0x4423B0 g_4423b0
+// SYMBOL 0x44B4E0 g_44b4e0
+// SYMBOL 0x44B500 g_44b500
+// SYMBOL 0x44B8C0 g_day_wday
+// SYMBOL 0x4579A8 g_4579a8
+// SYMBOL 0x457E50 g_457e50
+// SYMBOL 0x457E58 g_457e58
+// SYMBOL 0x457E60 g_457e60
+// SYMBOL 0x457E68 g_457e68
+// SYMBOL 0x457E70 g_457e70
+// SYMBOL 0x457E74 g_457e74
+// SYMBOL 0x457E78 g_spots
+// SYMBOL 0x457F98 g_457f98
+// SYMBOL 0x457FA0 g_457fa0
+// SYMBOL 0x457FA4 g_457fa4
+// SYMBOL 0x457FA8 g_457fa8
+// SYMBOL 0x457FB0 g_457fb0
+// SYMBOL 0x457FB8 g_457fb8
+// SYMBOL 0x457FBC g_457fbc
+// SYMBOL 0x457FC0 g_457fc0
+// SYMBOL 0x458058 g_458058
+// SYMBOL 0x4580E0 g_4580e0
+// SYMBOL 0x458100 g_458100
+// SYMBOL 0x4582A0 g_4582a0
+// SYMBOL 0x467DE4 g_467de4
+// SYMBOL 0x467E0C g_467e0c
+// SYMBOL 0x4684F4 g_4684f4
+// SYMBOL 0x4684F8 g_4684f8
+
+void demo_keys(int, int, int, int, int, int, int);
+int sys_menu(int);
+extern int g_457e60;
+extern int g_457e70;
+extern int g_457e74;
+extern int g_457fa0;
+extern int g_457fa4;
+extern int g_457fa8;
+extern int g_457fb8;
+extern int g_457fbc;
+extern int g_467de4;
+extern int g_467e0c;
+extern int g_4684f4;
+extern int g_4684f8;
+extern BYTE g_down;
+extern int g_font_new;
+extern BYTE g_held;
+extern int g_mouse_x;
+extern int g_mouse_y;
+extern int g_no_wait;
+extern int g_talk_n[8][8][3];
+extern BYTE g_up;
+void input_reset(int pad);
+void input_take(BYTE *held, BYTE *down, BYTE *up);
+extern Spot g_spots[8];
+extern int *g_442188[8];
+extern int g_4421a8[8], g_4421c8[8], g_442128[8], g_442148[8], g_4421e8[8], g_442168[8], g_44b4e0[], g_44b500[][3][5];
+extern Data g_457f98, g_457e58, g_457e50, g_457fb0, g_457e68;
+extern DWORD g_457fc0;
+extern int g_442208[], g_442228[], g_442258[], g_442298[], g_4422d8[], g_442300[];
+
+
+// FUNCTION 0x41F170
+void topic_clear(void)
+{
+    data_clear(&g_457f98);
+    data_clear(&g_457e58);
+    data_clear(&g_457e50);
+    data_clear(&g_457fb0);
+    data_clear(&g_457e68);
+    g_457fa0 = 0;
+}
+
+// FUNCTION 0x41F1C0
+void topic_free(void)
+{
+    g_457fa0 = 0;
+    data_free(&g_457f98);
+    data_free(&g_457e58);
+    data_free(&g_457e50);
+    data_free(&g_457fb0);
+    data_free(&g_457e68);
+}
+
+// FUNCTION 0x41F210
+void topic_load(void)
+{
+    data_load_n(&g_457f98, "wasys1.pak", "n2tpn%03d.gad", 0, 0);
+    data_load_n(&g_457e58, "wasys1.pak", "n2tpn%03d.gad", 4, 0);
+    data_load_n(&g_457e50, "wasys1.pak", "n2tpn%03d.gad", 1, 0);
+    data_load_n(&g_457fb0, "wasys1.pak", "n2tpn%03d.gad", 3, 0);
+    data_load_n(&g_457e68, "wasys1.pak", "n2tpn%03d.gad", 2, 0);
+}
+
+// FUNCTION 0x41F2A0
+void topic_draw(void)
+{
+    int i, n;
+
+    if (g_457fa0 && g_467de4) {
+        if (g_457fa4 >= 7) item_draw(&g_457e58, 6, 494, 20, 1, 0, -1);
+        else if (g_457fa4 >= 0) item_draw(&g_457e58, g_457fa4, 494, 20, 1, 0, -1);
+        if (g_457fb8 <= 0) item_draw(&g_457f98, g_457e70 + 1, 494, 20, 1, 0, -1);
+        else if (g_457fb8 < 8) item_draw(&g_457f98, g_457e70 + 1, 494, 20, 1, g_457fb8, 0);
+        for (i = 0; i < 8; i++) {
+            if (g_spots[i].frame >= 5) item_draw(&g_457fb0, 4, g_4421a8[i], g_4421c8[i], 1, 0, -1);
+            else if (g_spots[i].frame >= 0) item_draw(&g_457fb0, g_spots[i].frame, g_4421a8[i], g_4421c8[i], 1, 0, -1);
+            if (g_spots[i].shut) n = g_442128[i];
+            else if (i == g_457fa8) n = g_442148[i];
+            else n = g_spots[i].pic;
+            if (g_spots[i].fade <= 0) item_draw(&g_457e50, n, g_4421a8[i], g_4421c8[i], 0, 0, -1);
+            else if (g_spots[i].fade < 8) item_draw(&g_457e50, n, g_4421a8[i], g_4421c8[i], 0, g_spots[i].fade, 0);
+        }
+        if (g_457fbc && g_457e70 != -1) item_draw(&g_457e68, g_4421e8[g_457e60], g_4421a8[g_457e70], g_4421c8[g_457e70], 1, 0, -1);
+    }
+}
+
+// FUNCTION 0x41F430
+void topic_find(void)
+{
+    int i, j, k, n;
+
+    g_457fb8 = -1;
+    g_457fa4 = -1;
+    for (i = 0; i < 8; i++) {
+        g_spots[i].pic = g_442188[i][0];
+        g_spots[i].step = 0;
+        g_spots[i].shut = 1;
+        g_spots[i].fade = -1;
+        g_spots[i].frame = -1;
+        for (j = 0; j < g_game.talks[i]; j++) {
+            n = g_talk_n[g_game.who][i][j];
+            for (k = 0; k < n; k++) {
+                if (talk_ok(g_game.who, g_game.place, i, j, k)) {
+                    g_spots[i].group = j;
+                    g_spots[i].number = k;
+                    g_spots[i].shut = 0;
+                    g_spots[i].kind = g_44b4e0[g_game.who];
+                    g_spots[i].scene = g_44b500[i][j][k];
+                    break;
+                }
+            }
+            if (k < n) break;
+        }
+    }
+}
+
+// FUNCTION 0x41F540
+void topic_move(void)
+{
+    int i;
+
+    if (timer_wait(100, g_457fc0) == 0) {
+        timer_start(&g_457fc0);
+        for (i = 0; i < 8; i++) {
+            if (g_457e74 == i) {
+                g_spots[i].step++;
+                if (g_spots[i].step == g_442168[i]) g_spots[i].step = 0;
+                g_spots[i].pic = g_442188[i][g_spots[i].step];
+            } else {
+                g_spots[i].step = 0;
+                g_spots[i].pic = g_442188[i][0];
+            }
+        }
+        g_457e60++;
+        if (g_457e60 == 8) g_457e60 = 0;
+    }
+}
+
+// FUNCTION 0x41F5E0
+void topic_open(void)
+{
+    int i;
+    DWORD t;
+
+    g_457fa0 = 1;
+    g_457fbc = 0;
+    g_457fb8 = 15;
+    g_457fa4 = -1;
+    for (i = 0; i < 8; i++) {
+        g_spots[i].fade = i * 2 + 17;
+        g_spots[i].frame = -5 - (i << 1);
+    }
+    timer_start(&t);
+    while (1) {
+        if (g_no_wait) break;
+        if (timer_wait(30, t) == 0) {
+            g_457fb8--;
+            g_457fa4++;
+            for (i = 0; i < 8; i++) {
+                g_spots[i].fade--;
+                g_spots[i].frame++;
+            }
+            if (g_spots[7].fade == 0) break;
+            timer_start(&t);
+            g_4684f4 = 1;
+        }
+        frame_show(494, 20, 638, 324, 0, 0);
+    }
+    g_457fbc = 1;
+    g_457fb8 = -1;
+    g_457fa4 = -1;
+    for (i = 0; i < 8; i++) {
+        g_spots[i].fade = -1;
+        g_spots[i].frame = -1;
+    }
+    frame_show(494, 20, 638, 324, 1, 0);
+}
+
+// FUNCTION 0x41F720
+void topic_close(void)
+{
+    int i;
+    DWORD t;
+
+    g_457fbc = 0;
+    g_457fb8 = -15;
+    g_457fa4 = 30;
+    for (i = 0; i < 8; i++) {
+        g_spots[7 - i].fade = -(i << 1);
+        g_spots[7 - i].frame = i * 2 + 13;
+    }
+    timer_start(&t);
+    while (1) {
+        if (g_no_wait) break;
+        if (timer_wait(30, t) == 0) {
+            g_457fb8++;
+            g_457fa4--;
+            for (i = 0; i < 8; i++) {
+                g_spots[i].fade++;
+                g_spots[i].frame--;
+            }
+            if (g_457fa4 == 0) break;
+            timer_start(&t);
+            g_4684f4 = 1;
+        }
+        frame_show(494, 20, 638, 324, 0, 0);
+    }
+    g_457fa0 = 0;
+    frame_show(494, 20, 638, 324, 1, 0);
+}
+
+// FUNCTION 0x41F840
+void topic_test(int on)
+{
+    int i;
+
+    if (on) {
+        topic_clear();
+        topic_load();
+        for (i = 0; i < 8; i++) {
+            g_spots[i].pic = g_442188[i][0];
+            g_spots[i].step = 0;
+            g_spots[i].shut = 0;
+            g_spots[i].fade = -1;
+            g_spots[i].frame = -1;
+        }
+        g_457fbc = 0;
+        g_457e74 = -1;
+        g_457fa8 = -1;
+        topic_move();
+    } else {
+        topic_free();
+    }
+    g_457fa0 = on;
+    frame_show(494, 20, 638, 324, 1, 0);
+}
+
+// FUNCTION 0x41F8D0
+int topic_mouse(void)
+{
+    int i, x, y;
+
+    g_457e70 = -1;
+    g_457e74 = -1;
+    x = g_mouse_x;
+    y = g_mouse_y;
+    for (i = 0; i < 8; i++) {
+        if (x >= g_4421a8[i] && x <= g_4421a8[i] + 64 && y >= g_4421c8[i] && y <= g_4421c8[i] + 56) {
+            g_457e70 = i;
+            g_457e74 = i;
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        if (g_spots[i].shut == 0 && x >= g_4421a8[i] && x <= g_4421a8[i] + 64 && y >= g_4421c8[i] && y <= g_4421c8[i] + 56) return i;
+    }
+    return -1;
+}
+
+// FUNCTION 0x41F970
+int topic_keys(int dir, int on)
+{
+    int n;
+
+    if (on) {
+        if (g_457e70 != -1) {
+            switch (dir) {
+            case 0:
+                g_457e70 -= 2;
+                if (g_457e70 < 0) g_457e70 = (g_457e70 & 1) + 6;
+                break;
+            case 1:
+                g_457e70 += 2;
+                if (g_457e70 > 7) g_457e70 &= 1;
+                break;
+            case 2: case 3:
+                if (g_457e70 & 1) g_457e70--;
+                else g_457e70++;
+                break;
+            }
+        } else {
+            g_457e70 = 0;
+        }
+    }
+    n = -1;
+    if (g_457e70 != -1 && g_spots[g_457e70].shut == 0) n = g_457e70;
+    g_457e74 = g_457e70;
+    return n;
+}
+
+// FUNCTION 0x41FA00
+int topic_wait(int a1)
+{
+    int now, old, x, y, picked, held;
+
+    g_457e74 = g_457e70;
+    now = -1;
+    if (g_457e70 != -1 && g_spots[g_457e70].shut == 0) now = g_457e70;
+    old = -1;
+    x = g_mouse_x;
+    y = g_mouse_y;
+    picked = -1;
+    held = 0;
+    input_reset(0);
+    while (1) {
+        if (g_4684f8) break;
+        input_take(&g_held, &g_down, &g_up);
+        if (g_mouse_x != x || g_mouse_y != y) {
+            x = g_mouse_x;
+            y = g_mouse_y;
+            now = topic_mouse();
+        }
+        if (g_up & 32) {
+            if (g_457fa8 != -1 && now == g_457fa8) {
+                sound_play(0, 0);
+                break;
+            }
+        } else if ((g_up & 16) && g_467e0c) {
+            sound_play(1, 0);
+            if (sys_menu(1)) break;
+        } else if (g_up & 1) {
+            now = topic_keys(0, 1);
+            sound_play(3, 0);
+        } else if (g_up & 4) {
+            now = topic_keys(1, 1);
+            sound_play(3, 0);
+        } else if (g_up & 8) {
+            now = topic_keys(2, 1);
+            sound_play(3, 0);
+        } else if (g_up & 2) {
+            now = topic_keys(3, 1);
+            sound_play(3, 0);
+        } else if (g_up & 64) {
+            wait_bare();
+        } else if (g_held & 32) {
+            if (held == 0) {
+                held = 1;
+                picked = g_457e74;
+                g_457fa8 = g_457e74;
+            } else if (picked != g_457e74) {
+                g_457fa8 = -1;
+            } else {
+                g_457fa8 = picked;
+            }
+        } else {
+            held = 0;
+            g_457fa8 = picked = -1;
+        }
+        if (now != old) {
+            old = now;
+            g_4684f4 = 1;
+        }
+        if (g_font_new == 1) {
+            font_size(-1);
+            frame_show(-1, 0, 0, 0, 1, 0);
+        }
+        topic_move();
+        frame_show(494, 20, 638, 324, 1, 0);
+    }
+    return now;
+}
+
+// FUNCTION 0x41FBE0
+void topic_choose(void)
+{
+    g_457e60 = 0;
+    g_457e74 = -1;
+    g_457fa8 = -1;
+    g_457e70 = -1;
+    topic_clear();
+    topic_load();
+    topic_find();
+    topic_open();
+    g_game.at_471760 = topic_wait(0);
+    topic_close();
+    topic_free();
+    if (g_4684f8 == 0) {
+        g_game.people[g_game.who].seen[g_game.at_471760][g_spots[g_game.at_471760].group][g_spots[g_game.at_471760].number] = 1;
+        g_game.at_471764 = g_spots[g_game.at_471760].kind;
+        g_game.at_471768 = g_spots[g_game.at_471760].scene;
+        g_game.scene_kind = g_game.at_471764;
+        g_game.scene = g_game.at_471768;
+        love_reward(g_game.who, g_game.at_471760);
+    }
+}
+
+// FUNCTION 0x41FCB0
+int topic_wait_demo(int *keys)
+{
+    int now, old, picked, held;
+    int a, b, c, down, stop, up;
+
+    g_457e74 = g_457e70;
+    now = -1;
+    if (g_457e70 != -1 && g_spots[g_457e70].shut == 0) now = g_457e70;
+    old = -1;
+    picked = -1;
+    held = 0;
+    a = 0;
+    b = 0;
+    c = 0;
+    while (1) {
+        if (g_4684f8) break;
+        demo_keys(&a, &b, keys, &c, &down, &stop, &up);
+        if (stop) break;
+        if (up & 32) {
+            if (g_457fa8 != -1 && now == g_457fa8) {
+                sound_play(0, 0);
+                break;
+            }
+        } else if ((up & 16) && g_467e0c) {
+            sound_play(1, 0);
+            if (sys_menu(1)) break;
+        } else if (up & 1) {
+            now = topic_keys(0, 1);
+            sound_play(3, 0);
+        } else if (up & 4) {
+            now = topic_keys(1, 1);
+            sound_play(3, 0);
+        } else if (up & 8) {
+            now = topic_keys(2, 1);
+            sound_play(3, 0);
+        } else if (up & 2) {
+            now = topic_keys(3, 1);
+            sound_play(3, 0);
+        } else if (up & 64) {
+            wait_bare();
+        } else if (down & 32) {
+            if (held == 0) {
+                held = 1;
+                picked = g_457e74;
+                g_457fa8 = g_457e74;
+            } else if (picked != g_457e74) {
+                g_457fa8 = -1;
+            } else {
+                g_457fa8 = picked;
+            }
+        } else {
+            held = 0;
+            g_457fa8 = picked = -1;
+        }
+        if (now != old) {
+            old = now;
+            g_4684f4 = 1;
+        }
+        if (g_font_new == 1) {
+            font_size(-1);
+            frame_show(-1, 0, 0, 0, 1, 0);
+        }
+        topic_move();
+        frame_show(494, 20, 638, 324, 1, 0);
+    }
+    return now;
+}
+
+// FUNCTION 0x41FE80
+void topic_demo(int n)
+{
+    int i;
+
+    g_457e74 = -1;
+    g_457fa8 = -1;
+    g_457e70 = -1;
+    g_457e60 = 0;
+    topic_clear();
+    topic_load();
+    for (i = 0; i < 8; i++) {
+        g_spots[i].pic = g_442188[i][0];
+        g_spots[i].step = 0;
+        g_spots[i].shut = 0;
+        g_spots[i].fade = -1;
+        g_spots[i].frame = -1;
+    }
+    topic_open();
+    switch (n) {
+    case 1: g_game.at_471760 = topic_wait_demo(g_442228); break;
+    case 2: g_game.at_471760 = topic_wait_demo(g_442258); break;
+    case 3: g_game.at_471760 = topic_wait_demo(g_442298); break;
+    case 4: g_game.at_471760 = topic_wait_demo(g_4422d8); break;
+    case 5: g_game.at_471760 = topic_wait_demo(g_442300); break;
+    case 0: g_game.at_471760 = topic_wait_demo(g_442208); break;
+    default: g_game.at_471760 = topic_wait_demo(g_442208); break;
+    }
+    topic_close();
+    topic_free();
+}

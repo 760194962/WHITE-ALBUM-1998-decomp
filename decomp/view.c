@@ -13,7 +13,7 @@
 // SYMBOL 0x4170E0 window_load
 // SYMBOL 0x417E70 talk_hide
 // SYMBOL 0x417F30 talk_unhide
-// SYMBOL 0x423130 f_423130
+// SYMBOL 0x423130 state_colour
 // SYMBOL 0x44F1A0 g_44f1a0
 // SYMBOL 0x44F208 g_44f208
 // SYMBOL 0x468240 g_view_next
@@ -29,7 +29,7 @@ void view_change(int, int, int, int, int);
 void window_load(int);
 void talk_hide(void);
 void talk_unhide(void);
-void f_423130(void);
+void state_colour(void);
 extern Pict g_44f1a0[2];
 extern int g_44f208;
 extern Pict g_view_next;
@@ -71,7 +71,7 @@ void view_load(Pict *p, int n, int kind, int next)
         g_game.at_471388 = n / 1000;
         g_game.at_471384 = 0;
         window_load(0);
-        f_423130();
+        state_colour();
         break;
     case 1:
         pict_load_n(p, "waeg.pak", "n2eg%03d.grp", n, next);

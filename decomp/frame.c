@@ -82,16 +82,16 @@
 // SYMBOL 0x418480 pages_draw
 // SYMBOL 0x418830 choice_draw
 // SYMBOL 0x4194B0 pick_draw
-// SYMBOL 0x419A50 f_419a50
-// SYMBOL 0x41A6F0 f_41a6f0
-// SYMBOL 0x41F040 f_41f040
-// SYMBOL 0x41F0B0 f_41f0b0
-// SYMBOL 0x41F2A0 f_41f2a0
-// SYMBOL 0x420870 f_420870
-// SYMBOL 0x420E20 f_420e20
-// SYMBOL 0x422910 f_422910
-// SYMBOL 0x4231A0 f_4231a0
-// SYMBOL 0x423410 f_423410
+// SYMBOL 0x419A50 sys_draw
+// SYMBOL 0x41A6F0 room_draw
+// SYMBOL 0x41F040 op_effects
+// SYMBOL 0x41F0B0 op_draw
+// SYMBOL 0x41F2A0 topic_draw
+// SYMBOL 0x420870 week_draw
+// SYMBOL 0x420E20 week_redraw
+// SYMBOL 0x422910 answer_draw
+// SYMBOL 0x4231A0 state_draw
+// SYMBOL 0x423410 state_redraw
 // SYMBOL 0x425F70 game_keep
 // SYMBOL 0x437D20 f_437d20
 // SYMBOL 0x438BE0 f_438be0
@@ -135,16 +135,16 @@ void talk_draw(void);
 void pages_draw(void);
 void choice_draw(void);
 void pick_draw(void);
-void f_419a50(void);
-void f_41a6f0(void);
-void f_41f040(void);
-void f_41f0b0(void);
-void f_41f2a0(void);
-void f_420870(void);
-void f_420e20(int x0, int y0, int x1, int y1, int draw);
-void f_422910(void);
-void f_4231a0(void);
-void f_423410(int x0, int y0, int x1, int y1, int draw);
+void sys_draw(void);
+void room_draw(void);
+void op_effects(void);
+void op_draw(void);
+void topic_draw(void);
+void week_draw(void);
+void week_redraw(int x0, int y0, int x1, int y1, int draw);
+void answer_draw(void);
+void state_draw(void);
+void state_redraw(int x0, int y0, int x1, int y1, int draw);
 void game_keep(void);
 void f_437d20(int slot, int rank, int c);
 void f_438be0(void);
@@ -190,12 +190,12 @@ void frame_draw(void)
         choice_draw();
         pick_draw();
         wipe_color(g_4713c8, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc);
-        f_41f2a0();
-        f_420870();
-        f_4231a0();
-        f_419a50();
+        topic_draw();
+        week_draw();
+        state_draw();
+        sys_draw();
         slots_draw();
-        f_422910();
+        answer_draw();
         end_draw_over();
         break;
     case 6:
@@ -203,14 +203,14 @@ void frame_draw(void)
         slots_draw();
         break;
     case 10:
-        f_41f0b0();
+        op_draw();
         snow_draw(0);
         rain_draw(0);
         blow_draw(0);
         snow_draw(1);
         rain_draw(1);
         blow_draw(1);
-        f_41f040();
+        op_effects();
         break;
     case 7:
         player_draw();
@@ -219,7 +219,7 @@ void frame_draw(void)
         gal_draw();
         break;
     case 9:
-        f_41a6f0();
+        room_draw();
         break;
     case 12:
         reset_draw();
@@ -254,8 +254,8 @@ void frame_show(int x0, int y0, int x1, int y1, int draw, int ms)
     if (draw)
         g_4684f4 = 1;
     if (g_part == 4) {
-        f_423410(x0, y0, x1, y1, g_4684f4);
-        f_420e20(x0, y0, x1, y1, g_4684f4);
+        state_redraw(x0, y0, x1, y1, g_4684f4);
+        week_redraw(x0, y0, x1, y1, g_4684f4);
     }
     end_step(&x0, &y0, &x1, &y1);
     if (g_4684f4) {

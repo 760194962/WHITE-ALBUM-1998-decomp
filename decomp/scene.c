@@ -11,9 +11,9 @@
 // SYMBOL 0x40C990 is_free
 // SYMBOL 0x418870 choice_add
 // SYMBOL 0x419150 choice_run_log
-// SYMBOL 0x423470 f_423470
-// SYMBOL 0x4239D0 f_4239d0
-// SYMBOL 0x423A50 f_423a50
+// SYMBOL 0x423470 state_next_day
+// SYMBOL 0x4239D0 at_750_add
+// SYMBOL 0x423A50 state_reload
 // SYMBOL 0x440168 g_love_reward
 // SYMBOL 0x440298 g_promise_who
 // SYMBOL 0x440338 g_440338
@@ -27,9 +27,9 @@ void view_change(int, int, int, int, int);
 int is_free(int, int, int, int);
 int choice_add(int, int);
 int choice_run_log(int);
-void f_423470(void);
-void f_4239d0(int);
-void f_423a50(void);
+void state_next_day(void);
+void at_750_add(int);
+void state_reload(void);
 extern int g_love_reward[];
 extern int g_promise_who[];
 extern int g_440338[];
@@ -189,7 +189,7 @@ void date_add(int days)
     g_game.date.month = g_day_month[g_game.date.today];
     g_game.date.wday = g_day_wday[g_game.date.today];
     g_game.date.mday = g_day_mday[g_game.date.today];
-    f_423470();
+    state_next_day();
 }
 
 // FUNCTION 0x40C6A0
@@ -200,7 +200,7 @@ void date_set(int day)
     g_game.date.month = g_day_month[g_game.date.today];
     g_game.date.wday = g_day_wday[g_game.date.today];
     g_game.date.mday = g_day_mday[g_game.date.today];
-    f_423a50();
+    state_reload();
 }
 
 // FUNCTION 0x40C6F0
@@ -230,8 +230,8 @@ void love_reward(int a1, int a2)
 {
     g_game.people[a1].love = g_game.people[a1].love + g_love_reward[a2 + a1 * 8];
     if (a1) {
-        f_4239d0(1);
-        if (a2 == 3) f_4239d0(1);
+        at_750_add(1);
+        if (a2 == 3) at_750_add(1);
     }
 }
 
