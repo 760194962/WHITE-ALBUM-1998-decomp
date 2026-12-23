@@ -12,7 +12,6 @@
 #include "weather.h"
 #include "gallery.h"
 
-// SYMBOL 0x402570 cg_sort
 // SYMBOL 0x406620 chara_load_to
 // SYMBOL 0x43D020 g_43d020
 // SYMBOL 0x43D110 g_43d110
@@ -807,6 +806,103 @@ void cg_sort_by(int from, int to, int by, int up)
     }
     for (i = from; i < to; i++) cg[i] = g_cg[order[i]];
     memcpy(&g_cg[from], &cg[from], (to - from) * sizeof(Cg));
+}
+
+// FUNCTION 0x402570
+void cg_sort(int by, int up)
+{
+    int i;
+    int k;
+    int from;
+    int to;
+
+    cg_sort_by(0, g_cg_count, 5, up);
+    cg_sort_by(0, 323, 0, 0);
+    switch (by) {
+    case 0:
+    case 1:
+        cg_sort_by(0, g_cg_count, 2, up);
+        for (i = 0; i < 120; i++) {
+            from = -1;
+            for (k = 0; k < g_cg_count; k++) {
+                if (from == -1) {
+                    if (g_cg[k].day == i) {
+                        from = k;
+                    }
+                } else {
+                    to = k + 1;
+                    if (g_cg[k].day != i) {
+                        to = k;
+                        break;
+                    }
+                }
+            }
+            if (from != -1) {
+                if (by == 0) {
+                    cg_sort_by(from, to, 3, 1);
+                } else {
+                    cg_sort_by(from, to, 1, 1);
+                }
+            }
+        }
+        break;
+    case 2:
+    case 3:
+        cg_sort_by(0, g_cg_count, 3, up);
+        for (i = 0; i < 10; i++) {
+            from = -1;
+            for (k = 0; k < g_cg_count; k++) {
+                if (from == -1) {
+                    if (g_cg[k].who == i) {
+                        from = k;
+                    }
+                } else {
+                    to = k + 1;
+                    if (g_cg[(int)k].who != i) {
+                        to = k;
+                        break;
+                    }
+                }
+            }
+            if (from != -1) {
+                if (by == 2) {
+                    cg_sort_by(from, to, 2, 1);
+                } else {
+                    cg_sort_by(from, to, 1, 1);
+                }
+            }
+        }
+        break;
+    case 4:
+    case 5:
+        cg_sort_by(0, g_cg_count, 1, up);
+        for (i = 0; i < 3; i++) {
+            from = -1;
+            for (k = 0; k < g_cg_count; k++) {
+                if (from == -1) {
+                    if (g_cg[k].kind == i) {
+                        from = k;
+                    }
+                } else {
+                    to = k + 1;
+                    if (g_cg[k].kind != i) {
+                        to = k;
+                        break;
+                    }
+                }
+            }
+            if (from != -1) {
+                if (by == 4) {
+                    cg_sort_by(from, to, 2, 1);
+                } else {
+                    cg_sort_by(from, to, 3, 1);
+                }
+            }
+        }
+        break;
+    }
+    g_cg_up = up;
+    g_cg_by = by;
 }
 
 // FUNCTION 0x402750

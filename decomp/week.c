@@ -19,32 +19,15 @@ typedef struct {
     int what;               /* for a day: the place that was put there */
 } Cell;
 
-// SYMBOL 0x406C60 demo_keys
-// SYMBOL 0x419D10 sys_menu
-// SYMBOL 0x420C50 week_close
-// SYMBOL 0x4212B0 week_wait
-// SYMBOL 0x423600 state_slide
 // SYMBOL 0x440280 g_440280
-// SYMBOL 0x441F28 g_441f28
-// SYMBOL 0x442128 g_442128
-// SYMBOL 0x442148 g_442148
-// SYMBOL 0x442168 g_442168
-// SYMBOL 0x4421A8 g_4421a8
-// SYMBOL 0x4421C8 g_4421c8
-// SYMBOL 0x4421E8 g_4421e8
 // SYMBOL 0x442340 g_442340
 // SYMBOL 0x442350 g_442350
-// SYMBOL 0x442354 g_442354
 // SYMBOL 0x442370 g_442370
 // SYMBOL 0x442390 g_442390
 // SYMBOL 0x4423B0 g_4423b0
-// SYMBOL 0x442450 g_442450
 // SYMBOL 0x4425B4 g_4425b4
-// SYMBOL 0x44B4E0 g_44b4e0
-// SYMBOL 0x44B500 g_44b500
 // SYMBOL 0x44B8C0 g_day_wday
 // SYMBOL 0x44BD48 g_44bd48
-// SYMBOL 0x457AE8 g_457ae8
 // SYMBOL 0x457FC8 g_457fc8
 // SYMBOL 0x457FCC g_457fcc
 // SYMBOL 0x457FD0 g_grid
@@ -57,6 +40,7 @@ typedef struct {
 // SYMBOL 0x458074 g_458074
 // SYMBOL 0x458078 g_458078
 // SYMBOL 0x458080 g_cells_x
+// SYMBOL 0x458080 g_458080
 // SYMBOL 0x4580B0 g_4580b0
 // SYMBOL 0x4580E0 g_4580e0
 // SYMBOL 0x458100 g_458100
@@ -66,23 +50,15 @@ typedef struct {
 // SYMBOL 0x45829C g_45829c
 // SYMBOL 0x4582A0 g_4582a0
 // SYMBOL 0x458340 g_458340
-// SYMBOL 0x458344 g_458344
 // SYMBOL 0x458348 g_458348
 // SYMBOL 0x458350 g_458350
 // SYMBOL 0x4584C0 g_cells
 // SYMBOL 0x459330 g_459330
 // SYMBOL 0x467DE4 g_467de4
-// SYMBOL 0x467E0C g_467e0c
-// SYMBOL 0x4684F4 g_4684f4
-// SYMBOL 0x4684F8 g_4684f8
 // SYMBOL 0x4689A0 g_dither
 // SYMBOL 0x474340 g_474340
 
-void demo_keys(int, int, int, int, int, int, int);
-int sys_menu(int);
-void week_close(void);
-void week_wait(int, int);
-void state_slide(int, int);
+extern int g_458080[3][8];
 extern int g_45804c;
 extern int g_458054;
 extern int g_458074;
@@ -91,26 +67,20 @@ extern int g_4580b0[];
 extern TextBox g_4581c8;
 extern int g_459330;
 extern int g_467de4;
-extern int g_467e0c;
-extern int g_4684f4;
-extern int g_4684f8;
 extern int g_dither;
 extern Data g_474340[10];
-extern int g_font_new;
 extern int g_mouse_x;
 extern int g_mouse_y;
 extern int g_no_wait;
-void input_reset(int pad);
 extern Cell g_cells[77];
-extern int g_442340[], g_442350[], g_cells_x[3][8], g_442354[], g_442370[], g_442390[], g_4582a0[], g_grid[2][7];
+extern int g_442340[], g_442350[], g_cells_x[3][8], g_442370[], g_442390[], g_4582a0[], g_grid[2][7];
 extern Data g_458008[8];
 extern Pict g_458350[7];
 extern Layer g_4581a8;
 extern char *g_44bd48[];
-extern int g_457fcc, g_457fc8, g_458050, g_458048, g_4581a0, g_45829c, g_458340, g_458344, g_458348;
+extern int g_457fcc, g_457fc8, g_458050, g_458048, g_4581a0, g_45829c, g_458340, g_458348;
 extern int g_458058[7], g_4580e0[7], g_458100[], g_day_wday[], g_4423b0[];
 extern char g_440280[], g_4425b4[];
-extern int g_442450[];
 
 
 // FUNCTION 0x41FF50
@@ -391,6 +361,53 @@ void week_open(void)
     frame_show(-1, 0, 0, 0, 1, 0);
 }
 
+// FUNCTION 0x420C50
+void week_close(void)
+{
+    int i, j;
+    DWORD old, now;
+    int to[3][8];
+    int x, d;
+
+    g_458078 = 0;
+    frame_show(-1, 0, 0, 0, 1, 0);
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 8; j++) {
+            g_458080[i][j] = 0;
+            to[i][j] = 740 - g_442340[i];
+        }
+    }
+    timer_start(&old);
+    while (1) {
+        if (g_no_wait) break;
+        timer_start(&now);
+        if ((int)now < (int)old) now = old;
+        g_458080[0][0] += now - old;
+        for (j = 0; j < 8; j++) {
+            g_458080[0][j] = g_458080[0][0] - j * 40;
+            if (g_458080[0][j] > 0) {
+                x = g_442340[0];
+                if (x + g_458080[0][j] > g_442340[1]) {
+                    g_458080[1][j] = g_442340[0] - g_442340[1] + g_458080[0][j];
+                }
+                if (g_442340[0] + g_458080[0][j] > g_442340[2]) {
+                    d = g_442340[0] - g_442340[2];
+                    g_458080[2][j] = g_458080[0][j] + d;
+                }
+            } else {
+                g_458080[0][j] = 0;
+            }
+        }
+        if (g_458080[0][7] > to[0][7]) break;
+        frame_show(100, 0, 639, 420, 1, 0);
+        win_idle();
+        old = now;
+    }
+    g_458074 = 0;
+    memset(g_458080, 0, 96);
+    frame_show(-1, 0, 0, 0, 1, 0);
+}
+
 // FUNCTION 0x420DC0
 int week_tick(void)
 {
@@ -543,533 +560,4 @@ int week_keys(int dir, int on)
         }
     }
     return g_grid[g_457fcc][g_457fc8];
-}
-
-// FUNCTION 0x4217E0
-void week_grid(void)
-{
-    int i;
-
-    for (i = 0; i < 77; i++) {
-        if (g_cells[i].on && g_cells[i].col > 0 && g_cells[i].row > 0) g_grid[g_cells[i].col - 1][g_cells[i].row - 1] = i;
-    }
-}
-
-// FUNCTION 0x421820
-void week_page(int mode)
-{
-    int i, j, n, day;
-
-    g_458344 = mode;
-    for (i = 0; i < 7; i++) {
-        g_grid[0][i] = -1;
-        g_grid[1][i] = -1;
-    }
-    g_cells[19].on = 0;
-    g_cells[20].on = 0;
-    g_cells[21].on = 0;
-    g_cells[22].on = 0;
-    g_cells[23].on = 0;
-    g_cells[24].on = 0;
-    g_cells[25].on = 0;
-    g_cells[29].on = 0;
-    g_cells[33].on = 0;
-    g_cells[26].on = 0;
-    g_cells[27].on = 0;
-    g_cells[2].on = 0;
-    g_cells[3].on = 0;
-    g_cells[4].on = 0;
-    g_cells[36].on = 0;
-    g_cells[34].on = 0;
-    g_cells[35].on = 0;
-    for (i = 0; i < g_45829c; i++) g_cells[g_4582a0[i] + 37].on = 0;
-    for (i = 34; i < 37; i++) g_cells[i].on = 0;
-    switch (mode) {
-    case 2:
-        g_cells[3].on = 1;
-        g_cells[22].on = 1;
-        if (g_45829c < 7) {
-            n = 6;
-        } else {
-            g_cells[21].on = 1;
-            n = 5;
-        }
-        j = 0;
-        for (i = g_458348; i < g_45829c; i++) {
-            g_cells[g_4582a0[i] + 37].on = 1;
-            g_cells[g_4582a0[i] + 37].y = g_442354[j];
-            g_cells[g_4582a0[i] + 37].row = j + 1;
-            j++;
-            if (j == n) break;
-        }
-        break;
-    case 1:
-        g_cells[4].on = 1;
-        g_cells[22].on = 1;
-        if (week_can(16) && g_game.people[4].on) {
-            g_cells[36].on = 1;
-            g_cells[34].on = 1;
-            g_cells[35].on = 1;
-        } else {
-            g_cells[34].on = 1;
-            g_cells[35].on = 1;
-        }
-        break;
-    case 0:
-        if (g_4581a0 != -1) day = g_4581a0 + g_game.day_from - 11;
-        else day = -1;
-        g_cells[19].on = 1;
-        if (g_45829c) g_cells[20].on = 1;
-        g_cells[23].on = 1;
-        g_cells[24].on = 1;
-        if (day != -1 && (day == 28 || day == 29)) g_cells[29].on = 1;
-        else if (day != -1 && day >= 53 && day <= 67) g_cells[33].on = 1;
-        else g_cells[25].on = 1;
-        g_cells[26].on = 1;
-        if (g_game.flag[900] && week_can(14)) g_cells[27].on = 1;
-        g_cells[2].on = 1;
-        break;
-    }
-    week_grid();
-}
-
-// FUNCTION 0x421A80
-void week_run(void)
-{
-    int done, shown, from, at, i, n;
-
-    if (g_game.date.today == 0) return;
-    done = 0;
-    g_458054 = (g_game.date.today - 1) % 7;
-    g_game.day_from = g_game.date.today - g_458054;
-    g_458340 = 119 - g_game.day_from;
-    if (g_458340 > 7) g_458340 = 7;
-    week_load();
-    week_make();
-    pal_fade_start();
-    pal_mask_all(0);
-    pal_mask_range(36, 144, 1);
-    pal_tint_next(150, 1, 1, 1, 1);
-    fade_next(1);
-    g_4581a0 = -1;
-    g_458050 = -1;
-    g_45804c = 0;
-    g_457fcc = 0;
-    g_457fc8 = 0;
-    shown = g_game.at_471444;
-    if (shown == 0) state_slide(1, 0);
-    g_4581a0 = 12;
-    while (1) {
-        if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;
-        g_4581a0++;
-        if (g_4581a0 == g_458340 + 12) {
-            g_4581a0 = 12;
-            done = 2;
-            break;
-        }
-    }
-    week_page(0);
-    week_open();
-    while (1) {
-        if (done) break;
-        week_wait(&from, &at);
-        if (g_4684f8 || from == -1) break;
-        switch (from) {
-        case 12:
-            g_4581a0 = at + from;
-            if (g_458344 == 0) week_page(0);
-            break;
-        case 19:
-            switch (at) {
-            case 0:
-                week_page(1);
-                g_458050 = 34;
-                g_457fcc = 0;
-                g_457fc8 = 0;
-                break;
-            case 1:
-                g_458348 = 0;
-                week_page(2);
-                g_457fcc = 0;
-                g_457fc8 = 0;
-                g_458050 = g_4582a0[g_458348] + 37;
-                break;
-            case 2:
-                switch (g_458344) {
-                case 2:
-                    g_458348 += 5;
-                    if (g_458348 >= g_45829c) g_458348 = 0;
-                    week_page(2);
-                    break;
-                }
-                break;
-            case 3:
-                switch (g_458344) {
-                case 1:
-                    week_page(0);
-                    g_458050 = 23;
-                    g_457fcc = 0;
-                    g_457fc8 = 6;
-                    break;
-                case 2:
-                    week_page(0);
-                    g_458050 = 23;
-                    g_457fcc = 0;
-                    g_457fc8 = 6;
-                    break;
-                }
-                break;
-            case 4:
-                done = 1;
-                break;
-            }
-            break;
-        case 24:
-            g_cells[g_4581a0].what = at + from;
-            while (1) {
-                g_4581a0++;
-                if (g_4581a0 == g_458340 + 12) g_4581a0 = 12;
-                if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;
-            }
-            week_page(0);
-            break;
-        case 34:
-            g_cells[g_4581a0].what = at + from;
-            while (1) {
-                g_4581a0++;
-                if (g_4581a0 == g_458340 + 12) g_4581a0 = 12;
-                if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;
-            }
-            break;
-        case 37:
-            g_cells[g_458100[at] + 12].what = at + from;
-            g_game.at_471ce8[at] = 1;
-            while (1) {
-                g_4581a0++;
-                if (g_4581a0 == g_458340 + 12) g_4581a0 = 12;
-                if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;
-            }
-            break;
-        }
-    }
-    if (done == 1) {
-        for (i = 0; i < g_458340; i++) g_game.plan[i + g_game.day_from + 1] = week_place(g_cells[i + 12].what);
-    }
-    week_close();
-    week_end();
-    if (shown == 0) state_slide(0, 0);
-    if (g_4684f8 == 0) {
-        pal_fade_start();
-        pal_mask_all(0);
-        pal_mask_range(36, 144, 1);
-        fade_next(1);
-    }
-}
-
-// FUNCTION 0x421F00
-void week_wait_demo(int *from, int *at, int *a, int *b, int *keys, int *c, int *down, int *stop, int *up)
-{
-    int now, over, old, was, i, done;
-    int a1, b1, c1, down1, stop1, up1;
-
-    now = g_458050;
-    over = g_458050;
-    was = -1;
-    old = -1;
-    input_reset(0);
-    g_4684f4 = 1;
-    while (1) {
-        if (g_4684f8) break;
-        a1 = *a;
-        b1 = *b;
-        c1 = *c;
-        down1 = *down;
-        stop1 = *stop;
-        up1 = *up;
-        demo_keys(&a1, &b1, keys, &c1, &down1, &stop1, &up1);
-        *a = a1;
-        *b = b1;
-        *c = c1;
-        *down = down1;
-        *stop = stop1;
-        *up = up1;
-        if (*stop) {
-            *from = 19;
-            *at = 4;
-            return;
-        }
-        if (*up & 32) {
-            if (now != -1) {
-                week_group(now, from, at);
-                done = 0;
-                switch (*from) {
-                case 12:
-                    if (week_can(now) == 0) {
-                        sound_play(2, 0);
-                    } else {
-                        sound_play(0, 0);
-                        done = 1;
-                    }
-                    break;
-                case 19:
-                    switch (*at) {
-                    case 0:
-                        sound_play(0, 0);
-                        done = 1;
-                        break;
-                    case 1:
-                        if (g_45829c == 0) {
-                            sound_play(2, 0);
-                            week_help(1, 5);
-                        } else {
-                            sound_play(0, 0);
-                            done = 1;
-                        }
-                        break;
-                    case 2:
-                        sound_play(0, 0);
-                        done = 1;
-                        break;
-                    case 3:
-                        sound_play(0, 0);
-                        done = 1;
-                        break;
-                    case 4:
-                        for (i = 12; i < g_458340 + 12; i++) {
-                            if (g_cells[i].what == -1) break;
-                        }
-                        if (i != g_458340 + 12) {
-                            sound_play(2, 0);
-                            week_help(1, 2);
-                        } else {
-                            sound_play(0, 0);
-                            done = 1;
-                        }
-                        break;
-                    }
-                    break;
-                case 24:
-                    if (g_4581a0 == -1) {
-                        sound_play(2, 0);
-                        week_help(1, 3);
-                    } else {
-                        sound_play(0, 0);
-                        done = 1;
-                    }
-                    break;
-                case 34:
-                    sound_play(0, 0);
-                    done = 1;
-                    break;
-                case 37:
-                    sound_play(0, 0);
-                    done = 1;
-                    break;
-                }
-                if (done) break;
-            }
-        } else if (*up & 16) {
-            if (g_458344) {
-                *from = 19;
-                *at = 3;
-                sound_play(1, 0);
-                break;
-            }
-            if (g_467e0c) {
-                sound_play(1, 0);
-                if (sys_menu(0)) break;
-            }
-        } else if (*up & 1) {
-            now = week_keys(0, 1);
-            over = now;
-            sound_play(3, 0);
-        } else if (*up & 4) {
-            now = week_keys(1, 1);
-            over = now;
-            sound_play(3, 0);
-        } else if (*up & 8) {
-            now = week_keys(2, 1);
-            over = now;
-            sound_play(3, 0);
-        } else if (*up & 2) {
-            now = week_keys(3, 1);
-            over = now;
-            sound_play(3, 0);
-        } else if (*up & 64) {
-            wait_bare();
-        }
-        if (now != old) {
-            old = now;
-            g_458050 = now;
-            g_4684f4 = 1;
-        }
-        if (g_font_new == 1) {
-            font_size(-1);
-            frame_show(325, 19, 640, 362, 1, 0);
-        }
-        frame_show(325, 19, 640, 362, 0, 0);
-        if (over != was) {
-            was = over;
-            if (over == -1) {
-                switch (g_458344) {
-                case 0:
-                    if (g_4581a0 == -1) week_help(1, 0);
-                    else week_help(1, 1);
-                    break;
-                case 1:
-                    if (g_4581a0 == -1) week_help(1, 0);
-                    else week_help(1, 6);
-                    break;
-                case 2:
-                    week_help(1, 4);
-                    break;
-                }
-            } else if (over >= 12 && over < g_458340 + 12) {
-                if (g_4581a0 == -1) {
-                    week_help(1, 0);
-                } else if (g_cells[over].what == -1) {
-                    switch (g_458344) {
-                    case 0: week_help(1, 1); break;
-                    case 1: week_help(1, 6); break;
-                    case 2: week_help(1, 4); break;
-                    }
-                } else {
-                    week_help(1, g_cells[g_cells[over].what].help);
-                }
-            } else {
-                week_help(1, g_cells[over].help);
-            }
-        }
-    }
-}
-
-// FUNCTION 0x422390
-void week_demo(int *keys)
-{
-    int done, from, at, a, b, c, down, stop, up, i;
-
-    cd_play(g_hwnd, 11, 0, 0, 1, 1);
-    g_game.date.today = 8;
-    done = 0;
-    g_458054 = 0;
-    g_game.day_from = 8;
-    g_458340 = 7;
-    week_load();
-    week_make();
-    pal_fade_start();
-    pal_mask_all(0);
-    pal_mask_range(36, 144, 1);
-    pal_tint_next(150, 1, 1, 1, 1);
-    fade_next(1);
-    week_page(0);
-    g_4581a0 = -1;
-    g_458050 = -1;
-    g_45804c = 0;
-    g_457fcc = 0;
-    g_457fc8 = 0;
-    if (g_game.at_471444 == 0) state_slide(1, 0);
-    week_open();
-    a = 0;
-    c = 0;
-    b = 0;
-    if (keys == 0) keys = g_442450;
-    g_4581a0 = 12;
-    while (1) {
-        if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;
-        g_4581a0++;
-        if (g_4581a0 == g_458340 + 12) {
-            g_4581a0 = 12;
-            done = 2;
-            break;
-        }
-    }
-    while (1) {
-        if (done) break;
-        week_wait_demo(&from, &at, &a, &b, keys, &c, &down, &stop, &up);
-        if (g_4684f8 || from == -1) break;
-        switch (from) {
-        case 12:
-            g_4581a0 = at + from;
-            break;
-        case 19:
-            switch (at) {
-            case 0:
-                week_page(1);
-                g_458050 = 34;
-                g_457fcc = 0;
-                g_457fc8 = 0;
-                break;
-            case 1:
-                g_458348 = 0;
-                week_page(2);
-                g_457fcc = 0;
-                g_457fc8 = 0;
-                g_458050 = g_4582a0[g_458348] + 37;
-                break;
-            case 2:
-                switch (g_458344) {
-                case 2:
-                    g_458348 += 5;
-                    if (g_458348 >= g_45829c) g_458348 = 0;
-                    week_page(2);
-                    break;
-                }
-                break;
-            case 3:
-                switch (g_458344) {
-                case 2:
-                    week_page(0);
-                    g_458050 = 20;
-                    g_457fcc = 0;
-                    g_457fc8 = 4;
-                    break;
-                case 1:
-                    week_page(0);
-                    g_458050 = 19;
-                    g_457fcc = 0;
-                    g_457fc8 = 3;
-                    break;
-                }
-                break;
-            case 4:
-                done = 1;
-                break;
-            }
-            break;
-        case 24:
-            if (at == 3) {
-                g_4581a0 = 14;
-                g_cells[g_4581a0].what = at + from;
-            } else {
-                g_cells[g_4581a0].what = at + from;
-                while (1) {
-                    g_4581a0++;
-                    if (g_4581a0 == g_458340 + 12) g_4581a0 = 12;
-                    if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;
-                }
-            }
-            break;
-        case 34:
-            if (at == 2) {
-                g_4581a0 = 16;
-                g_cells[g_4581a0].what = at + from;
-            } else {
-                g_cells[g_4581a0].what = at + from;
-                while (1) {
-                    g_4581a0++;
-                    if (g_4581a0 == g_458340 + 12) g_4581a0 = 12;
-                    if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;
-                }
-            }
-            break;
-        case 37:
-            g_cells[g_458100[at] + 12].what = at + from;
-            g_4581a0 = g_458100[at] + 12;
-            break;
-        }
-    }
-    if (done == 1) {
-        for (i = 0; i < g_458340; i++) g_game.plan[i + g_game.day_from + 1] = week_place(g_cells[i + 12].what);
-    }
-    week_end();
 }

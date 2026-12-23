@@ -11,7 +11,6 @@
 #include "gallery.h"
 
 // SYMBOL 0x404DC0 view_change
-// SYMBOL 0x407980 cast_draw
 // SYMBOL 0x43D740 g_43d740
 // SYMBOL 0x43D790 g_43d790
 // SYMBOL 0x43D7B8 g_43d7b8
@@ -488,6 +487,30 @@ void cast_leave(int ms)
         if (g_4755f8) return;
         frame_show(-1, 0, 0, 0, 1, 0);
     }
+}
+
+// FUNCTION 0x407980
+void cast_draw(void)
+{
+    int x[10];
+    int i, n;
+
+    for (i = 0; i < 10; i++) {
+        x[i] = g_cast[i].x;
+        if (g_44f248[i] && g_44f4b8) {
+            switch (g_44f4b8) {
+            case 2:
+                g_cast[i].x += g_44f2a8 - g_44f274;
+                break;
+            case 1:
+                n = g_44f274;
+                g_cast[i].x += g_44f2a8 + n;
+                break;
+            }
+        }
+    }
+    pict_show_n(g_cast, 10);
+    for (i = 0; i < 10; i++) g_cast[i].x = x[i];
 }
 
 // FUNCTION 0x407A10

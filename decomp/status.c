@@ -9,6 +9,8 @@
 // SYMBOL 0x423030 state_update
 // SYMBOL 0x442B10 g_442b10
 // SYMBOL 0x442E30 g_442e30
+// SYMBOL 0x442E70 g_442e70
+// SYMBOL 0x442FF0 g_442ff0
 // SYMBOL 0x459658 g_459658
 // SYMBOL 0x459690 g_459690
 // SYMBOL 0x4596A0 g_4596a0
@@ -35,6 +37,8 @@
 // SYMBOL 0x467DE4 g_467de4
 // SYMBOL 0x4684F4 g_4684f4
 
+extern int g_4596f4, g_4596f0;
+extern int g_442e70[], g_442ff0[];
 void state_update(void);
 extern int g_4596b0;
 extern int g_4596b4;
@@ -148,6 +152,31 @@ int state_colour(void)
         return 1;
     }
     return 0;
+}
+
+// FUNCTION 0x4231A0
+void state_draw(void)
+{
+    int i, n, y, from;
+
+    if (g_459714 == 0 || g_game.at_471444 == 0 || g_467de4 == 0) return;
+    g_459658.ox = g_4596b8.ox = -g_4596b0;
+    g_459658.oy = g_4596b8.oy = -g_4596b4;
+    pict_show(&g_459658);
+    pict_show(&g_4596b8);
+    if (g_game.at_4713c4 == 12) {
+        item_fill(&g_4596a0, 1, g_4596a8 + 34, g_4596ac + 168, 1, 2);
+    } else {
+        item_shadow(&g_4596a0, 1, g_4596a8 + 34, g_4596ac + 168);
+    }
+    n = g_game.hp * 96 / 99;
+    for (i = 0; i < n; i++) {
+        y = 263 - i;
+        line_draw(g_4596a8 + g_442e70[i] + 34, g_4596ac + y, g_4596a8 + g_442ff0[i] + 34, g_4596ac + y, 35);
+    }
+    item_draw(&g_4596a0, 0, g_4596a8 + 16, g_4596ac + 150, 1, 0, -1);
+    item_draw(&g_459700, g_459728, g_4596a8 + g_4596f0, g_4596ac + g_4596f4, 1, 0, -1);
+    item_draw(&g_459690, g_459708, g_4596a8 + 91, g_4596ac + 135, 1, 0, -1);
 }
 
 // FUNCTION 0x423360

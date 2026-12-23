@@ -9,35 +9,22 @@
 #include "weather.h"
 #include "gallery.h"
 
+// SYMBOL 0x408F90 day_from
 // SYMBOL 0x417140 mes_load
-// SYMBOL 0x44F248 g_44f248
-// SYMBOL 0x44F2B0 g_cast
-// SYMBOL 0x44F4F0 g_44f4f0
-// SYMBOL 0x44F680 g_44f680
-// SYMBOL 0x44F818 g_staff
-// SYMBOL 0x450C70 g_450c70
-// SYMBOL 0x450CC0 g_450cc0
-// SYMBOL 0x450D10 g_words
 // SYMBOL 0x451248 g_script
 // SYMBOL 0x451260 g_script_mem
 // SYMBOL 0x451274 g_script_from
 // SYMBOL 0x451278 g_script_at
 
 void mes_load(int, int);
-extern Pict g_cast[10];
-extern int g_44f248[];
-extern Pict g_staff[100];
-extern int g_44f680[];
-extern DWORD g_44f4f0[];
-extern Pict g_words[20];
-extern int g_450cc0[];
-extern DWORD g_450c70[];
 extern int g_script[];
 extern HGLOBAL g_script_mem[];
 extern int *g_script_from;
 extern int *g_script_at;
 
 void script_free(int a1);
+int day_from(int kind, int n);
+
 
 // FUNCTION 0x408C30
 void script_clear(void)

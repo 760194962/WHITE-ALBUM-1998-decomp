@@ -251,3 +251,63 @@ void game_go_on(void)
     g_459734 = 1;
     g_459730 = 1;
 }
+
+/* What a day's plan costs, or gives, in health. */
+// FUNCTION 0x423F70
+void day_cost(void)
+{
+    if (date_is(12, 29) == 1 && g_game.flag[600] == 15) return;
+    switch (g_game.plan[g_game.date.today]) {
+    case 1:
+        hp_sub_slow(5);
+        return;
+    case 3:
+        hp_sub_slow(5);
+        return;
+    case 4:
+        hp_sub_slow(5);
+        return;
+    case 5:
+        love_add(4, 1);
+        hp_sub_slow(5);
+        return;
+    case 7:
+        hp_sub_slow(10);
+        return;
+    case 6:
+        hp_sub_slow(15);
+        return;
+    case 8:
+        hp_sub_slow(10);
+        return;
+    case 2:
+        hp_add_slow(100);
+        return;
+    }
+}
+
+/* 1 when there is health enough for the day's plan, 2 when not, 0 without a plan. */
+// FUNCTION 0x424010
+int day_state(void)
+{
+    if (date_is(12, 29) == 1 && g_game.flag[600] == 15) return 1;
+    switch (g_game.plan[g_game.date.today]) {
+    case 1:
+        return g_game.hp - 5 > 0 ? 1 : 2;
+    case 3:
+        return g_game.hp - 5 > 0 ? 1 : 2;
+    case 4:
+        return g_game.hp - 5 > 0 ? 1 : 2;
+    case 5:
+        return g_game.hp - 5 > 0 ? 1 : 2;
+    case 7:
+        return g_game.hp - 10 > 0 ? 1 : 2;
+    case 6:
+        return g_game.hp - 15 > 0 ? 1 : 2;
+    case 8:
+        return g_game.hp - 10 > 0 ? 1 : 2;
+    case 2:
+        return 1;
+    }
+    return g_game.hp <= 0 ? 2 : 0;
+}

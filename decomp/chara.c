@@ -10,7 +10,6 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 #include "weather.h"
 #include "gallery.h"
 
-// SYMBOL 0x406370 chara_pal
 // SYMBOL 0x417120 window_free
 // SYMBOL 0x417E40 talk_close
 // SYMBOL 0x417E70 talk_hide
@@ -19,6 +18,7 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 // SYMBOL 0x43D970 g_chara_x
 // SYMBOL 0x43DFB0 g_chara_size
 // SYMBOL 0x43F8B0 g_pal_hour
+// SYMBOL 0x43F8B0 g_43f8b0
 // SYMBOL 0x43F8C8 g_dress
 // SYMBOL 0x44F20C g_cx0
 // SYMBOL 0x44F210 g_cy0
@@ -27,7 +27,7 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 // SYMBOL 0x468904 g_468904
 // SYMBOL 0x468920 g_chara
 
-void chara_pal(int);
+extern int g_43f8b0[];
 void window_free(void);
 void talk_close(void);
 void talk_hide(void);
@@ -61,6 +61,32 @@ void chara_free(void)
 {
     pict_free_n(&g_chara[0], 2);
     g_game.at_471394 = -1;
+}
+
+// FUNCTION 0x406370
+void chara_pal(int n)
+{
+    char s[32];
+
+    if (g_game.at_471380 == 2012) {
+        n = n / 100 * 10;
+    } else if (g_game.at_471380 == 2007) {
+        n = n / 100 * 10;
+    } else if (g_game.at_471380 == 2003) {
+        n = n / 100 * 10;
+    } else if (g_game.at_471380 == 2004) {
+        n = n / 100 * 10;
+    } else if (g_game.at_471380 == 2009) {
+        n = n / 100 * 10;
+    } else if (g_game.at_471380 == 2024) {
+        n = n / 100 * 10;
+    } else if (g_game.at_471380 == 2029) {
+        n = n / 100 * 10;
+    } else {
+        n = g_43f8b0[g_game.at_471388] + n / 100 * 10;
+    }
+    str_format(s, "n2chp%03d.c16", n);
+    pal_load("wachp.pak", s);
 }
 
 // FUNCTION 0x406440

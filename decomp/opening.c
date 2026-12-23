@@ -14,7 +14,6 @@ typedef struct {            /* a picture, and how it changes */
 } Change;
 
 // SYMBOL 0x438BE0 nothing
-// SYMBOL 0x41DA60 op_shake
 // SYMBOL 0x441EA8 g_441ea8
 // SYMBOL 0x441EE8 g_441ee8
 // SYMBOL 0x4579A8 g_4579a8
@@ -41,7 +40,6 @@ typedef struct {            /* a picture, and how it changes */
 // SYMBOL 0x471334 g_scroll_y
 
 void nothing(void);
-void op_shake(int, int, int, int, int, int);
 extern Data g_4579a8;
 extern Pict g_4579b0[6];
 extern Pict g_457af0[10];
@@ -210,6 +208,58 @@ L_41da20:
         }
         frame_show(-1, 0, 0, 0, 1, 0);
     }
+}
+
+/* Move the picture from `level' to `to', a step each `ms', and from `from' on fade it out as well. */
+// FUNCTION 0x41DA60
+void op_shake(int fade_ms, int level, int to, int ms, int from, int down)
+{
+    int done, stage, dark;
+    int old, now;
+    HDC dc;
+
+    done = stage = 0;
+    g_457d10 = level;
+    dark = 0;
+    timer_start(&old);
+    do {
+        timer_start(&now);
+        if (now < old) now = old;
+        if (done == 0) {
+            if (ms == 0) {
+                g_457d10 = to;
+            } else if (down == 0) {
+                g_457d10 += (now - old) / ms + 1;
+            } else {
+                g_457d10 -= (now - old) / ms + 1;
+            }
+            if (down == 0) {
+                if (g_457d10 >= to) {
+                    g_457d10 = to;
+                    done = 1;
+                    if (stage == 0) stage = 1;
+                }
+                if (g_457d10 >= from && stage == 0) stage = 1;
+            } else {
+                if (g_457d10 <= to) {
+                    g_457d10 = to;
+                    done = 1;
+                    if (stage == 0) stage = 1;
+                }
+                if (g_457d10 <= from && stage == 0) stage = 1;
+            }
+        }
+        frame_show(-1, 0, 0, 0, 1, 0);
+        win_idle();
+        if (stage == 1 && from != -1) {
+            dark = fade_ms == 0 ? 255 : dark + (now - old) / fade_ms;
+            pal_fade(dc = GetDC(g_hwnd), dark);
+            ReleaseDC(g_hwnd, dc);
+            if (dark >= 255) stage = 2;
+        }
+        old = now;
+        if ((stage == 2 || from == -1) && done == 1) return;
+    } while (op_skip() == 0);
 }
 
 // FUNCTION 0x41DBF0
