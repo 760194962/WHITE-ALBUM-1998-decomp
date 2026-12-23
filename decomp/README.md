@@ -37,9 +37,14 @@ turns into the same bytes as in the exe.
 | `chara.c` | 10 | who stands in front of the picture, coming and going |
 | `ending.c` | 45 | the endings: those who took part, the names rolling up, lines that fade in and out |
 | `script.c` | 8 | the script of a scene: load, find a place in it, go back |
+| `save.c` | 24 | the screen of the save files |
+| `player.c` | 50 | who is playing: names, birthday, blood type |
+| `wipe.c` | 2 | from one picture to the next, 14 ways |
+| `talk.c` | 33 | the text window, the line and the page of text |
+| `choice.c` | 20 | the answers to choose from |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-665 of 1034 functions (the 1034 include the C library).
+794 of 1024 functions (the 1024 include the C library).
 
 ## Checking
 
@@ -57,7 +62,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 658 of 665 functions byte for byte the same (121647 bytes). Not yet:
+- `match.py`: 787 of 794 functions byte for byte the same (147259 bytes). Not yet:
   `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
   the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
   the loop is kept on the stack in part, where the exe has it in a register),

@@ -10,9 +10,9 @@
 #include "gallery.h"
 
 // SYMBOL 0x404DC0 view_change
-// SYMBOL 0x4170E0 f_4170e0
-// SYMBOL 0x417E70 f_417e70
-// SYMBOL 0x417F30 f_417f30
+// SYMBOL 0x4170E0 window_load
+// SYMBOL 0x417E70 talk_hide
+// SYMBOL 0x417F30 talk_unhide
 // SYMBOL 0x423130 f_423130
 // SYMBOL 0x44F1A0 g_44f1a0
 // SYMBOL 0x44F208 g_44f208
@@ -26,9 +26,9 @@
 // SYMBOL 0x475600 g_475600
 
 void view_change(int, int, int, int, int);
-void f_4170e0(int);
-void f_417e70(void);
-void f_417f30(void);
+void window_load(int);
+void talk_hide(void);
+void talk_unhide(void);
 void f_423130(void);
 extern Pict g_44f1a0[2];
 extern int g_44f208;
@@ -70,7 +70,7 @@ void view_load(Pict *p, int n, int kind, int next)
         g_game.at_471380 = n;
         g_game.at_471388 = n / 1000;
         g_game.at_471384 = 0;
-        f_4170e0(0);
+        window_load(0);
         f_423130();
         break;
     case 1:
@@ -78,14 +78,14 @@ void view_load(Pict *p, int n, int kind, int next)
         g_game.at_471380 = n;
         g_game.at_471384 = 1;
         cg_keep(0);
-        f_4170e0(1);
+        window_load(1);
         break;
     case 2:
         pict_load_n(p, "wahg.pak", "n2hg%03d.grp", n, next);
         g_game.at_471380 = n;
         g_game.at_471384 = 2;
         cg_keep(0);
-        f_4170e0(1);
+        window_load(1);
         break;
     case 3:
         pict_load_n(p, "waed.pak", "n2ed%03d.grp", n, next);
@@ -166,7 +166,7 @@ void view_over(int n, int how, int kind)
     DWORD t;
 
     if (g_4755f8 == 0) {
-        f_417e70();
+        talk_hide();
         if (how == 32) {
             pal_fade_start();
             pal_mask_all(1);
@@ -361,7 +361,7 @@ void view_over(int n, int how, int kind)
             g_view_next.mem = 0;
             g_view_next.data = 0;
             g_view_next.on = 0;
-            f_417f30();
+            talk_unhide();
             input_reset(0);
         }
     }
@@ -379,7 +379,7 @@ void view_scroll(int x, int y, int ms)
         g_scroll_y = y;
         return;
     }
-    f_417e70();
+    talk_hide();
     timer_start(&start);
     x0 = g_47133c;
     y0 = g_scroll_y;
@@ -408,7 +408,7 @@ void view_scroll(int x, int y, int ms)
     }
     if (g_4755f8) return;
     frame_show(-1, 0, 0, 0, 1, 0);
-    f_417f30();
+    talk_unhide();
 }
 
 // FUNCTION 0x4061C0

@@ -24,11 +24,11 @@
 // SYMBOL 0x40C860 love_add_by
 // SYMBOL 0x40C8D0 love_sub_by
 // SYMBOL 0x40CCD0 stage_open
-// SYMBOL 0x417E40 f_417e40
-// SYMBOL 0x418000 f_418000
-// SYMBOL 0x4183A0 f_4183a0
-// SYMBOL 0x418870 f_418870
-// SYMBOL 0x4194F0 f_4194f0
+// SYMBOL 0x417E40 talk_close
+// SYMBOL 0x418000 talk_name
+// SYMBOL 0x4183A0 talk_redraw
+// SYMBOL 0x418870 choice_add
+// SYMBOL 0x4194F0 pick_add
 // SYMBOL 0x41F840 f_41f840
 // SYMBOL 0x4235E0 f_4235e0
 // SYMBOL 0x423600 f_423600
@@ -105,11 +105,11 @@ void love_sub(int a, int b);
 void love_add_by(int a, int b, int c, int d);
 void love_sub_by(int a, int b, int c, int d);
 void stage_open(int a, int b, int c, int d);
-void f_417e40(void);
-void f_418000(int a, int b);
-void f_4183a0(void);
-int  f_418870(int a, BYTE *s);
-int  f_4194f0(int a, BYTE *s);
+void talk_close(void);
+void talk_name(int a, int b);
+void talk_redraw(void);
+int  choice_add(int a, BYTE *s);
+int  pick_add(int a, BYTE *s);
 void f_41f840(int a);
 void f_4235e0(int a);
 void f_423600(int a, int b);
@@ -150,7 +150,7 @@ int tag_run(BYTE *s)
         n = 4;
     } else if (IS("moff", 4)) {
         n = 4;
-        f_417e40();
+        talk_close();
         wait_ms(300, 0);
     } else if (IS("mon", 3)) {
         n = 3;
@@ -162,7 +162,7 @@ int tag_run(BYTE *s)
             wait_ms(300, 0);
         }
         g_468904 = 1;
-        f_4183a0();
+        talk_redraw();
         wait_ms(300, 0);
     } else if (IS("name", 4)) {
         n = 4;
@@ -170,9 +170,9 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_418000(a[0], 1);
+            talk_name(a[0], 1);
         } else {
-            f_418000(0, 0);
+            talk_name(0, 0);
         }
     } else if (IS("setkg", 5)) {
         n = 5;
@@ -301,7 +301,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 || g_471380 != a[0] * 1000 + g_444010[g_47175c] || a[1] == 0 || a[2] == 0) {
-                f_417e40();
+                talk_close();
                 view_change(a[0] * 1000 + g_444010[g_47175c], a[1], a[2], 2, 0);
                 f_4235e0(1);
             }
@@ -344,7 +344,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 || g_471380 != a[0]) {
-                f_417e40();
+                talk_close();
                 view_over(a[0], a[1], 0);
                 f_4235e0(1);
             }
@@ -356,14 +356,14 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 || g_471380 != a[0])
-                f_417e40();
+                talk_close();
             stage_open(a[0], 2, 2, a[1]);
         } else {
             k = numbers_read(s, a, 1);
             if (k) {
                 n += k;
                 if (g_471384 || g_471380 != a[0])
-                    f_417e40();
+                    talk_close();
                 stage_open(a[0], 2, 2, -1);
             }
         }
@@ -374,14 +374,14 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 || g_471380 != a[0])
-                f_417e40();
+                talk_close();
             stage_open(a[0], a[1], a[2], a[3]);
         } else {
             k = numbers_read(s, a, 3);
             if (k) {
                 n += k;
                 if (g_471384 || g_471380 != a[0])
-                    f_417e40();
+                    talk_close();
                 stage_open(a[0], a[1], a[2], -1);
             }
         }
@@ -392,7 +392,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
-                f_417e40();
+                talk_close();
                 view_change(a[0], a[1], a[2], a[3], 0);
                 f_4235e0(1);
             }
@@ -401,7 +401,7 @@ int tag_run(BYTE *s)
             if (k) {
                 n += k;
                 if (g_471384 || g_471380 != a[0] || a[1] == 0 || a[2] == 0) {
-                    f_417e40();
+                    talk_close();
                     view_change(a[0], a[1], a[2], 2, 0);
                     f_4235e0(1);
                 }
@@ -461,7 +461,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
-                f_417e40();
+                talk_close();
                 f_4235e0(0);
                 view_over(a[0], a[1], 1);
             }
@@ -473,7 +473,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 1 || g_471380 != a[0]) {
-                f_417e40();
+                talk_close();
                 f_4235e0(0);
                 view_change(a[0], a[1], a[2], a[3], 1);
             }
@@ -482,7 +482,7 @@ int tag_run(BYTE *s)
             if (k) {
                 n += k;
                 if (g_471384 != 1 || g_471380 != a[0]) {
-                    f_417e40();
+                    talk_close();
                     f_4235e0(0);
                     view_change(a[0], a[1], a[2], 2, 1);
                 }
@@ -542,7 +542,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
-                f_417e40();
+                talk_close();
                 f_4235e0(0);
                 view_over(a[0], a[1], 2);
             }
@@ -554,7 +554,7 @@ int tag_run(BYTE *s)
         if (k) {
             n += k;
             if (g_471384 != 2 || g_471380 != a[0]) {
-                f_417e40();
+                talk_close();
                 f_4235e0(0);
                 view_change(a[0], a[1], a[2], a[3], 2);
             }
@@ -563,7 +563,7 @@ int tag_run(BYTE *s)
             if (k) {
                 n += k;
                 if (g_471384 != 2 || g_471380 != a[0]) {
-                    f_417e40();
+                    talk_close();
                     f_4235e0(0);
                     view_change(a[0], a[1], a[2], 2, 2);
                 }
@@ -575,7 +575,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            n += f_4194f0(a[0], s + k);
+            n += pick_add(a[0], s + k);
         }
     } else if (IS("selmess", 7)) {
         s += 7;
@@ -583,7 +583,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            n += f_418870(a[0], s + k);
+            n += choice_add(a[0], s + k);
         }
     } else if (IS("pon", 3)) {
         n = 3;

@@ -9,7 +9,7 @@
 #include "weather.h"
 #include "gallery.h"
 
-// SYMBOL 0x417140 f_417140
+// SYMBOL 0x417140 mes_load
 // SYMBOL 0x44F248 g_44f248
 // SYMBOL 0x44F2B0 g_cast
 // SYMBOL 0x44F4F0 g_44f4f0
@@ -23,7 +23,7 @@
 // SYMBOL 0x451274 g_script_from
 // SYMBOL 0x451278 g_script_at
 
-void f_417140(int, int);
+void mes_load(int, int);
 extern Pict g_cast[10];
 extern int g_44f248[];
 extern Pict g_staff[100];
@@ -122,7 +122,7 @@ void script_pop(void)
         script_load(g_game.at_471430, g_game.at_471450[g_game.at_47144c]);
         script_at(g_game.at_471430, g_game.scene, 0);
         g_script_at = g_script[g_game.at_471430] + g_game.at_4715b8[g_game.at_47144c] * 4;
-        f_417140(0, g_game.at_471630[g_game.at_47144c]);
+        mes_load(0, g_game.at_471630[g_game.at_47144c]);
     }
 }
 
@@ -140,7 +140,7 @@ void script_go(int a1, int a2, int a3, int a4, int a5)
     case 2:
         script_load(0, a2);
         script_at(0, a4, 0);
-        f_417140(0, a5);
+        mes_load(0, a5);
         return;
     case 3:
         script_at(a3, a4, 0);

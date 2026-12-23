@@ -23,7 +23,7 @@ def main():
     a = ap.parse_args()
     exe = next(p for p in (os.path.join(a.game, n) for n in ('WhiteAlb.org', 'WhiteAlb.exe')) if os.path.exists(p))
     # files that are the same byte for byte in every function: match.py says all there is to say
-    same = ('chara.c', 'ending.c', 'gallery.c', 'logo.c', 'scene.c', 'script.c', 'stage.c', 'view.c')
+    same = ('chara.c', 'choice.c', 'ending.c', 'gallery.c', 'logo.c', 'player.c', 'save.c', 'scene.c', 'script.c', 'stage.c', 'talk.c', 'view.c', 'wipe.c')
     src = [s for s in sorted(glob.glob(os.path.join(HERE, '*.c'))) if os.path.basename(s) not in same]
     with tempfile.TemporaryDirectory() as td:
         cl = [os.path.join(a.vc, 'bin', 'CL.EXE'), '/nologo', '/W3', '/O2', '/DWA_CHECK']

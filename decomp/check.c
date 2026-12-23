@@ -44,7 +44,7 @@ void cg_reset(void) {}
 static int g_answers;       /* what the unknown ones answer; the same in both versions */
 int is_free(int who, int day, int n, int a) { return (g_answers >> ((who + day + n + a) & 15)) & 1; }
 int love_over(int a, int b, int c) { return (g_answers >> ((a * 3 + b + c) & 15)) & 1; }
-int f_4137b0(int a, int b) { return a * 7 + b; }
+int star_sign(int a, int b) { return a * 7 + b; }
 
 /* What a # in the text sets off: written down, for both versions */
 static int g_calls[4000], g_calls_n;
@@ -76,11 +76,11 @@ void love_sub(int a, int b) { called(0x40c830, 2, &a); }
 void love_add_by(int a, int b, int c, int d) { called(0x40c860, 4, &a); }
 void love_sub_by(int a, int b, int c, int d) { called(0x40c8d0, 4, &a); }
 void stage_open(int a, int b, int c, int d) { called(0x40ccd0, 4, &a); }
-void f_417e40(void) { called(0x417e40, 0, 0); }
-void f_418000(int a, int b) { called(0x418000, 2, &a); }
-void f_4183a0(void) { called(0x4183a0, 0, 0); }
-int f_418870(int a, BYTE *s) { called(0x418870, 2, &a); return 3; }
-int f_4194f0(int a, BYTE *s) { called(0x4194f0, 2, &a); return 5; }
+void talk_close(void) { called(0x417e40, 0, 0); }
+void talk_name(int a, int b) { called(0x418000, 2, &a); }
+void talk_redraw(void) { called(0x4183a0, 0, 0); }
+int choice_add(int a, BYTE *s) { called(0x418870, 2, &a); return 3; }
+int pick_add(int a, BYTE *s) { called(0x4194f0, 2, &a); return 5; }
 void f_41f840(int a) { called(0x41f840, 1, &a); }
 void f_4235e0(int a) { called(0x4235e0, 1, &a); }
 void f_423600(int a, int b) { called(0x423600, 2, &a); }
@@ -111,8 +111,8 @@ static struct { DWORD at; void *f; } g_called[] = {
     { 0x40baa0, tint_set }, { 0x40c520, show_7_shake }, { 0x40c5c0, show_2_once }, { 0x40c650, date_add },
     { 0x40c6a0, date_set }, { 0x40c740, talks_more }, { 0x40c7b0, at_754_add }, { 0x40c7d0, at_754_sub },
     { 0x40c7f0, love_add }, { 0x40c830, love_sub }, { 0x40c860, love_add_by }, { 0x40c8d0, love_sub_by },
-    { 0x40ccd0, stage_open }, { 0x417e40, f_417e40 }, { 0x418000, f_418000 }, { 0x4183a0, f_4183a0 },
-    { 0x418870, f_418870 }, { 0x4194f0, f_4194f0 }, { 0x41f840, f_41f840 }, { 0x4235e0, f_4235e0 },
+    { 0x40ccd0, stage_open }, { 0x417e40, talk_close }, { 0x418000, talk_name }, { 0x4183a0, talk_redraw },
+    { 0x418870, choice_add }, { 0x4194f0, pick_add }, { 0x41f840, f_41f840 }, { 0x4235e0, f_4235e0 },
     { 0x423600, f_423600 }, { 0x4237b0, f_4237b0 }, { 0x4237e0, f_4237e0 }, { 0x4238e0, f_4238e0 },
     { 0x4239d0, f_4239d0 }, { 0x423a00, f_423a00 }, { 0x423a30, f_423a30 }, { 0x4250a0, chk_wait_wave },
     { 0x425820, chk_sound_free }, { 0x4258b0, chk_sound_load }, { 0x425980, chk_sound_play }, { 0x428e20, chk_snow_rate },
@@ -139,16 +139,16 @@ void end_draw_over(void) {}
 void script_load(int a, int b) {}
 void script_at(int a, int b, int c) {}
 void f_409000(void) {}
-void f_412020(void) {}
-void f_412f80(void) {}
-void f_413770(void) {}
-void f_4156a0(BYTE a, int b, int c, int d, int e, int f, int g) {}
-void f_416200(int *a, int b, int c, int d, int e, int f, int g) {}
-void f_417140(int a, int b) {}
-void f_418160(void) {}
-void f_418480(void) {}
-void f_418830(void) {}
-void f_4194b0(void) {}
+void slots_draw(void) {}
+void reset_draw(void) {}
+void player_draw(void) {}
+void wipe_color(BYTE a, int b, int c, int d, int e, int f, int g) {}
+void wipe_pict(int *a, int b, int c, int d, int e, int f, int g) {}
+void mes_load(int a, int b) {}
+void talk_draw(void) {}
+void pages_draw(void) {}
+void choice_draw(void) {}
+void pick_draw(void) {}
 void f_419a50(void) {}
 void f_41f040(void) {}
 void f_41f0b0(void) {}
@@ -1245,7 +1245,7 @@ static void check_day(void)
 
     for (i = 0; i < sizeof tables / sizeof tables[0]; i++) memcpy(tables[i].to, IMG(tables[i].at), tables[i].n);
     jump_to(0x436f30, their_rand_next);
-    jump_to(0x40c990, is_free); jump_to(0x40d260, love_over); jump_to(0x4137b0, f_4137b0); jump_to(0x40c6a0, date_set);
+    jump_to(0x40c990, is_free); jump_to(0x40d260, love_over); jump_to(0x4137b0, star_sign); jump_to(0x40c6a0, date_set);
     memset(scenes, 0, sizeof scenes);
     for (k = 0; k < 20000; k++) {
         g_rand = IMG32(0x4662c0) = (1 + rnd(65535)) << 16 | rnd(65536);

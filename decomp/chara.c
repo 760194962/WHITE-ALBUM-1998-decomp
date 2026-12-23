@@ -11,10 +11,10 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 #include "gallery.h"
 
 // SYMBOL 0x406370 chara_pal
-// SYMBOL 0x417120 f_417120
-// SYMBOL 0x417E40 f_417e40
-// SYMBOL 0x417E70 f_417e70
-// SYMBOL 0x417F30 f_417f30
+// SYMBOL 0x417120 window_free
+// SYMBOL 0x417E40 talk_close
+// SYMBOL 0x417E70 talk_hide
+// SYMBOL 0x417F30 talk_unhide
 // SYMBOL 0x4237B0 f_4237b0
 // SYMBOL 0x43D970 g_chara_x
 // SYMBOL 0x43DFB0 g_chara_size
@@ -28,10 +28,10 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 // SYMBOL 0x468920 g_chara
 
 void chara_pal(int);
-void f_417120(void);
-void f_417e40(void);
-void f_417e70(void);
-void f_417f30(void);
+void window_free(void);
+void talk_close(void);
+void talk_hide(void);
+void talk_unhide(void);
 void f_4237b0(int);
 extern int g_cx0;
 extern int g_cy0;
@@ -143,8 +143,8 @@ void chara_leave(int ms, int wait)
     Pict *p;
 
     if (g_chara[0].data) {
-        if (wait) f_417e40();
-        f_417e70();
+        if (wait) talk_close();
+        talk_hide();
         g_cx0 = g_chara[0].x;
         g_cy0 = g_chara[0].y;
         g_cx1 = g_cx0 + g_chara[0].data[0];
@@ -163,7 +163,7 @@ void chara_leave(int ms, int wait)
         }
         chara_free();
         frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
-        f_417f30();
+        talk_unhide();
         input_reset(0);
     }
 }
@@ -189,7 +189,7 @@ void end_start(int a1)
     blow_stop(0);
     chara_free();
     view_free(2);
-    f_417120();
+    window_free();
     screen_show_clear(0);
     pal_fade_start();
     fade_next(0);

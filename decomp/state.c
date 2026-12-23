@@ -20,7 +20,7 @@
 // SYMBOL 0x472BA0 g_game_kept
 // SYMBOL 0x401BC0 cg_reset
 // SYMBOL 0x40C6A0 date_set
-// SYMBOL 0x4137B0 f_4137b0
+// SYMBOL 0x4137B0 star_sign
 
 extern char  g_first_day[8][120], g_first_open[8][12];
 extern BYTE  g_first_on[8];
@@ -29,7 +29,7 @@ extern int   g_467de4, g_468230, g_4684ec, g_4684f8, g_4712fc, g_4747a8;
 
 void cg_reset(void);
 void date_set(int a);
-int  f_4137b0(int a, int b);
+int  star_sign(int a, int b);
 
 // FUNCTION 0x425CD0
 void game_new(int full)
@@ -75,7 +75,7 @@ void game_new(int full)
     g_game.hp = 99;
     g_game.at_471750 = 40;
     g_game.at_471754 = 0;
-    g_game.at_471748 = f_4137b0(g_game.at_471734, g_game.at_471738);
+    g_game.at_471748 = star_sign(g_game.at_471734, g_game.at_471738);
     if (full) {
         for (i = 0; i < 4; i++) str_copy(g_game.names[i], g_first_names[i]);
     }

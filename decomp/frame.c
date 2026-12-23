@@ -72,16 +72,16 @@
 // SYMBOL 0x408D40 script_at
 // SYMBOL 0x409000 f_409000
 // SYMBOL 0x40BAA0 tint_set
-// SYMBOL 0x412020 f_412020
-// SYMBOL 0x412F80 f_412f80
-// SYMBOL 0x413770 f_413770
-// SYMBOL 0x4156A0 f_4156a0
-// SYMBOL 0x416200 f_416200
-// SYMBOL 0x417140 f_417140
-// SYMBOL 0x418160 f_418160
-// SYMBOL 0x418480 f_418480
-// SYMBOL 0x418830 f_418830
-// SYMBOL 0x4194B0 f_4194b0
+// SYMBOL 0x412020 slots_draw
+// SYMBOL 0x412F80 reset_draw
+// SYMBOL 0x413770 player_draw
+// SYMBOL 0x4156A0 wipe_color
+// SYMBOL 0x416200 wipe_pict
+// SYMBOL 0x417140 mes_load
+// SYMBOL 0x418160 talk_draw
+// SYMBOL 0x418480 pages_draw
+// SYMBOL 0x418830 choice_draw
+// SYMBOL 0x4194B0 pick_draw
 // SYMBOL 0x419A50 f_419a50
 // SYMBOL 0x41A6F0 f_41a6f0
 // SYMBOL 0x41F040 f_41f040
@@ -125,16 +125,16 @@ void script_load(int a, int b);
 void script_at(int a, int b, int c);
 void f_409000(void);
 void tint_set(int a, int b, int c);
-void f_412020(void);
-void f_412f80(void);
-void f_413770(void);
-void f_4156a0(BYTE a, int b, int c, int d, int e, int f, int g);
-void f_416200(int *a, int b, int c, int d, int e, int f, int g);
-void f_417140(int a, int b);
-void f_418160(void);
-void f_418480(void);
-void f_418830(void);
-void f_4194b0(void);
+void slots_draw(void);
+void reset_draw(void);
+void player_draw(void);
+void wipe_color(BYTE a, int b, int c, int d, int e, int f, int g);
+void wipe_pict(int *a, int b, int c, int d, int e, int f, int g);
+void mes_load(int a, int b);
+void talk_draw(void);
+void pages_draw(void);
+void choice_draw(void);
+void pick_draw(void);
 void f_419a50(void);
 void f_41a6f0(void);
 void f_41f040(void);
@@ -155,7 +155,7 @@ void game_play(int a, int b, int c)
     if (a != -1 && b != -1) {
         script_load(0, a);
         script_at(0, b, g_459734);
-        f_417140(0, c);
+        mes_load(0, c);
         game_keep();
         log_alloc(300000, 4000);
         f_409000();
@@ -173,7 +173,7 @@ void frame_draw(void)
         break;
     case 4:
         view_draw();
-        f_416200(g_view_next, g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac);
+        wipe_pict(g_view_next, g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac);
         snow_draw(0);
         rain_draw(0);
         blow_draw(0);
@@ -185,22 +185,22 @@ void frame_draw(void)
         rain_draw(1);
         blow_draw(1);
         screen_effect(g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e);
-        f_418160();
-        f_418480();
-        f_418830();
-        f_4194b0();
-        f_4156a0(g_4713c8, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc);
+        talk_draw();
+        pages_draw();
+        choice_draw();
+        pick_draw();
+        wipe_color(g_4713c8, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc);
         f_41f2a0();
         f_420870();
         f_4231a0();
         f_419a50();
-        f_412020();
+        slots_draw();
         f_422910();
         end_draw_over();
         break;
     case 6:
         title_draw();
-        f_412020();
+        slots_draw();
         break;
     case 10:
         f_41f0b0();
@@ -213,7 +213,7 @@ void frame_draw(void)
         f_41f040();
         break;
     case 7:
-        f_413770();
+        player_draw();
         break;
     case 8:
         gal_draw();
@@ -222,7 +222,7 @@ void frame_draw(void)
         f_41a6f0();
         break;
     case 12:
-        f_412f80();
+        reset_draw();
         break;
     }
 }

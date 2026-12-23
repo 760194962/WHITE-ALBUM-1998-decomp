@@ -9,8 +9,8 @@
 // SYMBOL 0x438BE0 nothing
 // SYMBOL 0x404DC0 view_change
 // SYMBOL 0x40C990 is_free
-// SYMBOL 0x418870 f_418870
-// SYMBOL 0x419150 f_419150
+// SYMBOL 0x418870 choice_add
+// SYMBOL 0x419150 choice_run_log
 // SYMBOL 0x423470 f_423470
 // SYMBOL 0x4239D0 f_4239d0
 // SYMBOL 0x423A50 f_423a50
@@ -25,8 +25,8 @@
 void nothing(void);
 void view_change(int, int, int, int, int);
 int is_free(int, int, int, int);
-int f_418870(int, int);
-int f_419150(int);
+int choice_add(int, int);
+int choice_run_log(int);
 void f_423470(void);
 void f_4239d0(int);
 void f_423a50(void);
@@ -317,12 +317,12 @@ int promise_make(int who, int n, int kind, int day, int days)
     now = n + 9;
     old = g_game.plan[day];
     if (old >= 9) {
-        f_418870(0, g_plan_text[old]);
-        f_418870(1, "{s\227\134\222\350\202\360\225\317\215\130\202\267\202\351e}");
-        f_418870(2, "{s\202\342\202\301\202\317\202\350\201\101\202\342\202\337\202\351e}");
+        choice_add(0, g_plan_text[old]);
+        choice_add(1, "{s\227\134\222\350\202\360\225\317\215\130\202\267\202\351e}");
+        choice_add(2, "{s\202\342\202\301\202\317\202\350\201\101\202\342\202\337\202\351e}");
         wait_ms(400, 0);
         sound_play(6, 0);
-        ok = f_419150(0) == 0;
+        ok = choice_run_log(0) == 0;
     }
     if (ok) {
         if (old >= 9) {
@@ -345,12 +345,12 @@ int plan_set(int a1, int a2, int a3)
     n = g_game.plan[a3];
     m = 1;
     if (n >= 9) {
-        f_418870(0, g_plan_text[n]);
-        f_418870(m, "{s\227\134\222\350\202\360\225\317\215\130\202\267\202\351e}");
-        f_418870(2, "{s\202\342\202\301\202\317\202\350\201\101\202\342\202\337\202\351e}");
+        choice_add(0, g_plan_text[n]);
+        choice_add(m, "{s\227\134\222\350\202\360\225\317\215\130\202\267\202\351e}");
+        choice_add(2, "{s\202\342\202\301\202\317\202\350\201\101\202\342\202\337\202\351e}");
         wait_ms(400, 0);
         sound_play(6, 0);
-        if (f_419150(0)) m = 0;
+        if (choice_run_log(0)) m = 0;
     }
     if (m) {
         if (n >= 9) {
