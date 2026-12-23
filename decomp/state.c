@@ -19,7 +19,7 @@
 // SYMBOL 0x4395B0 _chkstk
 // SYMBOL 0x472BA0 g_game_kept
 // SYMBOL 0x401BC0 f_401bc0
-// SYMBOL 0x40C6A0 f_40c6a0
+// SYMBOL 0x40C6A0 date_set
 // SYMBOL 0x4137B0 f_4137b0
 
 extern char  g_first_day[8][120], g_first_open[8][12];
@@ -28,7 +28,7 @@ extern char *g_first_names[4];
 extern int   g_467de4, g_468230, g_4684ec, g_4684f8, g_4712fc, g_4747a8;
 
 void f_401bc0(void);
-void f_40c6a0(int a);
+void date_set(int a);
 int  f_4137b0(int a, int b);
 
 // FUNCTION 0x425CD0
@@ -56,9 +56,9 @@ void game_new(int full)
     g_game.at_471420 = -1;
     g_game.at_471424 = -1;
     g_game.at_471428 = 0;
-    g_game.at_47142c = 0;
+    g_game.scene_kind = 0;
     g_game.at_471430 = 0;
-    g_game.at_471434 = 0;
+    g_game.scene = 0;
     g_game.at_471438 = 0;
     g_game.at_47143c = 0;
     g_game.at_471440 = 0;
@@ -88,7 +88,7 @@ void game_new(int full)
     }
     g_game.talks[0] = g_game.at_47178c[0] = 1;
     g_game.date.today = 0;
-    f_40c6a0(0);
+    date_set(0);
     meet_init();
     for (i = 0; i < 120; i++) g_game.plan[i] = 0;
     g_game.day_from = g_game.date.today;

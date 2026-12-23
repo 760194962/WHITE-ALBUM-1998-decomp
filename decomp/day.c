@@ -19,16 +19,16 @@
 // SYMBOL 0x459A88 g_place_out
 // SYMBOL 0x46B1E0 g_system
 // SYMBOL 0x471360 g_game
-// SYMBOL 0x40C990 f_40c990
-// SYMBOL 0x40D260 f_40d260
+// SYMBOL 0x40C990 is_free
+// SYMBOL 0x40D260 love_over
 
 extern int  g_days_11[], g_days_12[], g_days_1[], g_days_2[];
 extern char g_place_open[4][8][12];
 extern int  g_place_weight[8][12], g_who_weight[8], g_bit[8], g_talk_n[8][8][3];
 extern int  g_talks_left, g_who_out[8], g_place_out[8][12];
 
-int f_40c990(int who, int day, int n, int a);
-int f_40d260(int a, int b, int c);
+int is_free(int who, int day, int n, int a);
+int love_over(int a, int b, int c);
 
 // FUNCTION 0x4261D0
 int month_part(int day)
@@ -267,8 +267,8 @@ int meet_today(int go)
     int i, k, month, who, at, met;
 
     if (go) {
-        g_game.at_47142c = -1;
-        g_game.at_471434 = -1;
+        g_game.scene_kind = -1;
+        g_game.scene = -1;
     }
     g_game.who = -1;
     g_game.place = -1;
@@ -309,8 +309,8 @@ int meet_today(int go)
     if (g_game.place == -1) {
         g_game.place = random_place();
         if (go && g_game.place != -1) {
-            g_game.at_47142c = 3;
-            g_game.at_471434 = g_game.place;
+            g_game.scene_kind = 3;
+            g_game.scene = g_game.place;
         }
     }
     return met;
@@ -331,7 +331,7 @@ void meet_scene(void)
 {
     int plan = g_game.plan[g_game.date.today], scene;
 
-    g_game.at_47142c = 1;
+    g_game.scene_kind = 1;
     scene = g_game.who * 10;
     switch (g_game.who) {
     case 0:
@@ -391,7 +391,7 @@ void meet_scene(void)
     default:
         return;
     }
-    g_game.at_471434 = scene;
+    g_game.scene = scene;
 }
 
 /* The next day with this weekday, today not counted. */
@@ -463,7 +463,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
             case 2:
                 switch (group) {
                 case 0:
-                    if (n == 0 && f_40c990(0, g_game.date.today + 1, 2, 0) && date_in(11, 1, 11, 27) && plan == 4) ret = 1;
+                    if (n == 0 && is_free(0, g_game.date.today + 1, 2, 0) && date_in(11, 1, 11, 27) && plan == 4) ret = 1;
                     break;
                 case 1:
                     switch (n) {
@@ -492,7 +492,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
             case 4:
                 switch (group) {
                 case 0:
-                    if (n == 0 && f_40c990(0, day_next(0), 1, 0) && date_in(11, 1, 11, 21) && g_game.flag[631] == 1 && g_game.date.wday != 0) ret = 1;
+                    if (n == 0 && is_free(0, day_next(0), 1, 0) && date_in(11, 1, 11, 21) && g_game.flag[631] == 1 && g_game.date.wday != 0) ret = 1;
                     break;
                 case 1:
                     if (n == 0 && g_game.flag[10] == 0 && g_game.people[1].seen[4][1][0]) ret = 1;
@@ -521,10 +521,10 @@ int talk_ok(int who, int at, int kind, int group, int n)
             case 6:
                 switch (group) {
                 case 0:
-                    if (n == 0 && f_40c990(0, g_game.date.today + 1, 1, 0) && date_in(11, 1, 12, 31)) ret = 1;
+                    if (n == 0 && is_free(0, g_game.date.today + 1, 1, 0) && date_in(11, 1, 12, 31)) ret = 1;
                     break;
                 case 1:
-                    if (n == 0 && f_40c990(0, day_next(6), 1, 0) && date_in(11, 1, 12, 31) && g_game.date.wday != 5 && g_game.date.wday != 6 && g_game.at_471b84[5] >= 5 && g_game.flag[24] == 1) ret = 1;
+                    if (n == 0 && is_free(0, day_next(6), 1, 0) && date_in(11, 1, 12, 31) && g_game.date.wday != 5 && g_game.date.wday != 6 && g_game.at_471b84[5] >= 5 && g_game.flag[24] == 1) ret = 1;
                     break;
                 case 2:
                     if (n == 0 && date_in(1, 2, 2, 28) && plan == 6 && at == 5 && g_game.flag[11] == 0) ret = 1;
@@ -537,7 +537,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                     if (n == 0 && g_game.flag[11] == 0) ret = 1;
                     break;
                 case 1:
-                    if (n == 0 && f_40c990(0, day_next(6), 1, 0) && date_in(11, 1, 12, 23) && g_game.date.wday != 6 && plan != 6 && g_game.people[0].seen[5][0][1]) ret = 1;
+                    if (n == 0 && is_free(0, day_next(6), 1, 0) && date_in(11, 1, 12, 23) && g_game.date.wday != 6 && plan != 6 && g_game.people[0].seen[5][0][1]) ret = 1;
                     break;
                 case 2:
                     switch (n) {
@@ -600,7 +600,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
             case 3:
                 switch (group) {
                 case 0:
-                    if (n == 0 && !f_40d260(3, 2, 0)) ret = 1;
+                    if (n == 0 && !love_over(3, 2, 0)) ret = 1;
                     break;
                 case 1:
                     if (n == 0 && g_game.flag[100]) ret = 1;
@@ -765,7 +765,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                     }
                     break;
                 case 1:
-                    if (n == 0 && f_40c990(2, day_next_week(3), 1, 0) && g_game.flag[202] == 1) ret = 1;
+                    if (n == 0 && is_free(2, day_next_week(3), 1, 0) && g_game.flag[202] == 1) ret = 1;
                     break;
                 case 2:
                     if (n == 0 && g_game.flag[203] == 2) ret = 1;
@@ -811,7 +811,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                 case 0:
                     switch (n) {
                     case 0: if (hide == 0) ret = 1; break;
-                    case 1: if (hide == 0 && f_40c990(3, day_next_week(6), 1, 0)) ret = 1; break;
+                    case 1: if (hide == 0 && is_free(3, day_next_week(6), 1, 0)) ret = 1; break;
                     }
                     break;
                 case 1:
@@ -907,7 +907,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                     break;
                 case 2:
                     switch (n) {
-                    case 0: if (hide == 0 && f_40c990(3, day_next(0), 1, 0)) ret = 1; break;
+                    case 0: if (hide == 0 && is_free(3, day_next(0), 1, 0)) ret = 1; break;
                     case 1: if (hide == 1 && g_game.flag[600] == 14) ret = 1; break;
                     }
                     break;
@@ -922,7 +922,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                     switch (n) {}
                     break;
                 case 2:
-                    if (n == 0 && hide == 0 && f_40c990(3, day_next_week(6), 1, 0)) ret = 1;
+                    if (n == 0 && hide == 0 && is_free(3, day_next_week(6), 1, 0)) ret = 1;
                     break;
                 }
                 break;
@@ -1036,7 +1036,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                     }
                     break;
                 case 1:
-                    if (n == 0 && !date_in(2, 7, 2, 14) && f_40c990(4, day_next(6), 1, 0) && g_game.people[4].seen[4][0][1]) ret = 1;
+                    if (n == 0 && !date_in(2, 7, 2, 14) && is_free(4, day_next(6), 1, 0) && g_game.people[4].seen[4][0][1]) ret = 1;
                     break;
                 case 2:
                     if (n == 0) ret = 1;
@@ -1132,7 +1132,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                 case 1:
                     switch (n) {
                     case 0: if (g_game.flag[4] == 1) ret = 1; break;
-                    case 1: if (f_40c990(5, day_next(0), 1, 0) && g_game.flag[4] == 1) ret = 1; break;
+                    case 1: if (is_free(5, day_next(0), 1, 0) && g_game.flag[4] == 1) ret = 1; break;
                     }
                     break;
                 case 2:
@@ -1292,7 +1292,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
             case 4:
                 switch (group) {
                 case 0:
-                    if (n == 0 && f_40c990(6, g_game.date.today + 3, 1, 0)) ret = 1;
+                    if (n == 0 && is_free(6, g_game.date.today + 3, 1, 0)) ret = 1;
                     break;
                 case 1:
                     if (n == 0 && g_game.people[6].seen[4][0][0] == 2) ret = 1;

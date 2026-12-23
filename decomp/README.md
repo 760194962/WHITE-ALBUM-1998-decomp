@@ -29,9 +29,11 @@ turns into the same bytes as in the exe.
 | `frame.c` | 23 | one frame of the game, waiting for time, keys or sound, effects that go on with the time, sounds by number |
 | `state.c` | 6 | the state of a new game, the save files |
 | `day.c` | 22 | days and dates, who is met where, and which of the talks are open (`talk_ok`: a condition for each) |
+| `stage.c` | 15 | light of the screen by colour and hour, the wipes from one picture to the next, shaking |
+| `scene.c` | 178 | the calendar, love points, promises, and `scene_KK_NN`: 150 functions, each asking whether one scene of the story is due |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-316 of 1028 functions (the 1028 include the C library).
+509 of 1034 functions (the 1034 include the C library).
 
 ## Checking
 
@@ -49,7 +51,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 309 of 316 functions byte for byte the same (73387 bytes). Not yet:
+- `match.py`: 502 of 509 functions byte for byte the same (96720 bytes). Not yet:
   `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
   the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
   the loop is kept on the stack in part, where the exe has it in a register),

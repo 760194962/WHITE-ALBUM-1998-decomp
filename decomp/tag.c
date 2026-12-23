@@ -9,21 +9,21 @@
 // SYMBOL 0x4066F0 f_4066f0
 // SYMBOL 0x406720 f_406720
 // SYMBOL 0x406B30 f_406b30
-// SYMBOL 0x40B8F0 f_40b8f0
-// SYMBOL 0x40BA00 f_40ba00
-// SYMBOL 0x40BAA0 f_40baa0
-// SYMBOL 0x40C520 f_40c520
-// SYMBOL 0x40C5C0 f_40c5c0
-// SYMBOL 0x40C650 f_40c650
-// SYMBOL 0x40C6A0 f_40c6a0
-// SYMBOL 0x40C740 f_40c740
-// SYMBOL 0x40C7B0 f_40c7b0
-// SYMBOL 0x40C7D0 f_40c7d0
-// SYMBOL 0x40C7F0 f_40c7f0
-// SYMBOL 0x40C830 f_40c830
-// SYMBOL 0x40C860 f_40c860
-// SYMBOL 0x40C8D0 f_40c8d0
-// SYMBOL 0x40CCD0 f_40ccd0
+// SYMBOL 0x40B8F0 screen_shake
+// SYMBOL 0x40BA00 tint_flash
+// SYMBOL 0x40BAA0 tint_set
+// SYMBOL 0x40C520 show_7_shake
+// SYMBOL 0x40C5C0 show_2_once
+// SYMBOL 0x40C650 date_add
+// SYMBOL 0x40C6A0 date_set
+// SYMBOL 0x40C740 talks_more
+// SYMBOL 0x40C7B0 at_754_add
+// SYMBOL 0x40C7D0 at_754_sub
+// SYMBOL 0x40C7F0 love_add
+// SYMBOL 0x40C830 love_sub
+// SYMBOL 0x40C860 love_add_by
+// SYMBOL 0x40C8D0 love_sub_by
+// SYMBOL 0x40CCD0 stage_open
 // SYMBOL 0x417E40 f_417e40
 // SYMBOL 0x418000 f_418000
 // SYMBOL 0x4183A0 f_4183a0
@@ -90,21 +90,21 @@ void f_405e50(int a, int b, int c);
 void f_4066f0(int a);
 void f_406720(int a, int b, int c);
 void f_406b30(int a, int b);
-void f_40b8f0(int a);
-void f_40ba00(int a);
-void f_40baa0(int a, int b, int c);
-void f_40c520(int a);
-void f_40c5c0(int a);
-void f_40c650(int a);
-void f_40c6a0(int a);
-void f_40c740(int a);
-void f_40c7b0(int a);
-void f_40c7d0(int a);
-void f_40c7f0(int a, int b);
-void f_40c830(int a, int b);
-void f_40c860(int a, int b, int c, int d);
-void f_40c8d0(int a, int b, int c, int d);
-void f_40ccd0(int a, int b, int c, int d);
+void screen_shake(int a);
+void tint_flash(int a);
+void tint_set(int a, int b, int c);
+void show_7_shake(int a);
+void show_2_once(int a);
+void date_add(int a);
+void date_set(int a);
+void talks_more(int a);
+void at_754_add(int a);
+void at_754_sub(int a);
+void love_add(int a, int b);
+void love_sub(int a, int b);
+void love_add_by(int a, int b, int c, int d);
+void love_sub_by(int a, int b, int c, int d);
+void stage_open(int a, int b, int c, int d);
 void f_417e40(void);
 void f_418000(int a, int b);
 void f_4183a0(void);
@@ -357,14 +357,14 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 || g_471380 != a[0])
                 f_417e40();
-            f_40ccd0(a[0], 2, 2, a[1]);
+            stage_open(a[0], 2, 2, a[1]);
         } else {
             k = numbers_read(s, a, 1);
             if (k) {
                 n += k;
                 if (g_471384 || g_471380 != a[0])
                     f_417e40();
-                f_40ccd0(a[0], 2, 2, -1);
+                stage_open(a[0], 2, 2, -1);
             }
         }
     } else if (IS("bgy", 3)) {
@@ -375,14 +375,14 @@ int tag_run(BYTE *s)
             n += k;
             if (g_471384 || g_471380 != a[0])
                 f_417e40();
-            f_40ccd0(a[0], a[1], a[2], a[3]);
+            stage_open(a[0], a[1], a[2], a[3]);
         } else {
             k = numbers_read(s, a, 3);
             if (k) {
                 n += k;
                 if (g_471384 || g_471380 != a[0])
                     f_417e40();
-                f_40ccd0(a[0], a[1], a[2], -1);
+                stage_open(a[0], a[1], a[2], -1);
             }
         }
     } else if (IS("bg", 2)) {
@@ -864,7 +864,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c6a0(a[0] + g_today);
+            date_set(a[0] + g_today);
         }
     } else if (IS("ev_day_add", 10)) {
         n = 10;
@@ -872,7 +872,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c650(a[0]);
+            date_add(a[0]);
         }
     } else if (IS("ev_day_set", 10)) {
         n = 10;
@@ -880,7 +880,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c6a0(a[0]);
+            date_set(a[0]);
         }
     } else if (IS("ev_hp_add", 9)) {
         n = 9;
@@ -951,7 +951,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c740(a[0]);
+            talks_more(a[0]);
         }
     } else if (IS("ev_love_add_type", 16)) {
         n = 16;
@@ -959,7 +959,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 4);
         if (k) {
             n += k;
-            f_40c860(a[0], a[1], a[2], a[3]);
+            love_add_by(a[0], a[1], a[2], a[3]);
         }
     } else if (IS("ev_love_sub_type", 16)) {
         n = 16;
@@ -967,7 +967,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 4);
         if (k) {
             n += k;
-            f_40c8d0(a[0], a[1], a[2], a[3]);
+            love_sub_by(a[0], a[1], a[2], a[3]);
         }
     } else if (IS("ev_love_add", 11)) {
         n = 11;
@@ -975,7 +975,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_40c7f0(a[0], a[1]);
+            love_add(a[0], a[1]);
         }
     } else if (IS("ev_love_sub", 11)) {
         n = 11;
@@ -983,7 +983,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_40c830(a[0], a[1]);
+            love_sub(a[0], a[1]);
         }
     } else if (IS("ev_lie_add", 10)) {
         n = 10;
@@ -991,7 +991,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c7b0(a[0]);
+            at_754_add(a[0]);
         }
     } else if (IS("ev_lie_sub", 10)) {
         n = 10;
@@ -999,7 +999,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c7d0(a[0]);
+            at_754_sub(a[0]);
         }
     } else if (IS("q", 1)) {
         n = 1;
@@ -1007,7 +1007,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40b8f0(a[0]);
+            screen_shake(a[0]);
         }
     } else if (IS("setp", 4)) {
         n = 4;
@@ -1023,7 +1023,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 2);
         if (k) {
             n += k;
-            f_40baa0(a[0], a[1], 0);
+            tint_set(a[0], a[1], 0);
         }
     } else if (IS("f", 1)) {
         n = 1;
@@ -1031,7 +1031,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40ba00(a[0]);
+            tint_flash(a[0]);
         }
     } else if (IS("m", 1)) {
         n = 1;
@@ -1039,7 +1039,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c520(a[0]);
+            show_7_shake(a[0]);
         }
     } else if (IS("d", 1)) {
         n = 1;
@@ -1047,7 +1047,7 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 1);
         if (k) {
             n += k;
-            f_40c5c0(a[0]);
+            show_2_once(a[0]);
         }
     } else if (IS("STOP", 4)) {
         n = 4;

@@ -28,14 +28,16 @@ typedef struct {
     int     weather;        /* 47138C */
     int     weather_rate;
     int     at_471394, at_471398;
-    int     gap_1[10];
-    int     at_4713c4, at_4713c8;
-    int     gap_2[10];
+    int     at_47139c, at_4713a0, at_4713a4, at_4713a8, at_4713ac;
+    int     gap_1[5];
+    int     at_4713c4, at_4713c8, at_4713cc, at_4713d0, at_4713d4, at_4713d8, at_4713dc;
+    int     gap_2[5];
     int     effect;         /* 4713F4 */
-    int     gap_3[10];
-    int     at_471420, at_471424, at_471428, at_47142c, at_471430, at_471434, at_471438;
+    int     at_4713f8, at_4713fc, at_471400, at_471404, at_471408;
+    int     gap_3[5];
+    int     at_471420, at_471424, at_471428, scene_kind, at_471430, scene, at_471438;
     int     at_47143c, at_471440, at_471444, at_471448, at_47144c;
-    int     gap_4[150];
+    int     at_471450[30], at_4714c8[30], at_471540[30], at_4715b8[30], at_471630[30];
     char    names[4][14];   /* 4716A8: the player's, 0 family name, 1 first name, 2, 3 in kana */
     int     gap_5[21];
     int     at_471734, at_471738, at_47173c, at_471740, at_471744, at_471748;
@@ -43,7 +45,7 @@ typedef struct {
     int     at_471750, at_471754;
     int     who, place;     /* 471758: who is met today, and where; -1: none */
     int     at_471760;
-    int     gap_6[2];
+    int     at_471764, at_471768;
     int     talks[8], at_47178c[8];     /* 47176C: groups of talks open, by kind */
     int     meet_day[120];  /* 4717AC: 1: someone can be met on that day */
     Date    date;           /* 47198C */

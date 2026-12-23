@@ -22,7 +22,9 @@ def main():
     ap.add_argument('--game', default=os.environ.get('WA_GAME'), required='WA_GAME' not in os.environ)
     a = ap.parse_args()
     exe = next(p for p in (os.path.join(a.game, n) for n in ('WhiteAlb.org', 'WhiteAlb.exe')) if os.path.exists(p))
-    src = sorted(glob.glob(os.path.join(HERE, '*.c')))
+    # files that are the same byte for byte in every function: match.py says all there is to say
+    same = ('scene.c', 'stage.c')
+    src = [s for s in sorted(glob.glob(os.path.join(HERE, '*.c'))) if os.path.basename(s) not in same]
     with tempfile.TemporaryDirectory() as td:
         cl = [os.path.join(a.vc, 'bin', 'CL.EXE'), '/nologo', '/W3', '/O2', '/DWA_CHECK']
         env = vc_env(a.vc)

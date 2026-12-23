@@ -71,7 +71,7 @@
 // SYMBOL 0x408C80 f_408c80
 // SYMBOL 0x408D40 f_408d40
 // SYMBOL 0x409000 f_409000
-// SYMBOL 0x40BAA0 f_40baa0
+// SYMBOL 0x40BAA0 tint_set
 // SYMBOL 0x412020 f_412020
 // SYMBOL 0x412F80 f_412f80
 // SYMBOL 0x413770 f_413770
@@ -124,7 +124,7 @@ void f_406f60(void);
 void f_408c80(int a, int b);
 void f_408d40(int a, int b, int c);
 void f_409000(void);
-void f_40baa0(int a, int b, int c);
+void tint_set(int a, int b, int c);
 void f_412020(void);
 void f_412f80(void);
 void f_413770(void);
@@ -784,7 +784,7 @@ void pal_changed(int now)
     if (!now && (g_part == 4 || g_part == 10)) {
         g_pal_state = 1;
         pal_restore();
-        f_40baa0(g_471428, 0, 1);
+        tint_set(g_471428, 0, 1);
         dc = GetDC(g_hwnd);
         pal_select(dc);
         ReleaseDC(g_hwnd, dc);

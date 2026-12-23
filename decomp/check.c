@@ -42,8 +42,8 @@ int g_days_11[31], g_days_12[33], g_days_1[33], g_days_2[33];      /* asked for 
 int g_place_weight[8][12], g_who_weight[8], g_bit[8], g_talk_n[8][8][3];
 void f_401bc0(void) {}
 static int g_answers;       /* what the unknown ones answer; the same in both versions */
-int f_40c990(int who, int day, int n, int a) { return (g_answers >> ((who + day + n + a) & 15)) & 1; }
-int f_40d260(int a, int b, int c) { return (g_answers >> ((a * 3 + b + c) & 15)) & 1; }
+int is_free(int who, int day, int n, int a) { return (g_answers >> ((who + day + n + a) & 15)) & 1; }
+int love_over(int a, int b, int c) { return (g_answers >> ((a * 3 + b + c) & 15)) & 1; }
 int f_4137b0(int a, int b) { return a * 7 + b; }
 
 /* What a # in the text sets off: written down, for both versions */
@@ -61,21 +61,21 @@ void f_405e50(int a, int b, int c) { called(0x405e50, 3, &a); }
 void f_4066f0(int a) { called(0x4066f0, 1, &a); }
 void f_406720(int a, int b, int c) { called(0x406720, 3, &a); }
 void f_406b30(int a, int b) { called(0x406b30, 2, &a); }
-void f_40b8f0(int a) { called(0x40b8f0, 1, &a); }
-void f_40ba00(int a) { called(0x40ba00, 1, &a); }
-void f_40baa0(int a, int b, int c) { called(0x40baa0, 3, &a); }
-void f_40c520(int a) { called(0x40c520, 1, &a); }
-void f_40c5c0(int a) { called(0x40c5c0, 1, &a); }
-void f_40c650(int a) { called(0x40c650, 1, &a); }
-void f_40c6a0(int a) { called(0x40c6a0, 1, &a); }
-void f_40c740(int a) { called(0x40c740, 1, &a); }
-void f_40c7b0(int a) { called(0x40c7b0, 1, &a); }
-void f_40c7d0(int a) { called(0x40c7d0, 1, &a); }
-void f_40c7f0(int a, int b) { called(0x40c7f0, 2, &a); }
-void f_40c830(int a, int b) { called(0x40c830, 2, &a); }
-void f_40c860(int a, int b, int c, int d) { called(0x40c860, 4, &a); }
-void f_40c8d0(int a, int b, int c, int d) { called(0x40c8d0, 4, &a); }
-void f_40ccd0(int a, int b, int c, int d) { called(0x40ccd0, 4, &a); }
+void screen_shake(int a) { called(0x40b8f0, 1, &a); }
+void tint_flash(int a) { called(0x40ba00, 1, &a); }
+void tint_set(int a, int b, int c) { called(0x40baa0, 3, &a); }
+void show_7_shake(int a) { called(0x40c520, 1, &a); }
+void show_2_once(int a) { called(0x40c5c0, 1, &a); }
+void date_add(int a) { called(0x40c650, 1, &a); }
+void date_set(int a) { called(0x40c6a0, 1, &a); }
+void talks_more(int a) { called(0x40c740, 1, &a); }
+void at_754_add(int a) { called(0x40c7b0, 1, &a); }
+void at_754_sub(int a) { called(0x40c7d0, 1, &a); }
+void love_add(int a, int b) { called(0x40c7f0, 2, &a); }
+void love_sub(int a, int b) { called(0x40c830, 2, &a); }
+void love_add_by(int a, int b, int c, int d) { called(0x40c860, 4, &a); }
+void love_sub_by(int a, int b, int c, int d) { called(0x40c8d0, 4, &a); }
+void stage_open(int a, int b, int c, int d) { called(0x40ccd0, 4, &a); }
 void f_417e40(void) { called(0x417e40, 0, 0); }
 void f_418000(int a, int b) { called(0x418000, 2, &a); }
 void f_4183a0(void) { called(0x4183a0, 0, 0); }
@@ -107,11 +107,11 @@ void f_438be0(int a) { called(0x438be0, 1, &a); }
 void chk_wait_ms(int ms, int a) { called(0x424e30, 2, &ms); }
 static struct { DWORD at; void *f; } g_called[] = {
     { 0x404dc0, f_404dc0 }, { 0x405930, f_405930 }, { 0x405e50, f_405e50 }, { 0x4066f0, f_4066f0 },
-    { 0x406720, f_406720 }, { 0x406b30, f_406b30 }, { 0x40b8f0, f_40b8f0 }, { 0x40ba00, f_40ba00 },
-    { 0x40baa0, f_40baa0 }, { 0x40c520, f_40c520 }, { 0x40c5c0, f_40c5c0 }, { 0x40c650, f_40c650 },
-    { 0x40c6a0, f_40c6a0 }, { 0x40c740, f_40c740 }, { 0x40c7b0, f_40c7b0 }, { 0x40c7d0, f_40c7d0 },
-    { 0x40c7f0, f_40c7f0 }, { 0x40c830, f_40c830 }, { 0x40c860, f_40c860 }, { 0x40c8d0, f_40c8d0 },
-    { 0x40ccd0, f_40ccd0 }, { 0x417e40, f_417e40 }, { 0x418000, f_418000 }, { 0x4183a0, f_4183a0 },
+    { 0x406720, f_406720 }, { 0x406b30, f_406b30 }, { 0x40b8f0, screen_shake }, { 0x40ba00, tint_flash },
+    { 0x40baa0, tint_set }, { 0x40c520, show_7_shake }, { 0x40c5c0, show_2_once }, { 0x40c650, date_add },
+    { 0x40c6a0, date_set }, { 0x40c740, talks_more }, { 0x40c7b0, at_754_add }, { 0x40c7d0, at_754_sub },
+    { 0x40c7f0, love_add }, { 0x40c830, love_sub }, { 0x40c860, love_add_by }, { 0x40c8d0, love_sub_by },
+    { 0x40ccd0, stage_open }, { 0x417e40, f_417e40 }, { 0x418000, f_418000 }, { 0x4183a0, f_4183a0 },
     { 0x418870, f_418870 }, { 0x4194f0, f_4194f0 }, { 0x41f840, f_41f840 }, { 0x4235e0, f_4235e0 },
     { 0x423600, f_423600 }, { 0x4237b0, f_4237b0 }, { 0x4237e0, f_4237e0 }, { 0x4238e0, f_4238e0 },
     { 0x4239d0, f_4239d0 }, { 0x423a00, f_423a00 }, { 0x423a30, f_423a30 }, { 0x4250a0, chk_wait_wave },
@@ -1245,7 +1245,7 @@ static void check_day(void)
 
     for (i = 0; i < sizeof tables / sizeof tables[0]; i++) memcpy(tables[i].to, IMG(tables[i].at), tables[i].n);
     jump_to(0x436f30, their_rand_next);
-    jump_to(0x40c990, f_40c990); jump_to(0x40d260, f_40d260); jump_to(0x4137b0, f_4137b0); jump_to(0x40c6a0, f_40c6a0);
+    jump_to(0x40c990, is_free); jump_to(0x40d260, love_over); jump_to(0x4137b0, f_4137b0); jump_to(0x40c6a0, date_set);
     memset(scenes, 0, sizeof scenes);
     for (k = 0; k < 20000; k++) {
         g_rand = IMG32(0x4662c0) = (1 + rnd(65535)) << 16 | rnd(65536);
@@ -1283,7 +1283,7 @@ static void check_day(void)
         x = meet_today(i); y = ((int (*)(int))0x426890)(i);
         result(x == y && same_day(), "meet_today", i ? "to go" : "to look");
         met += x;
-        if (i && x) scenes[g_game.at_471434 % 80]++;
+        if (i && x) scenes[g_game.scene % 80]++;
         meet_again(); ((void (*)(void))0x426570)();
         result(same_day(), "meet_again", "");
         if (g_bad > 5) return;
