@@ -7,11 +7,63 @@
 // SYMBOL 0x467AD4 g_rand_second
 // SYMBOL 0x4666C8 g_rand_ms
 
+// SYMBOL 0x4446E0 g_sine
+// SYMBOL 0x467DD0 g_cursor_on
+// SYMBOL 0x46FE98 g_frame_ms
+// SYMBOL 0x46FEB0 g_cd_playing
+// SYMBOL 0x471350 g_dirty_x0
+// SYMBOL 0x472AE0 g_cd_open
+// SYMBOL 0x472B80 g_full_screen
+// SYMBOL 0x42AE60 cd_position
+// SYMBOL 0x433B70 screen_blit
+
+extern BYTE  g_sine[];
+extern int   g_full_screen, g_cursor_on;
+extern int   g_dirty_x0;            /* part of the screen to draw, -1 for all */
+extern DWORD g_frame_ms;
+extern int   g_cd_open, g_cd_playing;
 extern int g_rand;
 extern int g_rand_hour, g_rand_minute, g_rand_second, g_rand_ms;
 
 /* mode 0: start from the clock, 1: stir the clock in, 2: next number. Never returns 0
  * unless the clock makes it so. */
+/* A sine from a table of 0..90 degrees, times 128. */
+// FUNCTION 0x436E70
+int sine(int deg)
+{
+    int a, v;
+
+    while (deg > 360)
+        deg -= 360;
+    a = deg;
+    if (a > 180)
+        a -= 180;
+    if (a > 90)
+        a = 180 - a;
+    v = g_sine[a] << 7;
+    if (deg > 180)
+        v = -v;
+    return v;
+}
+
+// FUNCTION 0x436ED0
+void cursor_show(int on)
+{
+    if (on == 0) {
+        if (g_full_screen)
+            while (1)
+                if (ShowCursor(FALSE) < 0)
+                    break;
+        g_cursor_on = 0;
+    } else if (on == 1) {
+        if (g_full_screen)
+            while (1)
+                if (ShowCursor(TRUE) > 0)
+                    break;
+        g_cursor_on = 1;
+    }
+}
+
 // FUNCTION 0x436F30
 int rand_next(int mode)
 {
@@ -110,6 +162,26 @@ void mem_copy(void *dst, void *src, int n)
     }
 }
 
+/* Draws the whole screen into the window, not sooner than ms after the last time. */
+// FUNCTION 0x4370F0
+void screen_show(DWORD ms)
+{
+    g_dirty_x0 = -1;
+    g_frame_ms = ms;
+    screen_blit();
+    win_idle();
+}
+
+// FUNCTION 0x437110
+void screen_show_clear(DWORD ms)
+{
+    screen_clear();
+    g_dirty_x0 = -1;
+    g_frame_ms = ms;
+    screen_blit();
+    win_idle();
+}
+
 /* Settings under HKEY_CURRENT_USER. Both return 0 when it worked. */
 // FUNCTION 0x437140
 int reg_set_int(char *key, char *name, DWORD value)
@@ -139,7 +211,37 @@ int reg_set_str(char *key, char *name, char *value)
     return 1;
 }
 
-/* The next three load a file whose name holds a number. */
+/* The next four load a file whose name holds a number. */
+// FUNCTION 0x437CC0
+int wave_load_n(char *pak, char *fmt, int n, int loops, int unused, int forever)
+{
+    char name[20];
+
+    str_format(name, (BYTE *)fmt, n);
+    if (forever == 1)
+        return wave_load(pak, name, 0);
+    else
+        return wave_load(pak, name, loops);
+}
+
+// FUNCTION 0x437D10
+void wave_free_n(int slot)
+{
+    wave_free(slot);
+}
+
+// FUNCTION 0x437D20
+int wave_play_n(int slot, int rank)
+{
+    return wave_play(slot, rank);
+}
+
+// FUNCTION 0x437D40
+void wave_close(int fade)
+{
+    wave_shut(fade);
+}
+
 // FUNCTION 0x437D50
 void pal_load_n(char *pak, char *fmt, int n, int next)
 {
@@ -209,4 +311,28 @@ int timer_wait(DWORD ms, DWORD start)
     if (end - now > 1000000)
         return 0;
     return 1;
+}
+
+/* Time played of the CD track, in milliseconds. */
+// FUNCTION 0x437F00
+void cd_time(DWORD *t)
+{
+    int track, min, sec, frame;
+
+    cd_position(g_hwnd, &track, &min, &sec, &frame);
+    *t = (min * 60 + sec) * 1000 + frame * 1000 / 75;
+}
+
+/* 1 while the track has not come to t. */
+// FUNCTION 0x437F70
+int cd_before(DWORD t)
+{
+    int   track, min, sec, frame;
+    DWORD now;
+
+    cd_position(g_hwnd, &track, &min, &sec, &frame);
+    now = (min * 60 + sec) * 1000 + frame * 1000 / 75;
+    if (g_cd_open && g_cd_playing == 1 && (now < t || now >= 10000000))
+        return 1;
+    return 0;
 }

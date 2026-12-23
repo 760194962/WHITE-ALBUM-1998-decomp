@@ -21,12 +21,22 @@ int g_lz_bits[8]; BYTE g_lz_ring[2048];
 OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
 DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
 
-/* Pictures, screen and palette are only linked in; match.py checks them. */
+/* Pictures, screen, palette and sound are only linked in; match.py checks them. */
+void screen_blit(void) {}
+int  cd_position(HWND w, int *track, int *min, int *sec, int *frame) { return 0; }
+void cd_watch(HWND w) {}
+void f_424c20(int a, int b, int c, int d, int e, int f) {}
+void f_424e30(int ms, int a) {}
+void f_432960(void) {}
+BYTE g_sine[91]; int g_full_screen, g_cursor_on, g_dirty_x0, g_cd_open, g_cd_playing; DWORD g_frame_ms, g_idle_last;
+BYTE g_waves[4000], g_wave[40]; HWAVEOUT g_wave_out; HANDLE g_wave_lock;
+int g_wave_sent, g_wave_rank, g_wave_have, g_wave_state, g_wave_allowed, g_wave_opened, g_4712fc;
+DWORD g_vol[32]; int g_vol_right[32], g_vol_left[32], g_vol_dev[32], g_vol_n;
 BYTE g_tones[104][256];
 int pict_draw(void *pixels, int w, int h, int ox, int oy, int x, int y, int mode, BYTE *tone, int u28, int u20, int u2c, int u30) { return 1; }
-BYTE g_clear_colour; HGLOBAL g_screen_mem; BYTE *g_screen, *g_back; int g_474328, g_screen_w, g_screen_h;
+BYTE g_clear_colour; HGLOBAL g_screen_mem; BYTE *g_screen, *g_back; HGLOBAL g_back_mem; int g_screen_w, g_screen_h;
 int g_clip_x0, g_clip_y0, g_clip_x1, g_clip_y1; BYTE g_bmi_data[552]; void *g_bmi;
-HPALETTE g_hpal; int g_47431c; PALETTEENTRY g_pal[256], g_pal_base[256], g_pal_next[256], g_pal_from[256]; BYTE g_pal_mask[256];
+HPALETTE g_hpal; int g_pal_animate, g_pal_state, g_no_wait; int g_syscolour_n[20]; COLORREF g_syscolour[20]; PALETTEENTRY g_pal[256], g_pal_base[256], g_pal_next[256], g_pal_from[256]; BYTE g_pal_mask[256];
 
 /* The original */
 #define o_str_size     ((int (*)(BYTE *))0x432560)

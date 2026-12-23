@@ -14,7 +14,7 @@
 // SYMBOL 0x471340 g_back
 // SYMBOL 0x472AD8 g_screen_w
 // SYMBOL 0x472AE4 g_screen_h
-// SYMBOL 0x474328 g_474328
+// SYMBOL 0x474328 g_back_mem
 
 typedef struct {
     BITMAPINFOHEADER head;
@@ -24,7 +24,7 @@ typedef struct {
 extern BYTE        g_clear_colour;
 extern HGLOBAL     g_screen_mem;
 extern BYTE       *g_screen;        /* bottom line first */
-extern int         g_474328;
+extern HGLOBAL     g_back_mem;
 extern BYTE       *g_back;
 extern int         g_screen_w, g_screen_h;
 extern int         g_clip_x0, g_clip_y0, g_clip_x1, g_clip_y1;     /* x1, y1 inside */
@@ -86,7 +86,7 @@ void screen_reset(void)
     g_clear_colour = 0;
     g_screen_mem = 0;
     g_screen = 0;
-    g_474328 = 0;
+    g_back_mem = 0;
     g_back = 0;
     clip_reset();
 }
@@ -194,5 +194,25 @@ void screen_clear(void)
         mov  ecx, n
         rep  stosd
         popf
+    }
+}
+
+// FUNCTION 0x434C30
+void back_alloc(void)
+{
+    if (!g_back) {
+        g_back_mem = GlobalAlloc(GMEM_SHARED, g_screen_h * g_screen_w);
+        g_back = GlobalLock(g_back_mem);
+    }
+}
+
+// FUNCTION 0x434C70
+void back_free(void)
+{
+    if (g_back_mem) {
+        GlobalUnlock(g_back_mem);
+        GlobalFree(g_back_mem);
+        g_back_mem = 0;
+        g_back = 0;
     }
 }

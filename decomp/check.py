@@ -25,7 +25,7 @@ def main():
     src = sorted(glob.glob(os.path.join(HERE, '*.c')))
     with tempfile.TemporaryDirectory() as td:
         r = subprocess.run([os.path.join(a.vc, 'bin', 'CL.EXE'), '/nologo', '/W3', '/O2', '/DWA_CHECK', '/Fecheck.exe', *src,
-                            '/link', '/BASE:0x10000000', '/FIXED', 'kernel32.lib', 'user32.lib', 'gdi32.lib', 'advapi32.lib'],
+                            '/link', '/BASE:0x10000000', '/FIXED', 'kernel32.lib', 'user32.lib', 'gdi32.lib', 'advapi32.lib', 'winmm.lib'],
                            cwd=td, env=vc_env(a.vc), capture_output=True, text=True, errors='replace')
         if r.returncode or 'warning' in r.stdout:
             print(r.stdout + r.stderr)

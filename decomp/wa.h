@@ -4,6 +4,7 @@
 #define WA_H
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <mmsystem.h>
 
 #ifdef WA_CHECK     /* check.c runs both versions on the same clock and message box */
 HFILE WINAPI chk_OpenFile(LPCSTR name, LPOFSTRUCT of, UINT style);
@@ -89,6 +90,8 @@ void  screen_reset(void);
 void  screen_alloc(void);
 void  screen_free(void);
 void  screen_info(void);
+void  back_alloc(void);
+void  back_free(void);
 void  clip_reset(void);
 void  clip_set(int x0, int y0, int x1, int y1);
 void  clip_get(int *x0, int *y0, int *x1, int *y1);
@@ -96,9 +99,13 @@ void  screen_clear(void);
 int   pict_draw(void *pixels, int w, int h, int ox, int oy, int x, int y, int mode, BYTE *tone, int u28, int u20, int u2c, int u30);
 
 /* palette.c */
+void  pal_init(HDC dc);
 void  pal_select(HDC dc);
+void  pal_restore(void);
 void  pal_apply(void);
+void  pal_set_one(int n, PALETTEENTRY *c);
 void  pal_load(char *pak, char *name);
+void  pal_get_one(PALETTEENTRY *c, int n);
 int   pal_load_raw(char *pak, char *name, HGLOBAL *out);
 void  pal_set(BYTE *p);
 void  pal_mask_all(BYTE v);
@@ -106,13 +113,49 @@ void  pal_mask_range(int first, int n, BYTE v);
 void  pal_load_next(char *pak, char *name);
 void  pal_set_next(BYTE *p);
 void  pal_fade_start(void);
+void  pal_tint_next(int level, int r, int g, int b, int mode);
+void  pal_fade(HDC dc, int level);
+void  pal_fade_run(int step, DWORD ms);
+void  fade_from_black(DWORD ms);
+void  fade_to_black(DWORD ms);
+void  fade_from_white(DWORD ms);
+void  fade_to_white(DWORD ms);
+void  pal_refresh(void);
+void  pal_refresh_fade(void);
+
+/* wave.c */
+void wave_exit(void);
+int  wave_shut_device(HWND w);
+int  wave_open(HWND w);
+void wave_reset(void);
+int  wave_load(char *pak, char *name, int loops);
+DWORD wave_find(BYTE *riff, BYTE **data);
+void wave_free(int slot);
+void wave_free_all(void);
+void wave_stop(int wait);
+int  wave_play(int slot, int rank);
+void wave_shut(int fade);
+void volume_devices(void);
+void volume_get(void);
+void volume_set(int back);
+void volume_fade_out(void);
+void wave_on(void);
+void wave_off(void);
 
 /* sys.c */
+int  sine(int deg);
+void cursor_show(int on);
 int  rand_next(int mode);
 void int_swap(int *a, int *b);
 void mem_zero(void *dst, int n);
+void screen_show(DWORD ms);
+void screen_show_clear(DWORD ms);
 int  reg_set_int(char *key, char *name, DWORD value);
 int  reg_set_str(char *key, char *name, char *value);
+int  wave_load_n(char *pak, char *fmt, int n, int loops, int unused, int forever);
+void wave_free_n(int slot);
+int  wave_play_n(int slot, int rank);
+void wave_close(int fade);
 void pal_load_n(char *pak, char *fmt, int n, int next);
 void pict_load_n(Pict *p, char *pak, char *fmt, int n, int palette);
 void data_load_n(Data *d, char *pak, char *fmt, int n, int palette);
@@ -120,6 +163,13 @@ void mem_copy(void *dst, void *src, int n);
 void time_get(int *year, int *month, int *day, int *weekday, int *hour, int *minute, int *second, int *ms);
 void timer_start(DWORD *t);
 int  timer_wait(DWORD ms, DWORD start);
+
+/* not written yet */
+void screen_blit(void);
+void win_idle(void);
+int  cd_position(HWND w, int *track, int *min, int *sec, int *frame);
+void f_424c20(int a, int b, int c, int d, int e, int f);
+void f_424e30(int ms, int a);
 
 extern HWND g_hwnd;
 extern char g_msg[];

@@ -12,11 +12,13 @@ turns into the same bytes as in the exe.
 | `text.c` | 9 | Shift-JIS strings, the program's own `printf` |
 | `pak.c` | 10 | loose files, `.pak` archives, LZSS |
 | `pict.c` | 10 | pictures with their place on the screen, loaded data files |
-| `screen.c` | 13 | the 8-bit screen, clipping, data files again |
-| `palette.c` | 10 | the 256-colour palette, `.c16` files |
-| `sys.c` | 12 | random numbers, clock, timers, copying, registry, numbered file names |
+| `screen.c` | 15 | the 8-bit screen and its second copy, clipping, data files again |
+| `palette.c` | 23 | the 256-colour palette, `.c16` files, fades |
+| `wave.c` | 17 | sound effects, volume |
+| `sys.c` | 22 | random numbers, clock, timers, copying, registry, numbered file names |
+| `win.c` | 1 | window messages |
 
-64 of 1028 functions (the 1028 include the C library).
+107 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -34,7 +36,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 64 of 64 functions byte for byte the same (8066 bytes).
+- `match.py`: 107 of 107 functions byte for byte the same (13751 bytes).
 - `check.py`: the first 22 (strings, archives, clock) also run the same, on all 20 archives.
 
 ## What the original source looks like
@@ -54,3 +56,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `pak_load_res` never frees its copy of the directory.
 - `%d` is unsigned: -1 prints as 4294967295.
 - A loose file with the name of an archive entry is taken before the archive.
+- `volume_devices` means to take only devices with a volume control, but tests with `|`
+  in place of `&`, so it takes all.
+- `wave_shut_device` returns a value that is not set when no device is open.
+- `pal_fade_run` hands on a device context that is not set yet when waiting is off from the start.
