@@ -40,8 +40,8 @@ turns into the same bytes as in the exe.
 | `save.c` | 24 | the screen of the save files |
 | `player.c` | 52 | who plays: the names, the birthday, the blood type, and all of it once more |
 | `wipe.c` | 2 | from one picture to the next, 14 ways |
-| `talk.c` | 33 | the text window, the line and the page of text |
-| `choice.c` | 20 | the answers to choose from |
+| `talk.c` | 34 | the text window, the line and the page of text |
+| `choice.c` | 21 | the answers to choose from |
 | `sysmenu.c` | 23 | the menu of the right button, a line that waits for a key, yes or no |
 | `music.c` | 16 | the room with the music |
 | `kana.c` | 24 | a name is put in |
@@ -50,7 +50,7 @@ turns into the same bytes as in the exe.
 | `week.c` | 20 | the plan for the next seven days: loading, opening, closing, the keys |
 | `answer.c` | 10 | a question with two answers in the text window |
 | `status.c` | 18 | the date, the tiredness and the face at the left |
-| `main.c` | 7 | what comes after what |
+| `main.c` | 8 | what comes after what |
 | `command.c` | 1 | the commands of a script, one after another: the largest function of the program |
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
@@ -73,7 +73,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 964 of 971 functions byte for byte the same (202582 bytes). Not yet:
+- `match.py`: 967 of 974 functions byte for byte the same (208452 bytes). Not yet:
   `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
   the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
   the loop is kept on the stack in part, where the exe has it in a register),

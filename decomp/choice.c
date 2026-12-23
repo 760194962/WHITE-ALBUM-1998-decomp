@@ -7,7 +7,6 @@
 #include "frame.h"
 
 // SYMBOL 0x406C60 demo_keys
-// SYMBOL 0x418B40 choice_wait_log
 // SYMBOL 0x419750 pick_wait
 // SYMBOL 0x419D10 sys_menu
 // SYMBOL 0x4415A8 g_4415a8
@@ -36,7 +35,6 @@
 // SYMBOL 0x468904 g_468904
 
 void demo_keys(int, int, int, int, int, int, int);
-int choice_wait_log(int);
 int pick_wait(int);
 int sys_menu(int);
 extern int g_453668;
@@ -59,7 +57,30 @@ extern TextBox g_453478, g_453740, g_453818, g_4538f0;
 extern Layer g_453550, g_453378, g_453720, g_453670[3], g_4536c8[3];
 extern Layer g_4539d0[4], g_453a40[4];
 extern int g_4415a8[];
-
+// SYMBOL 0x417DE0 talk_log
+// SYMBOL 0x4183A0 talk_redraw
+// SYMBOL 0x4183C0 talk_redraw_left
+// SYMBOL 0x4183E0 talk_redraw_right
+// SYMBOL 0x432ED0 input_take
+// SYMBOL 0x467DA9 g_held
+// SYMBOL 0x467DAA g_down
+// SYMBOL 0x467DAB g_up
+// SYMBOL 0x468280 g_468280
+// SYMBOL 0x4684FC g_font_new
+// SYMBOL 0x468908 g_mouse_y
+// SYMBOL 0x468910 g_mouse_x
+// SYMBOL 0x46B1A8 g_46b1a8
+// SYMBOL 0x4712E0 g_4712e0
+// SYMBOL 0x4712F8 g_log_n
+extern int g_468280, g_46b1a8, g_4712e0;
+extern BYTE g_held, g_down, g_up;
+extern DWORD g_log_n;
+void input_take(BYTE *held, BYTE *down, BYTE *up);
+void input_take(BYTE *held, BYTE *down, BYTE *up);
+void talk_log(int a1);
+void talk_redraw(void);
+void talk_redraw_left(void);
+void talk_redraw_right(void);
 
 
 // FUNCTION 0x418710
@@ -200,6 +221,225 @@ int choice_key(int down, int on)
         }
     }
     return g_453668;
+}
+
+// FUNCTION 0x418B40
+int choice_wait_log(void)
+{
+    DWORD page;
+    int paged, own, older, newer, held;
+    int on_newer, on_older, on_own;
+    int i, now, last, x, y;
+
+    page = 0;
+    paged = 0;
+    own = 0;
+    older = 0;
+    newer = 0;
+    held = 0;
+    g_46b1a8 = 0;
+    g_468280 = 0;
+    g_4712e0 = 0;
+    for (i = 0; i < 3; i++) {
+        if (g_453670[i].data) break;
+    }
+    if (i == 3) return 0;
+    g_453668 = -1;
+    choice_light(0, -1);
+    now = g_453668;
+    last = -1;
+    x = g_mouse_x;
+    y = g_mouse_y;
+    input_reset(0);
+    g_4684f4 = 1;
+    while (1) {
+        if (g_4684f8) break;
+        input_take(&g_held, &g_down, &g_up);
+        if (paged) now = -1;
+        if (g_mouse_x != x || g_mouse_y != y) {
+            x = g_mouse_x;
+            y = g_mouse_y;
+            if (paged == 0) now = choice_mouse();
+        }
+        on_newer = 0;
+        on_older = 0;
+        on_own = 0;
+        if (now == -1) {
+            if (g_mouse_x >= 13 && g_mouse_x <= 47 && g_mouse_y >= 358 && g_mouse_y <= 410) on_newer = 1;
+            if (g_mouse_x >= 13 && g_mouse_x <= 47 && g_mouse_y >= 415 && g_mouse_y <= 467) on_older = 1;
+            if (g_mouse_x >= 593 && g_mouse_x <= 627 && g_mouse_y >= 358 && g_mouse_y <= 466) on_own = 1;
+        }
+        if (g_held & 32) {
+            if (held == 0) {
+                if (on_newer) held = 1;
+                else if (on_older) held = 2;
+                else held = on_own ? 3 : 4;
+            }
+            if (held == 1) newer = on_newer ? 1 : 2;
+            else if (held == 2) older = on_older ? 1 : 2;
+            else if (held == 3) own = on_own ? 1 : 2;
+        }
+        if (g_up & 32) {
+            if (now != -1) {
+                sound_play(0, 0);
+                break;
+            }
+            if (held == 1) {
+                newer = on_newer ? 3 : 2;
+            } else if (held == 2) {
+                older = on_older ? 3 : 2;
+            } else if (held == 3) {
+                own = on_own ? 3 : 2;
+            } else if (paged) {
+                sound_play(6, 0);
+                paged = 0;
+                page = 0;
+                talk_log(0);
+                g_467e00 = 1;
+                g_46b1a8 = 0;
+                g_468280 = 0;
+                g_4712e0 = 0;
+                talk_redraw();
+            }
+            held = 0;
+        }
+        if ((g_up & 16) && g_467e0c) {
+            sound_play(1, 0);
+            if (sys_menu(1)) break;
+        } else if ((g_up & 1) && paged == 0) {
+            now = choice_key(0, 1);
+            sound_play(3, 0);
+        } else if ((g_up & 4) && paged == 0) {
+            now = choice_key(1, 1);
+            sound_play(3, 0);
+        } else if (g_held & 8) {
+            newer = 1;
+        } else if (g_up & 8) {
+            newer = 3;
+        } else if (g_held & 2) {
+            older = 1;
+        } else if (g_up & 2) {
+            older = 3;
+        } else if (g_held & 64) {
+            own = 1;
+        } else if (g_up & 64) {
+            own = 3;
+        }
+        switch (newer) {
+        case 3:
+            if (g_log_n) {
+                if (page < g_log_n) {
+                    sound_play(5, 0);
+                    paged = 1;
+                    page++;
+                    g_467e00 = 0;
+                    talk_log(page);
+                    g_468280 = 2;
+                    g_46b1a8 = page == g_log_n ? 0 : 2;
+                    talk_redraw_left();
+                } else {
+                    sound_play(2, 0);
+                    g_46b1a8 = 0;
+                    talk_redraw_left();
+                }
+            } else {
+                sound_play(2, 0);
+                g_46b1a8 = 0;
+                talk_redraw_left();
+            }
+            break;
+        case 2:
+            if (g_46b1a8 == 1) {
+                g_46b1a8 = 0;
+                talk_redraw_left();
+            } else if (g_46b1a8 == 3) {
+                g_46b1a8 = 2;
+                talk_redraw_left();
+            }
+            break;
+        case 1:
+            if (g_46b1a8 == 0) {
+                g_46b1a8 = 1;
+                talk_redraw_left();
+            } else if (g_46b1a8 == 2) {
+                g_46b1a8 = 3;
+                talk_redraw_left();
+            }
+            break;
+        }
+        switch (older) {
+        case 3:
+            if (g_log_n) {
+                if (page > 1) {
+                    sound_play(5, 0);
+                    paged = 1;
+                    page--;
+                    g_467e00 = 0;
+                    talk_log(page);
+                    g_46b1a8 = 2;
+                    g_468280 = page == 0 ? 0 : 2;
+                    talk_redraw_left();
+                } else {
+                    sound_play(2, 0);
+                    g_468280 = 0;
+                    talk_redraw_left();
+                }
+            } else {
+                sound_play(2, 0);
+                g_468280 = 0;
+                talk_redraw_left();
+            }
+            break;
+        case 2:
+            if (g_468280 == 1) {
+                g_468280 = 0;
+                talk_redraw_left();
+            } else if (g_468280 == 3) {
+                g_468280 = 2;
+                talk_redraw_left();
+            }
+            break;
+        case 1:
+            if (g_468280 == 0) {
+                g_468280 = 1;
+                talk_redraw_left();
+            } else if (g_468280 == 2) {
+                g_468280 = 3;
+                talk_redraw_left();
+            }
+            break;
+        }
+        switch (own) {
+        case 3:
+            g_4712e0 = 0;
+            talk_redraw_right();
+            wait_bare();
+            break;
+        case 2:
+            g_4712e0 = 0;
+            talk_redraw_right();
+            break;
+        case 1:
+            g_4712e0 = 1;
+            talk_redraw_right();
+            break;
+        }
+        own = older = newer = 0;
+        if (now != last) {
+            last = now;
+            g_4684f4 = 1;
+            choice_light(0, now);
+        }
+        if (g_font_new == 1) {
+            font_size(-1);
+            frame_show(0, 300, 639, 479, 1, 0);
+        }
+        frame_show(0, 300, 639, 479, 0, 0);
+    }
+    g_46b1a8 = 0;
+    g_468280 = 0;
+    g_4712e0 = 0;
+    return now;
 }
 
 // FUNCTION 0x419150

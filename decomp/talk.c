@@ -6,7 +6,7 @@
 #include "effect.h"
 #include "frame.h"
 
-// SYMBOL 0x417500 talk_text_log
+// SYMBOL 0x419D10 sys_menu
 // SYMBOL 0x4411BC g_4411bc
 // SYMBOL 0x441298 g_441298
 // SYMBOL 0x441370 g_441370
@@ -53,7 +53,6 @@
 // SYMBOL 0x4747A8 g_4747a8
 // SYMBOL 0x4755C0 g_4755c0
 
-void talk_text_log(int);
 extern int g_4411bc[];
 extern int g_441398[];
 extern int g_4413f8[];
@@ -111,6 +110,24 @@ void line_say(int a1);
 void page_clear(void);
 void page_free(void);
 void page_say(int a1);
+// SYMBOL 0x467DA9 g_held
+// SYMBOL 0x467DAA g_down
+// SYMBOL 0x467DAB g_up
+// SYMBOL 0x467E0C g_467e0c
+// SYMBOL 0x468908 g_mouse_y
+// SYMBOL 0x46890C g_fast_message
+// SYMBOL 0x468910 g_mouse_x
+// SYMBOL 0x4712F8 g_log_n
+// SYMBOL 0x4712FC g_4712fc
+// SYMBOL 0x471344 g_font_size
+// SYMBOL 0x47432C g_no_wait
+extern int g_mouse_x, g_mouse_y, g_4712fc, g_467e0c;
+extern DWORD g_log_n;
+int sys_menu(int in_scene);
+void talk_log(int a1);
+void talk_redraw_left(void);
+void talk_redraw_right(void);
+
 
 // FUNCTION 0x416F10
 void talk_clear(void)
@@ -284,6 +301,248 @@ void talk_text(TextBox *b)
     input_reset(0);
     g_453278 = 0;
     g_453374 = 0;
+}
+
+// FUNCTION 0x417500
+void talk_text_log(TextBox *b)
+{
+    DWORD page;
+    int paged, own, older, newer, held;
+    int on_newer, on_older, on_own;
+    int i;
+    DWORD t;
+
+    g_46b1a8 = 0;
+    g_468280 = 0;
+    g_4712e0 = 0;
+    g_453374 = 0;
+    g_453278 = 0;
+    page = 0;
+    paged = 0;
+    own = 0;
+    older = 0;
+    newer = 0;
+    held = 0;
+    b->end = 0;
+    timer_start(&t);
+    input_reset(0);
+    while (1) {
+        if (g_4684f8) break;
+        input_take(&g_held, &g_down, &g_up);
+        if (g_fast_message) b->hurry = 1;
+        else b->hurry = 0;
+        on_own = 0;
+        on_newer = 0;
+        on_older = 0;
+        if (g_453278) {
+            if (g_mouse_x >= 13 && g_mouse_x <= 47 && g_mouse_y >= 358 && g_mouse_y <= 410) on_newer = 1;
+            if (g_mouse_x >= 13 && g_mouse_x <= 47 && g_mouse_y >= 415 && g_mouse_y <= 467) on_older = 1;
+            if (g_mouse_x >= 593 && g_mouse_x <= 627 && g_mouse_y >= 358 && g_mouse_y <= 466) on_own = 1;
+        }
+        if ((g_held & 32) || (g_held & 16)) g_4712fc = 0;
+        if ((g_held & 32) && g_453278) {
+            if (held == 0) {
+                if (on_newer) held = 1;
+                else if (on_older) held = 2;
+                else held = on_own ? 3 : 4;
+            }
+            if (held == 1) newer = on_newer ? 1 : 2;
+            else if (held == 2) older = on_older ? 1 : 2;
+            else if (held == 3) own = on_own ? 1 : 2;
+        } else if ((g_up & 32) || g_no_wait) {
+            if (held == 1) {
+                newer = on_newer ? 3 : 2;
+            } else if (held == 2) {
+                older = on_older ? 3 : 2;
+            } else if (held == 3) {
+                own = on_own ? 3 : 2;
+            } else if (paged) {
+                sound_play(6, 0);
+                paged = 0;
+                page = 0;
+                talk_log(0);
+                g_46b1a8 = 0;
+                g_468280 = 0;
+                g_4712e0 = 0;
+                talk_redraw_left();
+                g_453278 = 8;
+                g_453474 = g_441298[7];
+                g_453374 = 1;
+            } else if (b->key) {
+                b->key = 0;
+                g_453278 = 0;
+                g_453374 = 0;
+                frame_show(g_45346c, g_453470, g_45346c + 24, g_453470 + 24, 1, 0);
+            } else if (b->full == 1 && b->u54 == 0) {
+                b->full = 2;
+                g_453278 = 0;
+                g_453374 = 0;
+                frame_show(g_45346c, g_453470, g_45346c + 24, g_453470 + 24, 1, 0);
+            } else {
+                b->hurry = 1;
+            }
+            held = 0;
+        } else if ((g_up & 16) && g_467e0c) {
+            sound_play(1, 0);
+            if (sys_menu(1)) break;
+        } else if ((g_held & 8) && g_453278) {
+            newer = 1;
+        } else if ((g_up & 8) && g_453278) {
+            newer = 3;
+        } else if ((g_held & 2) && g_453278) {
+            older = 1;
+        } else if ((g_up & 2) && g_453278) {
+            older = 3;
+        } else if ((g_held & 64) && g_453278) {
+            own = 1;
+        } else if ((g_up & 64) && g_453278) {
+            own = 3;
+        }
+        switch (newer) {
+        case 3:
+            if (g_453278 && g_log_n) {
+                if (page < g_log_n) {
+                    sound_play(5, 0);
+                    paged = 1;
+                    page++;
+                    talk_log(page);
+                    g_468280 = 2;
+                    g_46b1a8 = page == g_log_n ? 0 : 2;
+                    talk_redraw_left();
+                    g_453278 = 8;
+                    g_453474 = g_441298[7];
+                    g_453374 = 0;
+                } else {
+                    sound_play(2, 0);
+                    g_46b1a8 = 0;
+                    talk_redraw_left();
+                    g_453374 = 0;
+                }
+            } else {
+                sound_play(2, 0);
+                g_46b1a8 = 0;
+                talk_redraw_left();
+            }
+            break;
+        case 2:
+            if (g_46b1a8 == 1) {
+                g_46b1a8 = 0;
+                talk_redraw_left();
+            } else if (g_46b1a8 == 3) {
+                g_46b1a8 = 2;
+                talk_redraw_left();
+            }
+            break;
+        case 1:
+            if (g_46b1a8 == 0) {
+                g_46b1a8 = 1;
+                talk_redraw_left();
+            } else if (g_46b1a8 == 2) {
+                g_46b1a8 = 3;
+                talk_redraw_left();
+            }
+            break;
+        }
+        switch (older) {
+        case 3:
+            if (g_453278 && g_log_n) {
+                if (page > 0) {
+                    sound_play(5, 0);
+                    paged = 1;
+                    page--;
+                    talk_log(page);
+                    g_46b1a8 = 2;
+                    g_468280 = page == 0 ? 0 : 2;
+                    talk_redraw_left();
+                    g_453278 = 8;
+                    g_453474 = g_441298[7];
+                    g_453374 = 0;
+                } else {
+                    sound_play(2, 0);
+                    g_468280 = 0;
+                    talk_redraw_left();
+                    g_453374 = 0;
+                }
+            } else {
+                sound_play(2, 0);
+                g_468280 = 0;
+                talk_redraw_left();
+            }
+            break;
+        case 2:
+            if (g_468280 == 1) {
+                g_468280 = 0;
+                talk_redraw_left();
+            } else if (g_468280 == 3) {
+                g_468280 = 2;
+                talk_redraw_left();
+            }
+            break;
+        case 1:
+            if (g_468280 == 0) {
+                g_468280 = 1;
+                talk_redraw_left();
+            } else if (g_468280 == 2) {
+                g_468280 = 3;
+                talk_redraw_left();
+            }
+            break;
+        }
+        switch (own) {
+        case 3:
+            g_4712e0 = 0;
+            talk_redraw_right();
+            wait_bare();
+            break;
+        case 2:
+            g_4712e0 = 0;
+            talk_redraw_right();
+            break;
+        case 1:
+            g_4712e0 = 1;
+            talk_redraw_right();
+            break;
+        }
+        own = older = newer = 0;
+        if (b->key != 1 && (b->full != 1 || b->u54)) {
+            if ((((b->wait == 0 && timer_wait(b->gap, b->now)) || (b->wait && cd_before(b->now + b->wait))) && g_no_wait == 0 && b->hurry == 0) == 0) {
+                if (b->full) {
+                    for (i = 0; i < b->rows; i++) talk_scroll(b);
+                }
+                font_size(g_font_size);
+                text_run_log(b);
+                if (b->u58) {
+                    for (i = 0; i < b->u58; i++) talk_scroll(b);
+                }
+                if (b->u68) talk_redraw();
+            }
+            frame_show(b->area.left + b->layer->x, b->area.top + b->layer->y, b->area.right + b->layer->x, b->area.bottom + b->layer->y, b->dirty, 0);
+        } else {
+            if (paged == 0) g_453374 = 1;
+            g_45346c = b->now_x + b->layer->x;
+            g_453470 = b->now_y + b->layer->y;
+            if (timer_wait(g_453474, t) == 0) {
+                if (g_453278 == 54) {
+                    g_453278 = 1;
+                    g_453474 = g_441298[0];
+                } else if (g_453278 == 0) {
+                    g_453278 = 8;
+                    g_453474 = g_441298[7];
+                } else {
+                    g_453278++; g_453474 = g_441298[g_453278 - 1];
+                }
+                timer_start(&t);
+            }
+            frame_show(g_45346c, g_453470, g_45346c + 24, g_453470 + 24, 1, 0);
+        }
+        if (b->end) break;
+    }
+    input_reset(0);
+    g_453278 = 0;
+    g_453374 = 0;
+    g_46b1a8 = 0;
+    g_468280 = 0;
+    g_4712e0 = 0;
 }
 
 // FUNCTION 0x417D20
