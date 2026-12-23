@@ -92,6 +92,8 @@ void  screen_free(void);
 void  screen_info(void);
 void  back_alloc(void);
 void  back_free(void);
+void  screen_blit(void);
+void  screen_paint(void);
 void  clip_reset(void);
 void  clip_set(int x0, int y0, int x1, int y1);
 void  clip_get(int *x0, int *y0, int *x1, int *y1);
@@ -164,10 +166,30 @@ void time_get(int *year, int *month, int *day, int *weekday, int *hour, int *min
 void timer_start(DWORD *t);
 int  timer_wait(DWORD ms, DWORD start);
 
-/* not written yet */
-void screen_blit(void);
-void win_idle(void);
+/* cd.c */
+int  cd_init(HWND w);
+int  cd_exit(HWND w);
+int  cd_count_tracks(HWND w);
+int  cd_read_tracks(HWND w);
+void cd_free_tracks(void);
+int  cd_track_len(HWND w, int track, int *min, int *sec);
 int  cd_position(HWND w, int *track, int *min, int *sec, int *frame);
+int  cd_play(HWND w, int tune, int min, int sec, int again, int a6);
+int  cd_watch(HWND w);
+int  cd_stop(HWND w, int fade);
+void cd_vol_devices(void);
+void cd_vol_get(void);
+void cd_vol_set(int back);
+void cd_vol_fade_out(void);
+void cd_vol_keep(void);
+void cd_vol_back(void);
+void cd_on(void);
+int  cd_off(void);
+
+/* win.c */
+void win_idle(void);
+
+/* not written yet */
 void f_424c20(int a, int b, int c, int d, int e, int f);
 void f_424e30(int ms, int a);
 

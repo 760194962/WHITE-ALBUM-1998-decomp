@@ -12,13 +12,14 @@ turns into the same bytes as in the exe.
 | `text.c` | 9 | Shift-JIS strings, the program's own `printf` |
 | `pak.c` | 10 | loose files, `.pak` archives, LZSS |
 | `pict.c` | 10 | pictures with their place on the screen, loaded data files |
-| `screen.c` | 15 | the 8-bit screen and its second copy, clipping, data files again |
+| `cd.c` | 18 | CD music, its volume |
+| `screen.c` | 17 | the 8-bit screen and its second copy, clipping, output to the window, data files again |
 | `palette.c` | 23 | the 256-colour palette, `.c16` files, fades |
 | `wave.c` | 17 | sound effects, volume |
 | `sys.c` | 22 | random numbers, clock, timers, copying, registry, numbered file names |
 | `win.c` | 1 | window messages |
 
-107 of 1028 functions (the 1028 include the C library).
+127 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -36,7 +37,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 107 of 107 functions byte for byte the same (13751 bytes).
+- `match.py`: 127 of 127 functions byte for byte the same (17006 bytes).
 - `check.py`: the first 22 (strings, archives, clock) also run the same, on all 20 archives.
 
 ## What the original source looks like
@@ -60,3 +61,6 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
   in place of `&`, so it takes all.
 - `wave_shut_device` returns a value that is not set when no device is open.
 - `pal_fade_run` hands on a device context that is not set yet when waiting is off from the start.
+- `cd_exit` promises a result and gives none after closing.
+- `cd_watch` starts a track again through `g_cd_numbers`, although it already has the number
+  from that table. It does no harm: from 2 on the table gives each number itself.

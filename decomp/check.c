@@ -21,14 +21,15 @@ int g_lz_bits[8]; BYTE g_lz_ring[2048];
 OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
 DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
 
-/* Pictures, screen, palette and sound are only linked in; match.py checks them. */
-void screen_blit(void) {}
-int  cd_position(HWND w, int *track, int *min, int *sec, int *frame) { return 0; }
-void cd_watch(HWND w) {}
+/* Pictures, screen, palette, sound and CD are only linked in; match.py checks them. */
 void f_424c20(int a, int b, int c, int d, int e, int f) {}
 void f_424e30(int ms, int a) {}
 void f_432960(void) {}
 BYTE g_sine[91]; int g_full_screen, g_cursor_on, g_dirty_x0, g_cd_open, g_cd_playing; DWORD g_frame_ms, g_idle_last;
+DWORD g_frame_last; int g_win_w, g_win_h, g_468274, g_top, g_stretch, g_shift_x, g_shift_y, g_dirty_y0, g_dirty_x1, g_dirty_y1;
+MCIDEVICEID g_cd_dev; int g_cd_numbers[100]; char g_cd_text[1], g_cd_title[1]; int g_cd_track, g_cd_again, g_4623a0; DWORD g_46239c;
+int g_cd_was_out, g_vol_kept, g_467dd8, g_cd_tracks, g_cd_fades; HGLOBAL g_cd_lens_mem; void *g_cd_lens; HANDLE g_cd_lock;
+DWORD g_kept_vol[32]; int g_kept_right[32], g_kept_left[32], g_kept_dev[32], g_kept_n;
 BYTE g_waves[4000], g_wave[40]; HWAVEOUT g_wave_out; HANDLE g_wave_lock;
 int g_wave_sent, g_wave_rank, g_wave_have, g_wave_state, g_wave_allowed, g_wave_opened, g_4712fc;
 DWORD g_vol[32]; int g_vol_right[32], g_vol_left[32], g_vol_dev[32], g_vol_n;

@@ -14,8 +14,6 @@
 // SYMBOL 0x471350 g_dirty_x0
 // SYMBOL 0x472AE0 g_cd_open
 // SYMBOL 0x472B80 g_full_screen
-// SYMBOL 0x42AE60 cd_position
-// SYMBOL 0x433B70 screen_blit
 
 extern BYTE  g_sine[];
 extern int   g_full_screen, g_cursor_on;

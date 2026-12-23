@@ -1,7 +1,23 @@
 /* The 8-bit screen the game draws on */
 #include "wa.h"
 
+// SYMBOL 0x464ED4 g_frame_last
 // SYMBOL 0x467DA4 g_hwnd
+// SYMBOL 0x468274 g_468274
+// SYMBOL 0x4682A4 g_win_w
+// SYMBOL 0x4682A8 g_win_h
+// SYMBOL 0x46B1AC g_top
+// SYMBOL 0x46FE98 g_frame_ms
+// SYMBOL 0x46FEC0 g_stretch
+// SYMBOL 0x4712E8 g_shift_x
+// SYMBOL 0x4712EC g_shift_y
+// SYMBOL 0x471348 g_dirty_y0
+// SYMBOL 0x47134C g_dirty_y1
+// SYMBOL 0x471350 g_dirty_x0
+// SYMBOL 0x472AD4 g_dirty_x1
+// SYMBOL 0x472B80 g_full_screen
+// SYMBOL 0x47431C g_pal_animate
+// SYMBOL 0x47432C g_no_wait
 // SYMBOL 0x467DA8 g_clear_colour
 // SYMBOL 0x467DB8 g_clip_y1
 // SYMBOL 0x467DC0 g_clip_x1
@@ -30,6 +46,14 @@ extern int         g_screen_w, g_screen_h;
 extern int         g_clip_x0, g_clip_y0, g_clip_x1, g_clip_y1;     /* x1, y1 inside */
 extern ScreenInfo  g_bmi_data;
 extern ScreenInfo *g_bmi;
+extern DWORD       g_frame_last, g_frame_ms;
+extern int         g_win_w, g_win_h;
+extern int         g_full_screen, g_468274;
+extern int         g_top;           /* first line shown on a lower full screen */
+extern int         g_stretch;
+extern int         g_shift_x, g_shift_y;
+extern int         g_dirty_x0, g_dirty_y0, g_dirty_x1, g_dirty_y1;
+extern int         g_pal_animate, g_no_wait;
 
 // FUNCTION 0x433920
 void data_clear(Data *d)
@@ -135,6 +159,58 @@ void screen_info(void)
     dc = GetDC(g_hwnd);
     SetStretchBltMode(dc, COLORONCOLOR);
     ReleaseDC(g_hwnd, dc);
+}
+
+/* Asks Windows to draw the changed part, or all when g_dirty_x0 is -1. */
+// FUNCTION 0x433B70
+void screen_blit(void)
+{
+    RECT r;
+
+    if (!g_no_wait) {
+        while (1)
+            if (!timer_wait(g_frame_last, g_frame_ms))
+                break;
+        timer_start(&g_frame_last);
+    }
+    if (g_dirty_x0 == -1) {
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
+    if (g_full_screen && g_468274) {
+        g_dirty_y0 -= g_top;
+        g_dirty_y1 -= g_top;
+    }
+    g_dirty_x0 = g_dirty_x0 * g_win_w / g_screen_w;
+    g_dirty_y0 = g_dirty_y0 * g_win_h / g_screen_h;
+    g_dirty_x1 = g_dirty_x1 * g_win_w / g_screen_w;
+    g_dirty_y1 = g_dirty_y1 * g_win_h / g_screen_h;
+    SetRect(&r, g_dirty_x0, g_dirty_y0, g_dirty_x1 + 2, g_dirty_y1 + 2);
+    InvalidateRect(g_hwnd, &r, FALSE);
+}
+
+// FUNCTION 0x433C90
+void screen_paint(void)
+{
+    PAINTSTRUCT ps;
+    HDC         dc;
+    int         x, y, top;
+
+    dc = BeginPaint(g_hwnd, &ps);
+    if (!g_pal_animate) {
+        pal_apply();
+        pal_select(dc);
+    }
+    x = g_shift_x * g_win_w / g_screen_w;
+    y = g_shift_y * g_win_h / g_screen_h;
+    top = 0;
+    if (g_full_screen && g_468274 && g_top > 0)
+        top = g_top;
+    if (g_stretch)
+        StretchDIBits(dc, x, y, g_win_w, g_win_h, 0, 0, g_screen_w, g_screen_h, g_screen, (BITMAPINFO *)g_bmi, DIB_PAL_COLORS, SRCCOPY);
+    else
+        SetDIBitsToDevice(dc, x, y, g_screen_w, g_screen_h, 0, 0, top, g_screen_h, g_screen, (BITMAPINFO *)g_bmi, DIB_PAL_COLORS);
+    EndPaint(g_hwnd, &ps);
 }
 
 // FUNCTION 0x433D90

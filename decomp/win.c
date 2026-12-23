@@ -2,11 +2,9 @@
 #include "wa.h"
 
 // SYMBOL 0x467AD8 g_idle_last
-// SYMBOL 0x42AFB0 cd_watch
 // SYMBOL 0x432960 f_432960
 
 extern DWORD g_idle_last;
-void cd_watch(HWND w);
 void f_432960(void);
 
 /* Handles the waiting window messages; once a second looks after the CD. */
