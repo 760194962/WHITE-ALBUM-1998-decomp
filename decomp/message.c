@@ -1,7 +1,6 @@
 /* The text window: its state, single letters, and pictures that text is written into */
 #include "wa.h"
 #include "font.h"
-#include "win.h"
 
 // SYMBOL 0x444000 g_letter_matrix
 // SYMBOL 0x462478 g_letter_bits
@@ -23,23 +22,23 @@ extern int          g_font_descent;
 
 /* -1 leaves a value as it is */
 // FUNCTION 0x42EC60
-void box_set(TextBox *b, int kind, int x, int y, int cols, int ud0, int u10)
+void box_set(TextBox *b, BYTE *text, int x, int y, Layer *l, WORD *signs, int mode)
 {
     box_reset(b, -1, -1, -1, -1, -1, -1, -1, -1);
-    b->kind = kind;
-    b->kind0 = kind;
+    b->text = text;
+    b->p = text;
     if (x != -1)
         b->x = x;
     if (y != -1)
         b->y = y;
-    b->cols = cols;
-    b->ud0 = ud0;
-    if (u10 != -1)
-        b->u10 = u10;
+    b->layer = l;
+    b->signs = signs;
+    if (mode != -1)
+        b->mode = mode;
 }
 
 // FUNCTION 0x42ECC0
-void box_reset(TextBox *b, int size, int gap, int colour, int shade, int u28, int u2c, int u34, int u38)
+void box_reset(TextBox *b, int size, int gap, int colour, int shade, int line_gap, int letter_gap, int cols, int rows)
 {
     if (size != -1)
         b->size0 = size;
@@ -49,33 +48,33 @@ void box_reset(TextBox *b, int size, int gap, int colour, int shade, int u28, in
         b->colour0 = colour;
     if (shade != -1)
         b->shade0 = shade;
-    if (u28 != -1)
-        b->u28 = u28;
-    if (u2c != -1)
-        b->u2c = u2c;
-    if (u34 != -1)
-        b->u34 = u34;
-    if (u38 != -1)
-        b->u38 = u38;
+    if (line_gap != -1)
+        b->line_gap = line_gap;
+    if (letter_gap != -1)
+        b->letter_gap = letter_gap;
+    if (cols != -1)
+        b->cols = cols;
+    if (rows != -1)
+        b->rows = rows;
     font_size(b->size0);
     b->size = b->size0;
     b->gap = b->gap0;
     box_colour(b, 0);
     box_shade(b, 0);
-    b->u3c = 0;
-    b->u40 = 0;
-    b->u44 = 0;
-    b->u48 = 0;
-    b->u64 = 0;
-    b->u74 = 0;
-    b->u78 = 0;
-    b->u50 = 0;
+    b->hurry = 0;
+    b->no_hurry = 0;
+    b->key = 0;
+    b->end = 0;
+    b->inserting = 0;
+    b->count = 0;
+    b->col = 0;
+    b->full = 0;
     b->u54 = 0;
     b->u58 = 0;
-    b->u80 = 0;
+    b->row = 0;
     b->u84 = 0;
     b->u5c = 0;
-    b->u4c = 0;
+    b->wrapped = 0;
     b->u60 = 0;
     b->u68 = 0;
     b->now_x = b->x;

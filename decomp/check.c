@@ -1,7 +1,7 @@
 /* Runs the functions of this folder side by side with the machine code of the user's own
  * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
  * Built and started by check.py (32-bit; the exe itself is never run).
- *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|light|font | check <WhiteAlb.exe> pak <file.pak> */
+ *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|light|font|message | check <WhiteAlb.exe> pak <file.pak> */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,9 +26,84 @@ int g_lz_bits[8]; BYTE g_lz_ring[2048];
 OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
 DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
 
+/* What a # in the text sets off: written down, for both versions */
+static int g_calls[4000], g_calls_n;
+static void called(int what, int n, void *args)
+{
+    if (g_calls_n > 3980) return;
+    g_calls[g_calls_n++] = what;
+    memcpy(g_calls + g_calls_n, args, n * 4);
+    g_calls_n += n;
+}
+void f_404dc0(int a, int b, int c, int d, int e) { called(0x404dc0, 5, &a); }
+void f_405930(int a, int b, int c) { called(0x405930, 3, &a); }
+void f_405e50(int a, int b, int c) { called(0x405e50, 3, &a); }
+void f_4066f0(int a) { called(0x4066f0, 1, &a); }
+void f_406720(int a, int b, int c) { called(0x406720, 3, &a); }
+void f_406b30(int a, int b) { called(0x406b30, 2, &a); }
+void f_40b8f0(int a) { called(0x40b8f0, 1, &a); }
+void f_40ba00(int a) { called(0x40ba00, 1, &a); }
+void f_40baa0(int a, int b, int c) { called(0x40baa0, 3, &a); }
+void f_40c520(int a) { called(0x40c520, 1, &a); }
+void f_40c5c0(int a) { called(0x40c5c0, 1, &a); }
+void f_40c650(int a) { called(0x40c650, 1, &a); }
+void f_40c6a0(int a) { called(0x40c6a0, 1, &a); }
+void f_40c740(int a) { called(0x40c740, 1, &a); }
+void f_40c7b0(int a) { called(0x40c7b0, 1, &a); }
+void f_40c7d0(int a) { called(0x40c7d0, 1, &a); }
+void f_40c7f0(int a, int b) { called(0x40c7f0, 2, &a); }
+void f_40c830(int a, int b) { called(0x40c830, 2, &a); }
+void f_40c860(int a, int b, int c, int d) { called(0x40c860, 4, &a); }
+void f_40c8d0(int a, int b, int c, int d) { called(0x40c8d0, 4, &a); }
+void f_40ccd0(int a, int b, int c, int d) { called(0x40ccd0, 4, &a); }
+void f_417e40(void) { called(0x417e40, 0, 0); }
+void f_418000(int a, int b) { called(0x418000, 2, &a); }
+void f_4183a0(void) { called(0x4183a0, 0, 0); }
+int f_418870(int a, BYTE *s) { called(0x418870, 2, &a); return 3; }
+int f_4194f0(int a, BYTE *s) { called(0x4194f0, 2, &a); return 5; }
+void f_41f840(int a) { called(0x41f840, 1, &a); }
+void f_4235e0(int a) { called(0x4235e0, 1, &a); }
+void f_423600(int a, int b) { called(0x423600, 2, &a); }
+void f_4237b0(int a) { called(0x4237b0, 1, &a); }
+void f_4237e0(int a) { called(0x4237e0, 1, &a); }
+void f_4238e0(int a) { called(0x4238e0, 1, &a); }
+void f_4239d0(int a) { called(0x4239d0, 1, &a); }
+void f_423a00(int a) { called(0x423a00, 1, &a); }
+void f_423a30(int a) { called(0x423a30, 1, &a); }
+void f_4250a0(int a) { called(0x4250a0, 1, &a); }
+void f_425820(int a) { called(0x425820, 1, &a); }
+void f_4258b0(int a, int b) { called(0x4258b0, 2, &a); }
+void f_425980(int a, int b) { called(0x425980, 2, &a); }
+void f_428e20(int a) { called(0x428e20, 1, &a); }
+void f_428e60(int a, int b) { called(0x428e60, 2, &a); }
+void f_428f90(int a) { called(0x428f90, 1, &a); }
+void f_429700(int a) { called(0x429700, 1, &a); }
+void f_429740(int a, int b) { called(0x429740, 2, &a); }
+void f_429840(int a) { called(0x429840, 1, &a); }
+void f_429fe0(int a) { called(0x429fe0, 1, &a); }
+void f_42a020(int a, int b) { called(0x42a020, 2, &a); }
+void f_42a150(int a) { called(0x42a150, 1, &a); }
+void f_438be0(int a) { called(0x438be0, 1, &a); }
+void f_424e30(int ms, int a) { called(0x424e30, 2, &ms); }
+static struct { DWORD at; void *f; } g_called[] = {
+    { 0x404dc0, f_404dc0 }, { 0x405930, f_405930 }, { 0x405e50, f_405e50 }, { 0x4066f0, f_4066f0 },
+    { 0x406720, f_406720 }, { 0x406b30, f_406b30 }, { 0x40b8f0, f_40b8f0 }, { 0x40ba00, f_40ba00 },
+    { 0x40baa0, f_40baa0 }, { 0x40c520, f_40c520 }, { 0x40c5c0, f_40c5c0 }, { 0x40c650, f_40c650 },
+    { 0x40c6a0, f_40c6a0 }, { 0x40c740, f_40c740 }, { 0x40c7b0, f_40c7b0 }, { 0x40c7d0, f_40c7d0 },
+    { 0x40c7f0, f_40c7f0 }, { 0x40c830, f_40c830 }, { 0x40c860, f_40c860 }, { 0x40c8d0, f_40c8d0 },
+    { 0x40ccd0, f_40ccd0 }, { 0x417e40, f_417e40 }, { 0x418000, f_418000 }, { 0x4183a0, f_4183a0 },
+    { 0x418870, f_418870 }, { 0x4194f0, f_4194f0 }, { 0x41f840, f_41f840 }, { 0x4235e0, f_4235e0 },
+    { 0x423600, f_423600 }, { 0x4237b0, f_4237b0 }, { 0x4237e0, f_4237e0 }, { 0x4238e0, f_4238e0 },
+    { 0x4239d0, f_4239d0 }, { 0x423a00, f_423a00 }, { 0x423a30, f_423a30 }, { 0x4250a0, f_4250a0 },
+    { 0x425820, f_425820 }, { 0x4258b0, f_4258b0 }, { 0x425980, f_425980 }, { 0x428e20, f_428e20 },
+    { 0x428e60, f_428e60 }, { 0x428f90, f_428f90 }, { 0x429700, f_429700 }, { 0x429740, f_429740 },
+    { 0x429840, f_429840 }, { 0x429fe0, f_429fe0 }, { 0x42a020, f_42a020 }, { 0x42a150, f_42a150 },
+    { 0x438be0, f_438be0 },
+    { 0x424e30, f_424e30 }
+};
+
 /* Pictures, screen, palette, sound and CD are only linked in; match.py checks them. */
 void f_424c20(int a, int b, int c, int d, int e, int f) {}
-void f_424e30(int ms, int a) {}
 void f_422e10(void) {}
 void f_423a90(void) {}
 void f_423b40(void) {}
@@ -61,6 +136,10 @@ HGLOBAL g_log_mem, g_log_index_mem; BYTE *g_log, *g_log_p; int *g_log_index; UIN
 int g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y, g_log_named, g_467dfc, g_471338;
 MAT2 g_letter_matrix; BYTE g_letter_bits[5000], g_letter[5000]; GLYPHMETRICS g_letter_metrics;
 
+int g_464bb4, g_468904, g_471380, g_471384, g_471388, g_471420, g_471424, g_471428, g_hp, g_471754, g_47175c, g_today;
+DWORD g_464bac, g_464bb0; int g_444010[12]; int g_day_month[120], g_day_wday[120], g_day_mday[120], g_day_from, g_days[50];
+char *g_wday_name[7], g_names[2][14]; int g_person[8 * 70];
+
 /* The original */
 #define o_font_exists  ((int (*)(void))0x42c770)
 #define o_font_size    ((void (*)(int))0x42c900)
@@ -78,6 +157,11 @@ MAT2 g_letter_matrix; BYTE g_letter_bits[5000], g_letter[5000]; GLYPHMETRICS g_l
 #define o_box_colour   ((void (*)(TextBox *, int))0x42edb0)
 #define o_box_shade    ((void (*)(TextBox *, int))0x42ede0)
 #define o_number_read  ((int (*)(BYTE *, int *))0x42ee10)
+#define o_text_run     ((int (*)(TextBox *))0x42cb40)
+#define o_text_run_log ((int (*)(TextBox *))0x42de70)
+#define o_tag_run      ((int (*)(BYTE *))0x42f7b0)
+#define o_insert_make  ((int (*)(BYTE *, BYTE *, int *))0x431ad0)
+#define o_numbers_read ((int (*)(BYTE *, int *, int))0x431ef0)
 #define o_letter_get   ((WORD *(*)(UINT, int *, int *))0x42f030)
 #define o_sign_draw    ((void (*)(WORD *, int, int, int, int, int, int, int, Layer *, int))0x42f1a0)
 #define o_layer_init_n ((void (*)(Layer *, int))0x42f450)
@@ -153,6 +237,12 @@ HFILE WINAPI chk_OpenFile(LPCSTR name, LPOFSTRUCT of, UINT style)
 }
 void WINAPI chk_GetLocalTime(LPSYSTEMTIME t) { *t = g_clock; }
 DWORD WINAPI chk_GetTickCount(void) { return g_ticks; }
+static DWORD g_cd_place;        /* what the CD player answers */
+MCIERROR WINAPI chk_mciSendCommandA(MCIDEVICEID dev, UINT msg, DWORD how, DWORD p)
+{
+    if (msg == MCI_STATUS) ((MCI_STATUS_PARMS *)p)->dwReturn = g_cd_place;
+    return 0;
+}
 int WINAPI chk_MessageBoxA(HWND w, LPCSTR text, LPCSTR title, UINT type)
 {
     g_box_n++;
@@ -219,6 +309,7 @@ static int load_exe(const char *path)
             if (!strcmp(name, "OpenFile")) *slot = (DWORD)chk_OpenFile;
             else if (!strcmp(name, "GetLocalTime")) *slot = (DWORD)chk_GetLocalTime;
             else if (!strcmp(name, "GetTickCount")) *slot = (DWORD)chk_GetTickCount;
+            else if (!strcmp(name, "mciSendCommandA")) *slot = (DWORD)chk_mciSendCommandA;
             else if (!strcmp(name, "MessageBoxA")) *slot = (DWORD)chk_MessageBoxA;
             else *slot = dll ? (DWORD)GetProcAddress(dll, name) : 0;
         }
@@ -736,7 +827,7 @@ static void check_font(void)
         for (x = 0; x < sizeof p; x++) ((BYTE *)&p)[x] = (BYTE)rnd(256);
         p.size0 = 10 + rnd(50);
         q = p;
-        if (k & 1) { box_set(&p, c[0], c[1], c[2], c[3], c[4], c[5]); o_box_set(&q, c[0], c[1], c[2], c[3], c[4], c[5]); }
+        if (k & 1) { box_set(&p, (BYTE *)c[0], c[1], c[2], (Layer *)c[3], (WORD *)c[4], c[5]); o_box_set(&q, c[0], c[1], c[2], c[3], c[4], c[5]); }
         else {
             if (c[0] >= 0) c[0] = 10 + c[0] % 60;
             box_reset(&p, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]); o_box_reset(&q, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
@@ -801,6 +892,219 @@ static void check_font(void)
     result(!g_font_on && !IMG32(0x46245c), "font_free", "");
 }
 
+/* ---- marks in the text, and the text window running through them */
+static int *g_both[][2] = {      /* set and changed by the marks */
+    { &g_464bb4, (int *)0x464bb4 }, { &g_468904, (int *)0x468904 }, { &g_471380, (int *)0x471380 }, { &g_471384, (int *)0x471384 },
+    { &g_471388, (int *)0x471388 }, { &g_471420, (int *)0x471420 }, { &g_471424, (int *)0x471424 }, { &g_471428, (int *)0x471428 },
+    { &g_hp, (int *)0x47174c }, { &g_471754, (int *)0x471754 }, { &g_47175c, (int *)0x47175c }, { &g_today, (int *)0x47198c },
+    { &g_day_from, (int *)0x471b80 }, { &g_cd_playing, (int *)0x46feb0 }, { &g_cd_track, (int *)0x462398 }, { &g_cd_again, (int *)0x4623a4 },
+    { (int *)&g_464bac, (int *)0x464bac }, { (int *)&g_464bb0, (int *)0x464bb0 }
+};
+#define BOTH (sizeof g_both / sizeof g_both[0])
+
+static char *g_words[] = {
+    "damy", "moff", "mon", "name", "setkg", "mkgc", "mkg", "kgc", "kg", "posbg", "movebg", "bgplace", "mbgex",
+    "mbg", "bgex", "bgx", "bgy", "bg", "poseg", "moveeg", "megex", "meg", "egex", "eg", "poshg", "movehg",
+    "mhgex", "mhg", "hgex", "hg", "selmessex", "selmess", "pon", "poff", "settime", "ton", "toff", "doki",
+    "twait", "pwait", "kwait", "wait", "muss", "mus", "pmuss", "pmus", "pcms", "pcmf", "pcml", "pcm",
+    "snow_start", "snow_stop", "snow_wait", "rain_start", "rain_stop", "rain_wait", "snowex_start",
+    "snowex_stop", "snowex_wait", "snowex", "snow", "rain", "event", "ev_day_add_set", "ev_day_add",
+    "ev_day_set", "ev_hp_add", "ev_hp_sub", "ev_hp_set", "ev_hp_half", "ev_krm_add", "ev_krm_sub", "ev_krm_set",
+    "ev_krm_lie", "ev_exp_add", "ev_love_add_type", "ev_love_sub_type", "ev_love_add", "ev_love_sub",
+    "ev_lie_add", "ev_lie_sub", "q", "setp", "p", "f", "m", "d", "STOP"
+};
+
+static int same_globals(void)
+{
+    int i;
+
+    for (i = 0; i < BOTH && *g_both[i][0] == *g_both[i][1]; i++) ;
+    return i == BOTH;
+}
+
+static void both_globals(void)
+{
+    int i;
+
+    for (i = 0; i < 11; i++) *g_both[i][0] = *g_both[i][1] = (int)rnd(8) - 1;
+    if (rnd(2)) g_hp = IMG32(0x47174c) = (int)rnd(120) - 5;
+    g_47175c = IMG32(0x47175c) = rnd(12);
+    g_today = IMG32(0x47198c) = rnd(60); g_day_from = IMG32(0x471b80) = rnd(60);
+    g_464bb0 = *(DWORD *)0x464bb0 = g_ticks - rnd(200);
+    for (i = 0; i < 50; i++) g_days[i] = ((int *)0x471c48)[i] = rnd(120);
+    for (i = 0; i < 8; i++) g_person[i * 70] = ((int *)0x472234)[i * 70] = rnd(3);
+}
+
+static int random_numbers(BYTE *s, int max)
+{
+    int n = 0, k = rnd(max + 1);
+
+    s[0] = 0;
+    while (k--) n += sprintf((char *)s + n, "%d%s", rnd(2) ? rnd(4) : rnd(100), k ? (rnd(2) ? " " : ", ") : "");
+    return n;
+}
+
+static int random_letter(BYTE *s)
+{
+    static WORD no_begin[] = { 0x8142, 0x8141, 0x815b, 0x8163, 0x8176, 0x829f, 0x82a1, 0x82c1, 0x82e1, 0x8340, 0x8383, 0x8396, 0x8395 };
+    WORD c;
+
+    switch (rnd(8)) {
+    case 0: s[0] = (BYTE)(0xa1 + rnd(0x3f)); return 1;
+    case 1: s[0] = "ABCDEFG.,!?"[rnd(11)]; return 1;
+    case 2: case 3: c = no_begin[rnd(13)]; break;
+    default: c = (WORD)(rnd(2) ? 0x829f + rnd(0x50) : 0x889f + rnd(0x50));
+    }
+    s[0] = (BYTE)(c >> 8); s[1] = (BYTE)c;
+    return 2;
+}
+
+/* text with every mark that text_run knows */
+static void random_marks(BYTE *s, int max)
+{
+    static char marks[] = "zjrxycbfwtgisenuqohadvk #%{}", *names[] = { "PMDW", "MDW", "PRODAY", "DAY", "F", "N" };
+    int n = 0, m, c, i;
+
+    while (n < max) {
+        if (rnd(4)) { n += random_letter(s + n); continue; }
+        c = marks[m = rnd(sizeof marks - 1)];
+        if (m == 28 && rnd(6)) continue;
+        s[n++] = (BYTE)c;
+        switch (c) {
+        case '#':
+            do i = rnd(sizeof g_words / sizeof g_words[0]); while (!strcmp(g_words[i], "muss"));  /* without music t reads what was on the stack */
+            n += sprintf((char *)s + n, "%s", g_words[i]);
+            n += random_numbers(s + n, 4); s[n++] = ' ';
+            break;
+        case '%':
+            i = rnd(6);
+            n += sprintf((char *)s + n, "%s", names[i]);
+            if (rnd(9)) n += sprintf((char *)s + n, "%d", i < 2 ? rnd(70) : i == 2 ? rnd(50) : i == 3 ? rnd(60) : i == 4 ? rnd(20) : rnd(8) * 100 + (rnd(4) == 0));
+            break;
+        case 'c': case 'b': n += sprintf((char *)s + n, "%d", rnd(256)); break;     /* without a number: what was on the stack */
+        case 'f': if (rnd(3)) n += sprintf((char *)s + n, "%d", 8 + rnd(30)); break;
+        case 'z': if (rnd(3)) n += sprintf((char *)s + n, "%d", rnd(10)); break;
+        case 'j': if (rnd(3)) n += sprintf((char *)s + n, "%d", rnd(5)); break;
+        case 'r': case 'x': case 'y': case 'w': case 't': if (rnd(3)) n += sprintf((char *)s + n, "%d", rnd(130)); break;
+        }
+    }
+    s[n] = 0;
+}
+
+static void check_message(void)
+{
+    static BYTE a[ROOM + 160 * 120 + ROOM], b[sizeof a], text[600], signs[4 + 24 * 24 * 10];
+    WNDCLASS wc;
+    TextBox  p, q, r;
+    Layer    l, m;
+    HDC      dc;
+    char     name[64], what[700];
+    int      u[8], v[8], k, i, n, x, y, log, step, letters = 0, ends = 0;
+
+    g_ticks = 100000;
+    for (i = 0; i < sizeof g_called / sizeof g_called[0]; i++) {      /* a jump to the one that writes it down */
+        *(BYTE *)g_called[i].at = 0xe9;
+        *(DWORD *)(g_called[i].at + 1) = (DWORD)g_called[i].f - g_called[i].at - 5;
+    }
+    memcpy(g_444010, IMG(0x444010), sizeof g_444010);  memcpy(g_cd_numbers, IMG(0x443bd0), sizeof g_cd_numbers);
+    memcpy(g_day_month, IMG(0x44b6e0), sizeof g_day_month); memcpy(g_day_wday, IMG(0x44b8c0), sizeof g_day_wday);
+    memcpy(g_day_mday, IMG(0x44baa0), sizeof g_day_mday); memcpy(g_wday_name, IMG(0x44bc80), sizeof g_wday_name);
+    strcpy(g_names[0], "\223\241\210\344"); strcpy(g_names[1], "\223\176\226\347\202\240"); memcpy(IMG(0x4716a8), g_names, sizeof g_names);
+
+    /* # and % alone */
+    for (k = 0; k < 200000; k++) {
+        both_globals();
+        n = sprintf((char *)text, "%s", g_words[k % (sizeof g_words / sizeof g_words[0])]);
+        if (rnd(200) == 0) text[rnd(n)] = (BYTE)rnd(256);
+        random_numbers(text + n, 5);
+        if (rnd(2)) strcat((char *)text, rnd(2) ? " a" : ",b");
+        g_ticks += rnd(100);
+        g_calls_n = 0; x = tag_run(text); n = g_calls_n; memcpy(what, g_calls, 4 * n);
+        g_calls_n = 0; y = o_tag_run(text);
+        result(x == y && n == g_calls_n && !memcmp(what, g_calls, 4 * n) && same_globals(), "tag_run", (char *)text);
+        i = rnd(6);
+        x = numbers_read(text, u, i); y = o_numbers_read(text, v, i);
+        result(x == y, "numbers_read", (char *)text);
+        random_numbers(text, 6); if (rnd(2)) strcat((char *)text, rnd(2) ? " , 9x" : ",,");
+        memset(u, 0, sizeof u); memset(v, 0, sizeof v);
+        x = numbers_read(text, u, i = 1 + rnd(5)); y = o_numbers_read(text, v, i);
+        result(x == y && !memcmp(u, v, sizeof u), "numbers_read", (char *)text);
+        i = rnd(6);
+        sprintf((char *)text, "%s%d", i == 0 ? "PMDW" : i == 1 ? "MDW" : i == 2 ? "PRODAY" : i == 3 ? "DAY" : i == 4 ? "F" : "N",
+                i < 2 ? rnd(130) : i == 2 ? rnd(50) : i == 3 ? rnd(60) : i == 4 ? rnd(20) : rnd(8) * 100 + (rnd(4) == 0));
+        memset(a, 0x55, 64); memset(b, 0x55, 64);
+        x = insert_make(text, a, &n); y = o_insert_make(text, b, &i);
+        result(x == y && n == i && !memcmp(a, b, 64), "insert_make", (char *)text);
+    }
+
+    /* the window */
+    memcpy(&g_letter_matrix, IMG(0x444000), sizeof g_letter_matrix);
+    memset(&wc, 0, sizeof wc);
+    wc.style = CS_OWNDC; wc.lpfnWndProc = DefWindowProc; wc.hInstance = GetModuleHandle(NULL); wc.lpszClassName = "wa_check";
+    RegisterClass(&wc);
+    /* one each: the font in use stays in the window's DC */
+    g_hwnd = CreateWindow("wa_check", "", WS_POPUP, 0, 0, 10, 10, NULL, NULL, wc.hInstance, NULL);
+    *(HWND *)0x467da4 = CreateWindow("wa_check", "", WS_POPUP, 0, 0, 10, 10, NULL, NULL, wc.hInstance, NULL);
+    name[0] = 0;
+    dc = GetDC(g_hwnd);
+    EnumFontFamilies(dc, NULL, (FONTENUMPROC)first_font, (LPARAM)name);
+    ReleaseDC(g_hwnd, dc);
+    result(name[0] != 0, "a Japanese TrueType font on this machine", "");
+    if (!name[0]) return;
+    both_fonts(name);
+    for (i = 0; i < sizeof a; i++) a[i] = b[i] = (BYTE)rnd(256);
+    g_screen = a + ROOM; *(BYTE **)0x46b1b0 = b + ROOM;
+    g_screen_w = IMG32(0x472ad8) = 160; g_screen_h = IMG32(0x472ae4) = 120;
+    g_clip_x0 = IMG32(0x468224) = 0; g_clip_x1 = IMG32(0x467dc0) = 159;
+    g_clip_y0 = IMG32(0x468220) = 0; g_clip_y1 = IMG32(0x467db8) = 119;
+    ((WORD *)signs)[0] = 24; ((WORD *)signs)[1] = 240;
+    for (i = 4; i < sizeof signs; i++) signs[i] = (BYTE)rnd(2);
+    memset(&l, 0, sizeof l); memset(&m, 0, sizeof m);
+    layer_alloc(150, 100, &l); o_layer_alloc(150, 100, &m);
+    for (k = 0; k < 1000; k++) {
+        both_globals();
+        log = k & 1;
+        if (log && k % 8 != 7) { log_alloc(60000, 1000); o_log_alloc(60000, 1000); } else { log_clear(); o_log_clear(); }
+        random_marks(text, 1 + rnd(300));
+        memset(&p, 0, sizeof p); memset(&q, 0, sizeof q);
+        x = rnd(40); y = rnd(40); n = rnd(4);
+        l.on = m.on = 1; i = rnd(8);
+        box_set(&p, text, x, y, i ? &l : 0, rnd(5) ? (WORD *)signs : 0, i ? n : 0);
+        q = p; if (i) q.layer = &m;
+        if (rnd(3)) {
+            for (i = 0; i < 8; i++) u[i] = rnd(4) ? (int)rnd(12) : -1;
+            u[0] = 8 + rnd(24);
+            box_reset(&p, u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7]);
+            o_box_reset(&q, u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7]);
+        }
+        for (step = 0; step < 500; step++) {
+            p.hurry = q.hurry = rnd(3) == 0;
+            if (rnd(3) == 0) p.key = q.key = 0;
+            if (p.full && rnd(2)) p.full = q.full = rnd(3);
+            g_ticks += rnd(50);
+            g_cd_playing = IMG32(0x46feb0) = 1;
+            g_cd_place = rnd(5) << 24 | rnd(60) << 16 | rnd(3) << 8 | 1;
+            sprintf(what, "%d, step %d, log %d, %s", k, step, log, text);
+            g_calls_n = 0; x = log ? text_run_log(&p) : text_run(&p);
+            n = g_calls_n; g_calls_n = 2000; y = log ? o_text_run_log(&q) : o_text_run(&q);
+            r = q; r.layer = p.layer;
+            if (r.p >= q.insert && r.p < q.insert + 40) r.p += p.insert - q.insert;
+            result(x == y && !memcmp(&p, &r, sizeof p), "text_run", what);
+            result(n < 1990 && n == g_calls_n - 2000 && !memcmp(g_calls, g_calls + 2000, 4 * n) && same_globals(), "text_run, the marks", what);
+            result(same_layer(&l, &m) && !memcmp(a, b, sizeof a) && g_font_size == IMG32(0x471344), "text_run, the pictures", what);
+            if (log && g_log)
+                result(g_log_p - g_log == IMG32(0x467dc8) - IMG32(0x474390) && !memcmp(g_log, *(BYTE **)0x474390, g_log_p - g_log + 3)
+                       && g_log_n == *(UINT *)0x4712f8, "text_run, the text kept", what);
+            letters += x;
+            if (g_bad > 5) return;
+            if (p.end || !*p.p) { ends++; break; }
+        }
+        if (log && g_log) { log_free(); o_log_free(); }
+    }
+    result(letters > 20000 && ends > 900, "letters and ends seen", "");
+    printf("%d letters, %d texts to their end\n", letters, ends);
+}
+
 int main(int argc, char **argv)
 {
     if (!GetEnvironmentVariable("WA_CHECK_CHILD", NULL, 0))
@@ -823,6 +1127,8 @@ int main(int argc, char **argv)
         check_light();
     else if (!strcmp(argv[2], "font"))
         check_font();
+    else if (!strcmp(argv[2], "message"))
+        check_message();
     else
         check_pak(argv[3]);
     printf("%d comparisons, %d different\n", g_done, g_bad);

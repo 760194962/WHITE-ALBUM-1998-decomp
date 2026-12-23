@@ -20,12 +20,13 @@ turns into the same bytes as in the exe.
 | `effect.c` | 1 | picks one of those effects |
 | `clip.c` | 2 | cutting lines to the clip rectangle |
 | `input.c` | 12 | keys and mouse; lines and rectangles |
-| `font.c` | 10 | the font the player chooses, a line of text |
-| `log.c` | 7 | the text already read, kept as marked-up text |
+| `font.c` | 11 | the font the player chooses, a line of text, and `text_run`: the text window, letter by letter, with its marks |
+| `log.c` | 8 | the text already read, kept as marked-up text; `text_run` once more, writing it |
 | `message.c` | 18 | state of the text window, letters and signs with their shadow, layers that text is written into |
+| `tag.c` | 4 | the marks `#` (88 commands in the text: pictures, music, weather, the calendar, love) and `%` (dates and names) |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-215 of 1028 functions (the 1028 include the C library).
+221 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -43,9 +44,12 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 213 of 215 functions byte for byte the same (41508 bytes). Not yet:
-  `text_draw` (two registers the other way round) and `letter_get` (registers and the order of a few instructions).
-- `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers and the text log also run the same.
+- `match.py`: 216 of 221 functions byte for byte the same (50668 bytes). Not yet:
+  `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
+  the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
+  the loop is kept on the stack in part, where the exe has it in a register).
+- `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
+  window and its marks also run the same.
 
 ## What the original source looks like
 
@@ -72,6 +76,11 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `wave_shut_device` returns a value that is not set when no device is open.
 - `pal_fade_run` hands on a device context that is not set yet when waiting is off from the start.
 - The game takes only Japanese TrueType fonts, and asks again until there is one.
+- In the text, `c` and `b` without a number take the colour from whatever was on the stack; so does
+  `t` for the time when the music was stopped.
+- The mark `#event` calls an empty function.
+- `text_run` has the test for a double-byte letter wrong when it looks at the next one:
+  every letter from 0x80 passes. It does no harm, as no single-byte letter stands in its list.
 - `layer_put` returns 1 when it draws nothing, and no set value after drawing.
 - `cd_exit` promises a result and gives none after closing.
 - `cd_watch` starts a track again through `g_cd_numbers`, although it already has the number

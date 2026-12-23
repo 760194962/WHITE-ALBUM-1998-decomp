@@ -582,7 +582,7 @@ int wave_play_n(int slot, int rank)
 }
 
 // FUNCTION 0x437D40
-void wave_close(int fade)
+void wave_close(int fade, int unused1, int unused2)
 {
     wave_shut(fade);
 }

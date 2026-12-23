@@ -11,24 +11,39 @@ typedef struct {            /* a picture that text is written into (0x1c bytes) 
 } Layer;
 
 typedef struct {            /* a text window (0xd4 bytes or more) */
-    int  kind;
-    int  x, y;
-    int  cols;
-    int  u10;
-    int  size, size0;       /* of the letters; the second of each is the one to go back to */
-    int  gap, gap0;
-    int  u24;
-    int  u28, u2c;
-    BYTE colour, colour0;
-    BYTE shade, shade0;
-    int  u34, u38, u3c, u40, u44, u48, u4c, u50, u54, u58, u5c, u60, u64, u68, u6c, u70, u74, u78;
-    int  kind0;
-    int  u80, u84;
-    int  u88[5];
-    int  now_x, now_y;      /* where the next letter goes */
-    int  line_x;
-    int  ua8[10];
-    int  ud0;
+    BYTE  *text;
+    int    x, y;
+    Layer *layer;
+    int    mode;            /* 0: on the screen, 1: into the layer, 2: both */
+    int    size, size0;     /* of the letters; the second of each is the one to go back to */
+    int    gap, gap0;       /* ms from letter to letter */
+    int    wait;            /* ms still to wait for the music */
+    int    line_gap, letter_gap;
+    BYTE   colour, colour0;
+    BYTE   shade, shade0;
+    int    cols, rows;      /* 0: no end */
+    int    hurry;           /* a key: the rest at once */
+    int    no_hurry;
+    int    key;             /* waits for a key */
+    int    end;
+    int    wrapped;         /* this line ended at cols */
+    int    full;            /* the window is: waits for a key */
+    int    u54, u58, u5c, u60;
+    int    inserting;       /* takes letters from insert */
+    int    u68;
+    int    now;
+    int    cue;             /* place in the music */
+    int    count;
+    int    col;
+    BYTE  *p;
+    int    row, u84;
+    int    dirty;
+    RECT   area;            /* what changed on the screen */
+    int    now_x, now_y;    /* where the next letter goes */
+    int    line_x;
+    BYTE   insert[32];      /* a name or a date, for % */
+    int    insert_n, insert_i;
+    WORD  *signs;
 } TextBox;
 
 /* font.c */
@@ -41,6 +56,8 @@ int  font_create(char *name, int size, int width, int weight);
 void font_free(void);
 void text_draw(BYTE *s, int x, int y, BYTE colour, BYTE shade, int size, Layer *l, int mode);
 
+int  text_run(TextBox *b);
+
 /* log.c */
 void log_clear(void);
 void log_alloc(int n, int pages);
@@ -49,10 +66,11 @@ void log_letter(int size, int colour, int shade, int x, int y);
 void log_number(UINT n);
 void log_page(void);
 BYTE *log_text(int back);
+int  text_run_log(TextBox *b);
 
 /* message.c */
-void box_set(TextBox *b, int kind, int x, int y, int cols, int ud0, int u10);
-void box_reset(TextBox *b, int size, int gap, int colour, int shade, int u28, int u2c, int u34, int u38);
+void box_set(TextBox *b, BYTE *text, int x, int y, Layer *l, WORD *signs, int mode);
+void box_reset(TextBox *b, int size, int gap, int colour, int shade, int line_gap, int letter_gap, int cols, int rows);
 void box_colour(TextBox *b, int colour);
 void box_shade(TextBox *b, int shade);
 int  number_read(BYTE *s, int *out);
@@ -69,5 +87,11 @@ void layer_show(Layer *l);
 void layer_show_n(Layer *l, int n);
 void layer_clear(Layer *l);
 int  layer_put(int x, int y, int ox, int oy, WORD *src, BYTE colour, Layer *l);
+
+/* tag.c */
+int  tag_run(BYTE *s);
+int  insert_make(BYTE *s, BYTE *out, int *len);
+int  text_same(BYTE *a, BYTE *b, int n);
+int  numbers_read(BYTE *s, int *out, int max);
 
 #endif

@@ -14,6 +14,9 @@ int WINAPI   chk_MessageBoxA(HWND w, LPCSTR text, LPCSTR title, UINT type);
 #define OpenFile     chk_OpenFile
 #define GetLocalTime chk_GetLocalTime
 #define GetTickCount chk_GetTickCount
+MCIERROR WINAPI chk_mciSendCommandA(MCIDEVICEID dev, UINT msg, DWORD how, DWORD p);
+#undef  mciSendCommand
+#define mciSendCommand chk_mciSendCommandA
 #undef  MessageBox
 #define MessageBox   chk_MessageBoxA
 #endif
@@ -159,7 +162,7 @@ int  reg_set_str(char *key, char *name, char *value);
 int  wave_load_n(char *pak, char *fmt, int n, int loops, int unused, int forever);
 void wave_free_n(int slot);
 int  wave_play_n(int slot, int rank);
-void wave_close(int fade);
+void wave_close(int fade, int, int);       /* the last two are not used */
 void pal_load_n(char *pak, char *fmt, int n, int next);
 void pict_load_n(Pict *p, char *pak, char *fmt, int n, int palette);
 void data_load_n(Data *d, char *pak, char *fmt, int n, int palette);
