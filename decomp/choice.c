@@ -7,7 +7,6 @@
 #include "frame.h"
 
 // SYMBOL 0x406C60 demo_keys
-// SYMBOL 0x419750 pick_wait
 // SYMBOL 0x419D10 sys_menu
 // SYMBOL 0x4415A8 g_4415a8
 // SYMBOL 0x453378 g_453378
@@ -35,7 +34,6 @@
 // SYMBOL 0x468904 g_468904
 
 void demo_keys(int, int, int, int, int, int, int);
-int pick_wait(int);
 int sys_menu(int);
 extern int g_453668;
 extern int g_4539c8;
@@ -644,6 +642,59 @@ int pick_key(int down, int on)
         }
     }
     return g_4539c8;
+}
+
+// FUNCTION 0x419750
+int pick_wait(void)
+{
+    int i, now, old, x, y;
+
+    for (i = 0; i < 4; i++) {
+        if (g_4539d0[i].data) break;
+    }
+    if (i == 4) return 0;
+    g_4539c8 = -1;
+    pick_light(0, -1);
+    now = g_4539c8;
+    old = -1;
+    x = g_mouse_x;
+    y = g_mouse_y;
+    input_reset(0);
+    g_4684f4 = 1;
+    while (1) {
+        if (g_4684f8) break;
+        input_take(&g_held, &g_down, &g_up);
+        if (g_mouse_x != x || g_mouse_y != y) {
+            x = g_mouse_x;
+            y = g_mouse_y;
+            now = pick_mouse();
+        }
+        if (g_up & 32) {
+            if (now != -1) {
+                sound_play(0, 0);
+                break;
+            }
+        } else if (g_up & 1) {
+            now = pick_key(0, 1);
+            sound_play(3, 0);
+        } else if (g_up & 4) {
+            now = pick_key(1, 1);
+            sound_play(3, 0);
+        } else if (g_up & 64) {
+            wait_bare();
+        }
+        if (now != old) {
+            old = now;
+            g_4684f4 = 1;
+            pick_light(0, now);
+        }
+        if (g_font_new == 1) {
+            font_size(-1);
+            frame_show(0, 360, 639, 479, 1, 0);
+        }
+        frame_show(0, 360, 639, 479, 0, 0);
+    }
+    return now;
 }
 
 // FUNCTION 0x4198C0

@@ -81,6 +81,28 @@ extern char *g_44bd48[];
 extern int g_457fcc, g_457fc8, g_458050, g_458048, g_4581a0, g_45829c, g_458340, g_458348;
 extern int g_458058[7], g_4580e0[7], g_458100[], g_day_wday[], g_4423b0[];
 extern char g_440280[], g_4425b4[];
+// SYMBOL 0x421820 week_page
+// SYMBOL 0x432ED0 input_take
+// SYMBOL 0x432FF0 input_reset
+// SYMBOL 0x458344 g_458344
+// SYMBOL 0x467DA9 g_held
+// SYMBOL 0x467DAA g_down
+// SYMBOL 0x467DAB g_up
+// SYMBOL 0x467E0C g_467e0c
+// SYMBOL 0x4684F4 g_4684f4
+// SYMBOL 0x4684F8 g_4684f8
+// SYMBOL 0x4684FC g_font_new
+// SYMBOL 0x468908 g_mouse_y
+// SYMBOL 0x468910 g_mouse_x
+void input_reset(int pad);
+void week_page(int mode);
+void input_take(BYTE *held, BYTE *down, BYTE *up);
+extern int g_mouse_x, g_mouse_y;
+extern BYTE g_held, g_down, g_up;
+void input_take(BYTE *held, BYTE *down, BYTE *up);
+// SYMBOL 0x419D10 sys_menu
+extern int g_4684f4, g_458344, g_4684f8, g_467e0c, g_font_new;
+int sys_menu(int in_scene);
 
 
 // FUNCTION 0x41FF50
@@ -560,4 +582,220 @@ int week_keys(int dir, int on)
         }
     }
     return g_grid[g_457fcc][g_457fc8];
+}
+
+// FUNCTION 0x4212B0
+void week_wait(int *from, int *at)
+{
+    int now, over, old, was, x, y, cur, i, done, r;
+
+    now = g_458050;
+    over = g_458050;
+    was = -2;
+    old = -2;
+    x = g_mouse_x;
+    y = g_mouse_y;
+    input_reset(0);
+    g_4684f4 = 1;
+    week_page(g_458344);
+    if (g_458050 != -1) {
+        g_457fcc = g_cells[g_458050].col - 1;
+        g_457fc8 = g_cells[g_458050].row - 1;
+        now = week_keys(0, 0);
+        over = now;
+    } else {
+        g_457fcc = 1;
+        g_457fc8 = 0;
+    }
+    while (1) {
+        if (g_4684f8) {
+            break;
+        }
+        input_take(&g_held, &g_down, &g_up);
+        if (g_mouse_x != x || g_mouse_y != y) {
+            x = g_mouse_x;
+            y = g_mouse_y;
+            now = week_mouse();
+            over = week_mouse_help();
+        }
+        if (g_up & 32) {
+            cur = week_today(g_458050) - 12;
+            if (now != -1 && (g_cells[now].only == cur || g_cells[now].only == -1 || g_cells[now].only == -2 && cur != 6)) {
+                week_group(now, from, at);
+                done = 0;
+                switch (*from) {
+                case 12:
+                    if (week_can(now) == 0) {
+                        sound_play(2, 0);
+                    } else {
+                        sound_play(0, 0);
+                        done = 1;
+                    }
+                    break;
+                case 19:
+                    switch (*at) {
+                    case 0:
+                        sound_play(0, 0);
+                        done = 1;
+                        break;
+                    case 1:
+                        if (g_45829c == 0) {
+                            sound_play(2, 0);
+                            week_help(1, 5);
+                        } else {
+                            sound_play(0, 0);
+                            done = 1;
+                        }
+                        break;
+                    case 2:
+                        sound_play(0, 0);
+                        done = 1;
+                        break;
+                    case 3:
+                        sound_play(0, 0);
+                        done = 1;
+                        break;
+                    case 4:
+                        for (i = 12; i < g_458340 + 12; i++) {
+                            if (g_cells[i].what == -1) {
+                                break;
+                            }
+                        }
+                        if (i != g_458340 + 12) {
+                            sound_play(2, 0);
+                            week_help(1, 2);
+                        } else {
+                            sound_play(0, 0);
+                            done = 1;
+                        }
+                        break;
+                    }
+                    break;
+                case 24:
+                    if (g_4581a0 == -1) {
+                        sound_play(2, 0);
+                        week_help(1, 3);
+                    } else if (*at == 9) {
+                        sound_play(2, 0);
+                    } else {
+                        r = week_ask(g_458050);
+                        switch (r) {
+                        case -1:
+                            sound_play(0, 0);
+                            done = 1;
+                            break;
+                        case 1:
+                            done = 1;
+                            break;
+                        }
+                    }
+                    break;
+                case 34:
+                case 37:
+                    r = week_ask(g_458050);
+                    switch (r) {
+                    case -1:
+                        sound_play(0, 0);
+                        done = 1;
+                        break;
+                    case 1:
+                        done = 1;
+                        break;
+                    }
+                    break;
+                }
+                if (done) {
+                    break;
+                }
+            } else {
+                sound_play(6, 0);
+                week_help(1, 7);
+            }
+        } else if (g_up & 16) {
+            if (g_458344) {
+                *from = 19;
+                *at = 3;
+                sound_play(1, 0);
+                break;
+            }
+            if (g_467e0c) {
+                sound_play(1, 0);
+                if (sys_menu(0)) {
+                    break;
+                }
+            }
+        } else if (g_up & 1) {
+            now = week_keys(0, 1);
+            over = now;
+            sound_play(3, 0);
+        } else if (g_up & 4) {
+            now = week_keys(1, 1);
+            over = now;
+            sound_play(3, 0);
+        } else if (g_up & 8) {
+            now = week_keys(2, 1);
+            over = now;
+            sound_play(3, 0);
+        } else if (g_up & 2) {
+            now = week_keys(3, 1);
+            over = now;
+            sound_play(3, 0);
+        } else if (g_up & 64) {
+            wait_bare();
+        }
+        if (now != old) {
+            old = now;
+            g_458050 = now;
+            g_4684f4 = 1;
+        }
+        if (g_font_new == 1) {
+            font_size(-1);
+            frame_show(325, 19, 640, 362, 1, 0);
+        }
+        frame_show(325, 19, 640, 362, 0, 0);
+        if (over != was) {
+            was = over;
+            if (over == -1) {
+                switch (g_458344) {
+                case 0:
+                    if (g_4581a0 == -1) {
+                        week_help(1, 0);
+                    } else {
+                        week_help(1, 1);
+                    }
+                    break;
+                case 1:
+                    if (g_4581a0 == -1) {
+                        week_help(1, 0);
+                    } else {
+                        week_help(1, 6);
+                    }
+                    break;
+                case 2:
+                    week_help(1, 4);
+                    break;
+                }
+            } else if (over >= 12 && over < g_458340 + 12) {
+                if (g_4581a0 == -1) {
+                    week_help(1, 0);
+                } else if (g_cells[over].what == -1) {
+                    switch (g_458344) {
+                    case 0:
+                        week_help(1, 1);
+                        break;
+                    case 1:
+                        week_help(1, 6);
+                        break;
+                    case 2:
+                        week_help(1, 4);
+                        break;
+                    }
+                } else {
+                    week_help(1, g_cells[g_cells[over].what].help);
+                }
+            } else {
+                week_help(1, g_cells[over].help);
+            }
+        }
+    }
 }
