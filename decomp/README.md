@@ -9,8 +9,8 @@ turns into the same bytes as in the exe.
 
 | File | Functions | Contents |
 |---|---|---|
-| `text.c` | 8 | Shift-JIS strings, the program's own `printf` |
-| `pak.c` | 9 | loose files, `.pak` archives, LZSS |
+| `text.c` | 7 | Shift-JIS strings, the program's own `printf` |
+| `pak.c` | 10 | loose files, `.pak` archives, LZSS |
 | `sys.c` | 5 | random numbers, clock, timers, copying |
 
 22 of 1028 functions (the 1028 include the C library).
@@ -27,13 +27,23 @@ input and on every entry of every archive, and compares results, memory and mess
 It shows that a function does the same; any 32-bit Visual C++ will do.
 
 `match.py` compares the compiled bytes. It shows that the source is the same, and needs
-the right compiler: the exe's linker version is 5.0. With Visual C++ 4.2 two functions
-match already, the others come out with other registers.
+the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O2`.
 
 ## State
 
-- `check.py`: all 22 functions the same, all 20 archives (built with Visual C++ 4.2).
-- `match.py`: not tried with Visual C++ 5.0 yet.
+- `match.py`: 22 of 22 functions byte for byte the same (5300 bytes).
+- `check.py`: all 22 the same, on all 20 archives.
+
+## What the original source looks like
+
+- Endless loops are `while (1)` with `if (x == 0) break; else if ...`. With `for (;;)` or
+  the condition in the `while`, the compiler turns the loop round.
+- `str_format` finds its arguments from the address of its first parameter
+  (`&out + 2`), not with `va_start`.
+- `lz_unpack` and `mem_copy` are inline assembly.
+- The binary search over a directory was pasted into three functions.
+- The compiler's choice of registers depends on what stands before a function, so the
+  functions of a file are in the order of their addresses.
 
 ## Found on the way
 

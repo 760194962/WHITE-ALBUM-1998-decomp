@@ -165,6 +165,20 @@ int lz_unpack(BYTE *src, HGLOBAL *out)
     return size;
 }
 
+/* Replaces the extension of a file name, or adds one. */
+// FUNCTION 0x42BA00
+void name_set_ext(char *name, char *ext)
+{
+    int i = 0;
+
+    while (1) {
+        if (name[i] == '.' || name[i] == 0)
+            break;
+        i++;
+    }
+    str_format(name + i, (BYTE *)".%s", ext);
+}
+
 /* Whether name can be read (saving 0) or written; tells the user if not. For writing,
  * confirm 1 asks before an existing file is overwritten. A missing file is created here,
  * and its handle is never closed. */
@@ -191,15 +205,14 @@ int file_check(char *name, int saving, int confirm)
             str_format(g_msg, (BYTE *)MSG_OVERWRITE, name);
             return MessageBox(g_hwnd, g_msg, MSG_TITLE, MB_OKCANCEL) == IDOK;
         }
-    } else {
-        f = OpenFile(name, &of, OF_CREATE);
-        if (f == HFILE_ERROR) {
-            str_format(g_msg, (BYTE *)MSG_CREATE, name);
-            MessageBox(g_hwnd, g_msg, MSG_TITLE, MB_OK);
-            return 0;
-        }
+        return 1;
     }
-    return 1;
+    f = OpenFile(name, &of, OF_CREATE);
+    if (f != HFILE_ERROR)
+        return 1;
+    str_format(g_msg, (BYTE *)MSG_CREATE, name);
+    MessageBox(g_hwnd, g_msg, MSG_TITLE, MB_OK);
+    return 0;
 }
 
 /* Loads a whole file, 15 bytes of room behind it. Returns its size, 0 without one. */
@@ -210,6 +223,7 @@ int file_load(char *name, HGLOBAL *out, int check)
     HFILE    f;
     HGLOBAL  mem = 0;
     int      size = 0;
+    void    *p;
 
     if (!check || file_check(name, 0, 0) == 1) {
         f = OpenFile(name, &of, OF_READ);
@@ -217,7 +231,8 @@ int file_load(char *name, HGLOBAL *out, int check)
             size = _llseek(f, 0, 2);
             _llseek(f, 0, 0);
             mem = GlobalAlloc(GMEM_SHARED, size + 15);
-            _lread(f, GlobalLock(mem), size);
+            p = GlobalLock(mem);
+            _lread(f, p, size);
             _lclose(f);
             GlobalUnlock(mem);
         }
@@ -234,27 +249,29 @@ int file_save(char *name, void *data, UINT size, int check, int append, int conf
     HFILE    f;
 
     if (append) {
-        if (check && file_check(name, 1, confirm) != 1)
-            return 0;
-        f = OpenFile(name, &of, OF_WRITE);
-        if (f == HFILE_ERROR) {
+        if (!check || file_check(name, 1, confirm) == 1) {
+            f = OpenFile(name, &of, OF_WRITE);
+            if (f != HFILE_ERROR) {
+                _llseek(f, 0, 2);
+                _lwrite(f, data, size);
+                _lclose(f);
+                return 1;
+            }
             str_format(g_msg, (BYTE *)MSG_NO_APPEND, name);
             MessageBox(g_hwnd, g_msg, MSG_TITLE, MB_OK);
             return 0;
         }
-        _llseek(f, 0, 2);
-        _lwrite(f, data, size);
-        _lclose(f);
-        return 1;
+    } else {
+        if (!check || file_check(name, 1, confirm) == 1) {
+            f = OpenFile(name, &of, OF_CREATE | OF_WRITE);
+            if (f != HFILE_ERROR) {
+                _lwrite(f, data, size);
+                _lclose(f);
+                return 1;
+            }
+        }
     }
-    if (check && file_check(name, 1, confirm) != 1)
-        return 0;
-    f = OpenFile(name, &of, OF_CREATE | OF_WRITE);
-    if (f == HFILE_ERROR)
-        return 0;
-    _lwrite(f, data, size);
-    _lclose(f);
-    return 1;
+    return 0;
 }
 
 // FUNCTION 0x42BD30
@@ -298,17 +315,19 @@ int pak_load(char *pak, char *name, int unpack, HGLOBAL *out, int check)
     OFSTRUCT  of;
     HFILE     f;
     HGLOBAL   mem = 0, dir_mem, tmp;
-    PakEntry *dir, *e;
+    PakEntry *dir;
     BYTE     *buf;
     char     *a, *b;
     int       size, n, i, m, found;
-    DWORD     count, lo, hi, mid, last, len, offset;
+    DWORD     count, lo, hi, mid, last, len, offset, packed, dir_size;
 
-    if ((size = file_load(name, &mem, check)) != 0) {
+    size = file_load(name, &mem, check);
+    if (size) {
         *out = mem;
         return size;
     }
-    if ((size = pak_load_res(g_pak_res, name, unpack, &mem, check)) != 0) {
+    size = pak_load_res(g_pak_res, name, unpack, &mem, check);
+    if (size) {
         *out = mem;
         return size;
     }
@@ -324,13 +343,14 @@ int pak_load(char *pak, char *name, int unpack, HGLOBAL *out, int check)
     f = OpenFile(pak, &of, OF_READ);
     if (f != HFILE_ERROR) {
         _lread(f, &count, 4);
-        dir_mem = GlobalAlloc(GMEM_SHARED, count * sizeof(PakEntry));
+        dir_size = count * sizeof(PakEntry);
+        dir_mem = GlobalAlloc(GMEM_SHARED, dir_size);
         dir = GlobalLock(dir_mem);
-        _lread(f, dir, count * sizeof(PakEntry));
+        _lread(f, dir, dir_size);
         lo = 0;
-        hi = count;
         mid = count >> 1;
-        for (;;) {
+        hi = count;
+        while (1) {
             a = name;
             n = str_size((BYTE *)a);
             b = dir[mid].name;
@@ -338,35 +358,37 @@ int pak_load(char *pak, char *name, int unpack, HGLOBAL *out, int check)
             found = 0;
             if (n == m)
                 found = 1;
-            else if (n >= m)
+            else if (n < m)             /* up to the longer one; the final 0 ends it earlier */
                 n = m;
-            for (i = 0; i < n; i++, a++, b++) {
+            for (i = 0; i < n; i++) {
                 if (*a < *b) {
                     last = mid;
                     hi = mid;
                     mid = (mid + lo) >> 1;
                     found = 0;
                     break;
-                }
-                if (*a > *b) {
+                } else if (*a > *b) {
                     last = mid;
                     lo = mid;
                     mid = (mid + hi) >> 1;
                     found = 0;
                     break;
                 }
+                b++;
+                a++;
             }
             if (found == 1) {
-                e = &dir[mid];
-                offset = e->offset;
-                size = e->size;
+                offset = dir[mid].offset;
+                size = dir[mid].size;
+                packed = dir[mid].packed;
                 len = size - ((offset + size) & 0xfff) + 0x1000;
                 if (offset && size) {
-                    switch (e->packed) {
+                    switch (packed) {
                     case 0:
                         _llseek(f, offset, 0);
                         mem = GlobalAlloc(GMEM_SHARED, len);
-                        _lread(f, GlobalLock(mem), len);
+                        buf = GlobalLock(mem);
+                        _lread(f, buf, len);
                         GlobalUnlock(mem);
                         break;
                     case 1:
@@ -380,7 +402,8 @@ int pak_load(char *pak, char *name, int unpack, HGLOBAL *out, int check)
                             GlobalFree(tmp);
                         } else {
                             mem = GlobalAlloc(GMEM_SHARED, len);
-                            _lread(f, GlobalLock(mem), len);
+                            buf = GlobalLock(mem);
+                            _lread(f, buf, len);
                             GlobalUnlock(mem);
                         }
                         break;
@@ -405,11 +428,11 @@ int pak_load_res(HGLOBAL res, char *name, int unpack, HGLOBAL *out, int check)
 {
     HGLOBAL   mem = 0, tmp;
     int       size = 0;
-    BYTE     *base, *buf, *data;
-    PakEntry *dir, *e;
+    BYTE     *base, *buf;
+    PakEntry *dir;
     char     *a, *b;
     int       n, i, m, found;
-    DWORD     count, lo, hi, mid, last, offset;
+    DWORD     count, lo, hi, mid, last, offset, packed;
 
     if (!res) {
         *out = 0;
@@ -424,9 +447,9 @@ int pak_load_res(HGLOBAL res, char *name, int unpack, HGLOBAL *out, int check)
     dir = GlobalLock(GlobalAlloc(GMEM_SHARED, count * sizeof(PakEntry)));
     mem_copy(dir, base + 4, count * sizeof(PakEntry));
     lo = 0;
-    hi = count;
     mid = count >> 1;
-    for (;;) {
+    hi = count;
+    while (1) {
         a = name;
         n = str_size((BYTE *)a);
         b = dir[mid].name;
@@ -434,47 +457,49 @@ int pak_load_res(HGLOBAL res, char *name, int unpack, HGLOBAL *out, int check)
         found = 0;
         if (n == m)
             found = 1;
-        else if (n >= m)
+        else if (n < m)
             n = m;
-        for (i = 0; i < n; i++, a++, b++) {
+        for (i = 0; i < n; i++) {
             if (*a < *b) {
                 last = mid;
                 hi = mid;
                 mid = (mid + lo) >> 1;
                 found = 0;
                 break;
-            }
-            if (*a > *b) {
+            } else if (*a > *b) {
                 last = mid;
                 lo = mid;
                 mid = (mid + hi) >> 1;
                 found = 0;
                 break;
             }
+            a++;
+            b++;
         }
         if (found == 1) {
-            e = &dir[mid];
-            offset = e->offset;
-            size = e->size;
+            size = dir[mid].size;
+            offset = dir[mid].offset;
+            packed = dir[mid].packed;
             if (offset && size) {
-                data = base + offset;
-                switch (e->packed) {
+                switch (packed) {
                 case 0:
                     mem = GlobalAlloc(GMEM_SHARED, size);
-                    mem_copy(GlobalLock(mem), data, size);
+                    buf = GlobalLock(mem);
+                    mem_copy(buf, base + offset, size);
                     GlobalUnlock(mem);
                     break;
                 case 1:
                     if (unpack == 1) {
                         tmp = GlobalAlloc(GMEM_SHARED, size);
                         buf = GlobalLock(tmp);
-                        mem_copy(buf, data, size);
+                        mem_copy(buf, base + offset, size);
                         size = lz_unpack(buf, &mem);
                         GlobalUnlock(tmp);
                         GlobalFree(tmp);
                     } else {
                         mem = GlobalAlloc(GMEM_SHARED, size);
-                        mem_copy(GlobalLock(mem), data, size);
+                        buf = GlobalLock(mem);
+                        mem_copy(buf, base + offset, size);
                         GlobalUnlock(mem);
                     }
                     break;
@@ -500,52 +525,55 @@ int pak_load_open(char *pak, char *name, int unpack, HGLOBAL *out, int check)
     PakEntry *e;
     char     *a, *b;
     int       n, i, m, found;
-    DWORD     lo, hi, mid, last, len, offset;
+    DWORD     lo, hi, mid, last, len, offset, packed;
 
     if (!pak) {
         *out = 0;
         return 0;
     }
     lo = 0;
-    hi = g_pak_count;
     mid = g_pak_count >> 1;
-    for (;;) {
+    hi = g_pak_count;
+    while (1) {
         a = name;
-        n = str_size((BYTE *)a);
+        n = str_size((BYTE *)name);
         b = g_pak_dir[mid].name;
         m = str_size((BYTE *)b);
         found = 0;
         if (n == m)
             found = 1;
-        else if (n >= m)
+        else if (n < m)
             n = m;
-        for (i = 0; i < n; i++, a++, b++) {
+        for (i = 0; i < n; i++) {
             if (*a < *b) {
                 last = mid;
                 hi = mid;
                 mid = (mid + lo) >> 1;
                 found = 0;
                 break;
-            }
-            if (*a > *b) {
+            } else if (*a > *b) {
                 last = mid;
                 lo = mid;
                 mid = (mid + hi) >> 1;
                 found = 0;
                 break;
             }
+            a++;
+            b++;
         }
         if (found == 1) {
             e = &g_pak_dir[mid];
             size = e->size;
             offset = e->offset;
-            len = size - ((offset + size) & 0xfff) + 0x1000;
+            packed = e->packed;
+            len = size + 0x1000 - ((offset + size) & 0xfff);
             if (offset && size) {
-                switch (e->packed) {
+                switch (packed) {
                 case 0:
                     _llseek(g_pak_file, offset, 0);
                     mem = GlobalAlloc(GMEM_SHARED, len);
-                    _lread(g_pak_file, GlobalLock(mem), len);
+                    buf = GlobalLock(mem);
+                    _lread(g_pak_file, buf, len);
                     GlobalUnlock(mem);
                     break;
                 case 1:
@@ -559,7 +587,8 @@ int pak_load_open(char *pak, char *name, int unpack, HGLOBAL *out, int check)
                         GlobalFree(tmp);
                     } else {
                         mem = GlobalAlloc(GMEM_SHARED, len);
-                        _lread(g_pak_file, GlobalLock(mem), len);
+                        buf = GlobalLock(mem);
+                        _lread(g_pak_file, buf, len);
                         GlobalUnlock(mem);
                     }
                     break;

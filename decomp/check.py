@@ -30,6 +30,7 @@ def main():
         if r.returncode or 'warning' in r.stdout:
             print(r.stdout + r.stderr)
         if r.returncode:
+            print('no check.exe (a silent stop at the link: LINK.EXE of 5.0 needs msvcp50.dll beside it)')
             return 1
 
         def run(args):

@@ -16,7 +16,7 @@ extern int g_rand_hour, g_rand_minute, g_rand_second, g_rand_ms;
 int rand_next(int mode)
 {
     int year, month, day, weekday;
-    int a, b, r;
+    int r, a, b;
 
     if (mode == 2) {
         r = g_rand & 1 ? g_rand >> 1 : g_rand >> 2;
@@ -28,14 +28,20 @@ int rand_next(int mode)
         if (mode == 1) {
             a = g_rand_second + g_rand_minute + g_rand_hour;
             b = g_rand_ms % 33 + g_rand_second + g_rand_minute;
-            r = (a + g_rand) ^ a;
+            r = (g_rand + a) ^ a;
+            r += b;
             a <<= 8;
-            r = ((r + b + a) ^ a) + (b << 8);
+            r = (r + a) ^ a;
+            b <<= 8;
+            r += b;
             a <<= 8;
-            r = ((r + a) ^ a) + (b << 16);
+            r = (a + r) ^ a;
+            b <<= 8;
+            r += b;
             a <<= 8;
-            r = ((r + a) ^ a) + (b << 24);
-            g_rand = r;
+            g_rand = (a + r) ^ a;
+            b <<= 8;
+            g_rand += b;
         }
     }
     if (g_rand == 0)
@@ -99,12 +105,15 @@ void timer_start(DWORD *t)
 // FUNCTION 0x437ED0
 int timer_wait(DWORD ms, DWORD start)
 {
-    DWORD now;
+    DWORD now, end;
 
     if (ms == 0)
         return 0;
     now = GetTickCount();
-    if (now >= ms + start)
+    end = start + ms;
+    if (now >= end)
         return 0;
-    return ms + start - now <= 1000000;
+    if (end - now > 1000000)
+        return 0;
+    return 1;
 }
