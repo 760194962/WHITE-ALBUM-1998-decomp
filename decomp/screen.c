@@ -273,6 +273,1322 @@ void screen_clear(void)
     }
 }
 
+/* Draws a picture: point ox, oy of it goes to x, y. 1: nothing to draw.
+ * mode     0 every point, 1 only where the picture is not 0
+ * pattern  16 x 16 points laid over the screen: where it is set the picture is not drawn,
+ *          the colour "under" is (0: the screen stays). -1 for "under": no pattern
+ * fill     -1, or one colour in place of the picture's
+ * table    colour table (0: none), of the kind
+ *          0: screen, 1: screen and place in 2 x 2 points, 2: picture and screen, 3: all three */
+// FUNCTION 0x433EF0
+int pict_draw(BYTE *src, int w, int h, int ox, int oy, int x, int y, int mode, BYTE *pattern, int under, int fill,
+              BYTE *table, int kind)
+{
+    BYTE *dst;
+    BYTE  under8, fill8;
+    int   cols, rows, sx, sy, right, bottom, d, how, odd_x, odd_y, pat_x, pat_y, left, top;
+
+    if (w <= 0)
+        return 1;
+    if (h <= 0)
+        return 1;
+    x -= ox;
+    y -= oy;
+    right = g_clip_x1 + 1;
+    bottom = g_clip_y1 + 1;
+    if (x >= right)
+        return 1;
+    if (y >= bottom)
+        return 1;
+    if (x < 0) {
+        sx = -x;
+        cols = w - sx;
+        left = 0;
+    } else {
+        sx = 0;
+        cols = w;
+        left = x;
+    }
+    if (y < 0) {
+        sy = -y;
+        rows = h - sy;
+        top = 0;
+    } else {
+        sy = 0;
+        rows = h;
+        top = y;
+    }
+    if (cols <= 0)
+        return 1;
+    if (rows <= 0)
+        return 1;
+    if (g_clip_x0 > left) {
+        d = g_clip_x0 - left;
+        sx += d;
+        cols -= d;
+        left = g_clip_x0;
+    }
+    if (g_clip_y0 > top) {
+        d = g_clip_y0 - top;
+        sy += d;
+        rows -= d;
+        top = g_clip_y0;
+    }
+    if (right <= left)
+        return 1;
+    if (bottom <= top)
+        return 1;
+    d = right - left;
+    if (d < cols)
+        cols = d;
+    d = bottom - top;
+    if (d < rows)
+        rows = d;
+    if (cols <= 0)
+        return 1;
+    if (rows <= 0)
+        return 1;
+    src += sy * w + sx;
+    dst = g_screen + (g_screen_h - top - 1) * g_screen_w + left;
+    if (mode == 0) {
+        if (pattern && under != -1) {
+            if (table == 0)
+                how = fill == -1 ? 4 : 6;
+            else
+                switch (kind) {
+                case 0: how = 9; break;
+                case 1: how = 13; break;
+                case 2: how = 17; break;
+                case 3: how = 21; break;
+                }
+        } else {
+            if (table == 0)
+                how = fill == -1 ? 0 : 2;
+            else
+                switch (kind) {
+                case 0: how = 8; break;
+                case 1: how = 12; break;
+                case 2: how = 16; break;
+                case 3: how = 20; break;
+                }
+        }
+    } else {
+        if (pattern && under != -1) {
+            if (table == 0)
+                how = fill == -1 ? 5 : 7;
+            else
+                switch (kind) {
+                case 0: how = 11; break;
+                case 1: how = 15; break;
+                case 2: how = 19; break;
+                case 3: how = 23; break;
+                }
+        } else {
+            if (table == 0)
+                how = fill == -1 ? 1 : 3;
+            else
+                switch (kind) {
+                case 0: how = 10; break;
+                case 1: how = 14; break;
+                case 2: how = 18; break;
+                case 3: how = 22; break;
+                }
+        }
+    }
+    switch (how) {
+    case 0:     /* copy */
+        __asm {
+            pushf
+            cld
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  edx, g_screen_w
+            mov  ebx, cols
+            mov  eax, w
+            add  edx, ebx
+            sub  eax, ebx
+        row0:
+            push ecx
+            mov  ecx, ebx
+            shr  ecx, 2
+            jz   bytes0
+            rep  movsd
+        bytes0:
+            mov  ecx, ebx
+            and  ecx, 3
+            jz   end0
+            rep  movsb
+        end0:
+            pop  ecx
+            sub  edi, edx
+            add  esi, eax
+            dec  ecx
+            jz   done0
+            jmp  row0
+        done0:
+            popf
+        }
+        break;
+    case 1:     /* copy, 0 is transparent */
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  edx, g_screen_w
+            mov  ebx, w
+        row1:
+            push ecx
+            push edi
+            push esi
+            mov  ecx, cols
+        point1:
+            mov  al, [esi]
+            and  al, al
+            jz   next1
+            mov  [edi], al
+        next1:
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end1
+            jmp  point1
+        end1:
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, ebx
+            dec  ecx
+            jz   done1
+            jmp  row1
+        done1:
+        }
+        break;
+    case 2:     /* one colour; comes out as 0, whatever it is: "and" where "or" was meant */
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  eax, fill
+            shl  eax, 8
+            and  eax, fill
+            shl  eax, 8
+            and  eax, fill
+            shl  eax, 8
+            and  eax, fill
+            mov  ecx, rows
+            mov  edx, cols
+        row2:
+            push ecx
+            mov  esi, edi
+            mov  ecx, edx
+            shr  ecx, 2
+            jz   bytes2
+            rep  stosd
+        bytes2:
+            mov  ecx, edx
+            and  ecx, 3
+            jz   end2
+            rep  stosb
+        end2:
+            mov  edi, esi
+            sub  edi, g_screen_w
+            pop  ecx
+            loop row2
+        }
+        break;
+    case 3:     /* one colour in the shape of the picture */
+        fill8 = (BYTE)fill;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ah, fill8
+            mov  ecx, rows
+            mov  edx, g_screen_w
+            mov  ebx, w
+        row3:
+            push ecx
+            push edi
+            push esi
+            mov  ecx, cols
+        point3:
+            mov  al, [esi]
+            and  al, al
+            jz   next3
+            mov  [edi], ah
+        next3:
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end3
+            jmp  point3
+        end3:
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, ebx
+            dec  ecx
+            jz   done3
+            jmp  row3
+        done3:
+        }
+        break;
+    case 4:     /* picture, with colour "under" where the pattern is set */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ah, under8
+            mov  ecx, rows
+        row4:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line4
+        down4:
+            add  ebx, 16
+            loop down4
+        line4:
+            mov  ecx, cols
+        point4:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict4
+            and  ah, ah
+            jz   next4
+            mov  [edi], ah
+            jmp  next4
+        pict4:
+            mov  al, [esi]
+            mov  [edi], al
+        next4:
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point4
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row4
+        }
+        break;
+    case 5:     /* the same, 0 is transparent */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ah, under8
+            mov  ecx, rows
+        row5:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line5
+        down5:
+            add  ebx, 16
+            loop down5
+        line5:
+            mov  ecx, cols
+        point5:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict5
+            and  ah, ah
+            jz   next5
+            mov  al, [esi]
+            and  al, al
+            jz   next5
+            mov  [edi], ah
+            jmp  next5
+        pict5:
+            mov  al, [esi]
+            and  al, al
+            jz   next5
+            mov  [edi], al
+        next5:
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point5
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row5
+        }
+        break;
+    case 6:     /* one colour, with the pattern */
+        under8 = (BYTE)under;
+        fill8 = (BYTE)fill;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ah, under8
+            mov  ecx, rows
+        row6:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line6
+        down6:
+            add  ebx, 16
+            loop down6
+        line6:
+            mov  ecx, cols
+        point6:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict6
+            and  ah, ah
+            jz   next6
+            mov  [edi], ah
+        pict6:
+            mov  al, fill8
+            and  al, al
+            jz   next6
+            mov  [edi], al
+        next6:
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point6
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row6
+        }
+        break;
+    case 7:     /* one colour in the shape of the picture, with the pattern */
+        under8 = (BYTE)under;
+        fill8 = (BYTE)fill;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ah, under8
+            mov  ecx, rows
+        row7:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line7
+        down7:
+            add  ebx, 16
+            loop down7
+        line7:
+            mov  ecx, cols
+        point7:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict7
+            and  ah, ah
+            jz   next7
+            mov  [edi], ah
+        pict7:
+            mov  al, [esi]
+            and  al, al
+            jz   next7
+            mov  al, fill8
+            and  al, al
+            jz   next7
+            mov  [edi], al
+        next7:
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point7
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row7
+        }
+        break;
+    case 8:     /* the screen through a table */
+        __asm {
+            mov  edi, dst
+            mov  ecx, rows
+            mov  ebx, table
+            xor  eax, eax
+            mov  edx, g_screen_w
+            mov  esi, cols
+        row8:
+            push ecx
+            push edi
+            mov  ecx, esi
+        point8:
+            mov  al, [edi]
+            mov  al, [ebx + eax]
+            mov  [edi], al
+            inc  edi
+            dec  ecx
+            jz   end8
+            jmp  point8
+        end8:
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            dec  ecx
+            jz   done8
+            jmp  row8
+        done8:
+        }
+        break;
+    case 9:     /* the same, with the pattern */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, table
+            mov  ecx, rows
+            xor  eax, eax
+        row9:
+            push ecx
+            push edi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line9
+        down9:
+            add  ebx, 16
+            loop down9
+        line9:
+            mov  ecx, cols
+        point9:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict9
+            mov  al, under8
+            and  al, al
+            jz   next9
+            mov  [edi], al
+        pict9:
+            mov  al, [edi]
+            mov  al, [esi + eax]
+            mov  [edi], al
+        next9:
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point9
+            inc  pat_y
+            and  pat_y, 15
+            pop  edi
+            sub  edi, g_screen_w
+            pop  ecx
+            loop row9
+        }
+        break;
+    case 10:    /* the screen through a table, in the shape of the picture */
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  ebx, table
+            xor  eax, eax
+            mov  edx, g_screen_w
+        row10:
+            push ecx
+            push edi
+            push esi
+            mov  ecx, cols
+        point10:
+            mov  al, [esi]
+            and  al, al
+            jz   next10
+            mov  al, [edi]
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next10:
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end10
+            jmp  point10
+        end10:
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, w
+            dec  ecx
+            jz   done10
+            jmp  row10
+        done10:
+        }
+        break;
+    case 11:    /* the same, with the pattern */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            xor  eax, eax
+        row11:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line11
+        down11:
+            add  ebx, 16
+            loop down11
+        line11:
+            mov  ecx, cols
+        point11:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict11
+            mov  al, under8
+            and  al, al
+            jz   next11
+            mov  [edi], al
+        pict11:
+            mov  al, [esi]
+            and  al, al
+            jz   next11
+            mov  ebx, table
+            mov  al, [edi]
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next11:
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point11
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row11
+        }
+        break;
+    case 12:    /* the screen through a table of 2 x 2 points for every colour */
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  ecx, rows
+            mov  ebx, table
+            mov  esi, odd_y
+            mov  edx, g_screen_w
+        row12:
+            push ecx
+            push edi
+            push edx
+            mov  edx, odd_x
+            mov  ecx, cols
+        point12:
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, edx
+            add  eax, esi
+            mov  al, [ebx + eax]
+            mov  [edi], al
+            inc  edi
+            xor  edx, 1
+            dec  ecx
+            jz   end12
+            jmp  point12
+        end12:
+            pop  edx
+            pop  edi
+            pop  ecx
+            xor  esi, 2
+            sub  edi, edx
+            dec  ecx
+            jz   done12
+            jmp  row12
+        done12:
+        }
+        break;
+    case 13:    /* the same, with the pattern; crashes after the first line: eax is pushed, never popped */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  eax, odd_y
+            mov  ecx, rows
+        row13:
+            push ecx
+            push edi
+            push eax
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line13
+        down13:
+            add  ebx, 16
+            loop down13
+        line13:
+            mov  esi, odd_x
+            mov  ecx, cols
+        point13:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict13
+            mov  al, under8
+            and  al, al
+            jz   next13
+            mov  [edi], al
+        pict13:
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, esi
+            add  eax, odd_y
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next13:
+            inc  edi
+            xor  esi, 1
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point13
+            xor  odd_y, 2
+            inc  pat_y
+            and  pat_y, 15
+            pop  edi
+            sub  edi, g_screen_w
+            pop  ecx
+            loop row13
+        }
+        break;
+    case 14:    /* the same in the shape of the picture */
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  edx, g_screen_w
+        row14:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, odd_x
+            mov  ecx, cols
+        point14:
+            mov  al, [esi]
+            and  al, al
+            jz   next14
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, ebx
+            add  eax, odd_y
+            push ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            pop  ebx
+            mov  [edi], al
+        next14:
+            xor  ebx, 1
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end14
+            jmp  point14
+        end14:
+            xor  odd_y, 2
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, w
+            dec  ecx
+            jz   done14
+            jmp  row14
+        done14:
+        }
+        break;
+    case 15:    /* the same, with the pattern */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+        row15:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line15
+        down15:
+            add  ebx, 16
+            loop down15
+        line15:
+            mov  ecx, cols
+        point15:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict15
+            mov  al, under8
+            and  al, al
+            jz   next15
+            mov  [edi], al
+        pict15:
+            mov  al, [esi]
+            and  al, al
+            jz   next15
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, odd_x
+            add  eax, odd_y
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next15:
+            xor  odd_x, 1
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point15
+            xor  odd_y, 2
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row15
+        }
+        break;
+    case 16:    /* picture and screen through a table of 256 x 256 */
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  edx, g_screen_w
+        row16:
+            push ecx
+            push edi
+            push esi
+            mov  ecx, cols
+        point16:
+            xor  eax, eax
+            mov  al, [esi]
+            shl  eax, 8
+            xor  ebx, ebx
+            mov  bl, [edi]
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end16
+            jmp  point16
+        end16:
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, w
+            dec  ecx
+            jz   done16
+            jmp  row16
+        done16:
+        }
+        break;
+    case 17:    /* the same, with the pattern */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+        row17:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line17
+        down17:
+            add  ebx, 16
+            loop down17
+        line17:
+            mov  ecx, cols
+        point17:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict17
+            mov  al, under8
+            and  al, al
+            jz   next17
+            mov  [edi], al
+        pict17:
+            xor  eax, eax
+            mov  al, [esi]
+            shl  eax, 8
+            xor  ebx, ebx
+            mov  bl, [edi]
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next17:
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point17
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            add  esi, w
+            pop  edi
+            sub  edi, g_screen_w
+            pop  ecx
+            loop row17
+        }
+        break;
+    case 18:    /* the same, 0 is transparent and the table begins at 1 */
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  edx, g_screen_w
+        row18:
+            push ecx
+            push edi
+            push esi
+            mov  ecx, cols
+        point18:
+            xor  eax, eax
+            mov  al, [esi]
+            and  al, al
+            jz   next18
+            dec  eax
+            shl  eax, 8
+            xor  ebx, ebx
+            mov  bl, [edi]
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next18:
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end18
+            jmp  point18
+        end18:
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, w
+            dec  ecx
+            jz   done18
+            jmp  row18
+        done18:
+        }
+        break;
+    case 19:    /* the same, with the pattern */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+        row19:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line19
+        down19:
+            add  ebx, 16
+            loop down19
+        line19:
+            mov  ecx, cols
+        point19:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict19
+            mov  al, under8
+            and  al, al
+            jz   next19
+            mov  [edi], al
+        pict19:
+            xor  eax, eax
+            mov  al, [esi]
+            and  al, al
+            jz   next19
+            dec  eax
+            shl  eax, 8
+            xor  ebx, ebx
+            mov  bl, [edi]
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next19:
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point19
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            add  esi, w
+            pop  edi
+            sub  edi, g_screen_w
+            pop  ecx
+            loop row19
+        }
+        break;
+    case 20:    /* picture and screen through a table of 256 x 256 x 2 x 2 */
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  edx, g_screen_w
+        row20:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, odd_x
+            mov  ecx, cols
+        point20:
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, ebx
+            add  eax, odd_y
+            push ebx
+            xor  ebx, ebx
+            mov  bl, [esi]
+            shl  ebx, 10
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            pop  ebx
+            mov  [edi], al
+            xor  ebx, 1
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end20
+            jmp  point20
+        end20:
+            xor  odd_y, 2
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, w
+            dec  ecx
+            jz   done20
+            jmp  row20
+        done20:
+        }
+        break;
+    case 21:    /* the same, with the pattern */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+        row21:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line21
+        down21:
+            add  ebx, 16
+            loop down21
+        line21:
+            mov  ecx, cols
+        point21:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict21
+            mov  al, under8
+            and  al, al
+            jz   next21
+            mov  [edi], al
+        pict21:
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, odd_x
+            add  eax, odd_y
+            xor  ebx, ebx
+            mov  bl, [esi]
+            shl  ebx, 10
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next21:
+            xor  odd_x, 1
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point21
+            xor  odd_y, 2
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row21
+        }
+        break;
+    case 22:    /* the same, 0 is transparent and the table begins at 1 */
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+            mov  edx, g_screen_w
+        row22:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, odd_x
+            mov  ecx, cols
+        point22:
+            mov  al, [esi]
+            and  al, al
+            jz   next22
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, ebx
+            add  eax, odd_y
+            push ebx
+            xor  ebx, ebx
+            mov  bl, [esi]
+            dec  ebx
+            shl  ebx, 10
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            pop  ebx
+            mov  [edi], al
+        next22:
+            xor  ebx, 1
+            inc  esi
+            inc  edi
+            dec  ecx
+            jz   end22
+            jmp  point22
+        end22:
+            xor  odd_y, 2
+            pop  esi
+            pop  edi
+            pop  ecx
+            sub  edi, edx
+            add  esi, w
+            dec  ecx
+            jz   done22
+            jmp  row22
+        done22:
+        }
+        break;
+    case 23:    /* the same, with the pattern */
+        under8 = (BYTE)under;
+        pat_x = left & 15;
+        pat_y = top & 15;
+        odd_x = left & 1;
+        odd_y = (top & 1) << 1;
+        __asm {
+            mov  edi, dst
+            mov  esi, src
+            mov  ecx, rows
+        row23:
+            push ecx
+            push edi
+            push esi
+            mov  ebx, pattern
+            mov  edx, pat_x
+            mov  ecx, pat_y
+            and  ecx, ecx
+            jz   line23
+        down23:
+            add  ebx, 16
+            loop down23
+        line23:
+            mov  ecx, cols
+        point23:
+            push ebx
+            add  ebx, edx
+            mov  al, [ebx]
+            and  al, al
+            jz   pict23
+            mov  al, under8
+            and  al, al
+            jz   next23
+            mov  [edi], al
+        pict23:
+            mov  al, [esi]
+            and  al, al
+            jz   next23
+            xor  eax, eax
+            mov  al, [edi]
+            shl  eax, 2
+            add  eax, odd_x
+            add  eax, odd_y
+            xor  ebx, ebx
+            mov  bl, [esi]
+            dec  ebx
+            shl  ebx, 10
+            add  eax, ebx
+            mov  ebx, table
+            mov  al, [ebx + eax]
+            mov  [edi], al
+        next23:
+            xor  odd_x, 1
+            inc  esi
+            inc  edi
+            inc  edx
+            and  edx, 15
+            pop  ebx
+            loop point23
+            xor  odd_y, 2
+            inc  pat_y
+            and  pat_y, 15
+            pop  esi
+            pop  edi
+            sub  edi, g_screen_w
+            add  esi, w
+            pop  ecx
+            loop row23
+        }
+        break;
+    }
+    return 0;
+}
+
 // FUNCTION 0x434C30
 void back_alloc(void)
 {

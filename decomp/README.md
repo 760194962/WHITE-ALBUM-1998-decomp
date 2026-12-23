@@ -13,7 +13,7 @@ turns into the same bytes as in the exe.
 | `pak.c` | 10 | loose files, `.pak` archives, LZSS |
 | `pict.c` | 10 | pictures with their place on the screen, loaded data files |
 | `cd.c` | 18 | CD music, its volume |
-| `screen.c` | 17 | the 8-bit screen and its second copy, clipping, output to the window, data files again |
+| `screen.c` | 18 | the 8-bit screen and its second copy, clipping, drawing pictures (24 ways), output to the window, data files again |
 | `palette.c` | 23 | the 256-colour palette, `.c16` files, fades |
 | `wave.c` | 17 | sound effects, volume |
 | `sys.c` | 33 | random numbers, clock, timers, copying, registry, tables that turn colours into steps of light, numbered file names |
@@ -21,7 +21,7 @@ turns into the same bytes as in the exe.
 | `input.c` | 12 | keys and mouse; lines and rectangles |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-171 of 1028 functions (the 1028 include the C library).
+172 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -39,8 +39,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 171 of 171 functions byte for byte the same (29855 bytes).
-- `check.py`: strings, archives (all 20), clock, lines and rectangles, tables of light also run the same.
+- `match.py`: 172 of 172 functions byte for byte the same (33243 bytes).
+- `check.py`: strings, archives (all 20), clock, pictures, lines and rectangles, tables of light also run the same.
 
 ## What the original source looks like
 
@@ -69,6 +69,9 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `cd_exit` promises a result and gives none after closing.
 - `cd_watch` starts a track again through `g_cd_numbers`, although it already has the number
   from that table. It does no harm: from 2 on the table gives each number itself.
+- `pict_draw` in one colour without a shape always draws colour 0 (`and` where `or` was meant).
+- `pict_draw` with a pattern and a table of 2 x 2 points, not transparent, crashes: a `push`
+  without its `pop`.
 - `line_pattern` from right to left writes until it crashes: the length stays negative.
 - `line_dither` has up and down the wrong way round; the game only draws level lines with it.
 - `input_take` clears the bit of the enter key where it means the space key.

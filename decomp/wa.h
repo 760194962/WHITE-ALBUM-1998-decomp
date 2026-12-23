@@ -28,16 +28,17 @@ typedef struct {            /* entry of a .pak directory, sorted by name */
 } PakEntry;
 
 typedef struct {            /* a picture and where to draw it (0x34 bytes) */
-    int     mode;           /* passed on to pict_draw */
+    int     mode;           /* 0: every point, 1: 0 is transparent */
     int     on;             /* drawn only when 1 */
     int     x, y;
     int     ox, oy;         /* point of the picture that goes to x, y */
     HGLOBAL mem;
     WORD   *data;           /* width, height, pixels */
-    int     u20;            /* -1: none */
-    int     tone;           /* colour table 0..103, -1: none */
-    int     u28;            /* -1: none */
-    int     u2c, u30;
+    int     fill;           /* one colour in place of the picture's, -1: none */
+    int     pattern;        /* 0..103, 16 x 16 points laid over the screen, -1: none */
+    int     under;          /* colour where the pattern is set, 0: the screen stays, -1: no pattern */
+    BYTE   *table;          /* colour table, and how to use it (see pict_draw) */
+    int     kind;
 } Pict;
 
 typedef struct {            /* a loaded file */
@@ -98,7 +99,8 @@ void  clip_reset(void);
 void  clip_set(int x0, int y0, int x1, int y1);
 void  clip_get(int *x0, int *y0, int *x1, int *y1);
 void  screen_clear(void);
-int   pict_draw(void *pixels, int w, int h, int ox, int oy, int x, int y, int mode, BYTE *tone, int u28, int u20, int u2c, int u30);
+int   pict_draw(BYTE *src, int w, int h, int ox, int oy, int x, int y, int mode, BYTE *pattern, int under, int fill,
+                BYTE *table, int kind);
 
 /* palette.c */
 void  pal_init(HDC dc);

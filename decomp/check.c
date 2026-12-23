@@ -1,7 +1,7 @@
 /* Runs the functions of this folder side by side with the machine code of the user's own
  * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
  * Built and started by check.py (32-bit; the exe itself is never run).
- *   check <WhiteAlb.exe> text|sys|files|draw|light | check <WhiteAlb.exe> pak <file.pak> */
+ *   check <WhiteAlb.exe> text|sys|files|draw|pict|light | check <WhiteAlb.exe> pak <file.pak> */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,8 +57,7 @@ DWORD g_kept_vol[32]; int g_kept_right[32], g_kept_left[32], g_kept_dev[32], g_k
 BYTE g_waves[4000], g_wave[40]; HWAVEOUT g_wave_out; HANDLE g_wave_lock;
 int g_wave_sent, g_wave_rank, g_wave_have, g_wave_state, g_wave_allowed, g_wave_opened, g_4712fc;
 DWORD g_vol[32]; int g_vol_right[32], g_vol_left[32], g_vol_dev[32], g_vol_n;
-BYTE g_tones[104][256];
-int pict_draw(void *pixels, int w, int h, int ox, int oy, int x, int y, int mode, BYTE *tone, int u28, int u20, int u2c, int u30) { return 1; }
+BYTE g_patterns[104][256];
 BYTE g_clear_colour; HGLOBAL g_screen_mem; BYTE *g_screen, *g_back; HGLOBAL g_back_mem; int g_screen_w, g_screen_h;
 int g_clip_x0, g_clip_y0, g_clip_x1, g_clip_y1; BYTE g_bmi_data[552]; void *g_bmi;
 HPALETTE g_hpal; int g_pal_animate, g_pal_state, g_no_wait; int g_syscolour_n[20]; COLORREF g_syscolour[20]; PALETTEENTRY g_pal[256], g_pal_base[256], g_pal_next[256], g_pal_from[256]; BYTE g_pal_mask[256];
@@ -73,6 +72,7 @@ HPALETTE g_hpal; int g_pal_animate, g_pal_state, g_no_wait; int g_syscolour_n[20
 #define o_line_dither  ((void (*)(int, int, int, int, BYTE *))0x433550)
 #define o_box_dither   ((void (*)(int, int, int, int, BYTE *))0x4337b0)
 #define o_line_point   ((int (*)(int, int, int, int, int *, int *, int))0x4337f0)
+#define o_pict_draw    ((int (*)(BYTE *, int, int, int, int, int, int, int, BYTE *, int, int, BYTE *, int))0x433ef0)
 #define o_line_clip    ((int (*)(int *, int *, int *, int *))0x42b630)
 #define o_light_init   ((void (*)(BYTE *))0x437990)
 #define o_light_table  ((void (*)(BYTE *, int, int))0x437b00)
@@ -374,6 +374,46 @@ static void check_draw(void)
     }
 }
 
+/* ---- pictures, in all their ways of drawing */
+static void check_pict(void)
+{
+    static BYTE a[ROOM + 160 * 120 + ROOM], b[sizeof a], src[64 * 64], pattern[256], table[256 * 1024];
+    static int  ways[2][2][2][5];
+    int  k, i, w, h, ox, oy, x, y, mode, under, fill, kind, n = 0;
+    BYTE *pat, *tab;
+    char what[200];
+
+    for (i = 0; i < sizeof a; i++) a[i] = b[i] = (BYTE)rnd(256);
+    for (i = 0; i < sizeof table; i++) table[i] = (BYTE)rnd(256);
+    g_screen = a + ROOM; *(BYTE **)0x46b1b0 = b + ROOM;
+    g_screen_w = IMG32(0x472ad8) = 160; g_screen_h = IMG32(0x472ae4) = 120;
+    for (k = 0; k < 200000; k++) {
+        if (k % 100 == 0) {
+            g_clip_x0 = IMG32(0x468224) = rnd(3) ? 0 : rnd(80);
+            g_clip_x1 = IMG32(0x467dc0) = rnd(3) ? 159 : g_clip_x0 + rnd(160 - g_clip_x0);
+            g_clip_y0 = IMG32(0x468220) = rnd(3) ? 0 : rnd(60);
+            g_clip_y1 = IMG32(0x467db8) = rnd(3) ? 119 : g_clip_y0 + rnd(120 - g_clip_y0);
+            for (i = 0; i < 256; i++) pattern[i] = (BYTE)rnd(2);
+            for (i = 0; i < sizeof src; i++) src[i] = (BYTE)(rnd(3) ? rnd(256) : 0);
+        }
+        w = rnd(65); h = rnd(65); ox = rnd(5) ? 0 : (int)rnd(60) - 20; oy = rnd(5) ? 0 : (int)rnd(60) - 20;
+        x = (int)rnd(260) - 70; y = (int)rnd(220) - 70;
+        mode = rnd(2);
+        pat = rnd(2) ? pattern : 0;
+        under = rnd(4) ? rnd(3) ? rnd(256) : 0 : -1;
+        fill = rnd(2) ? (int)rnd(256) : -1;
+        tab = rnd(3) ? table : 0;
+        kind = rnd(4);
+        if (!mode && pat && under != -1 && tab && kind == 1)    /* case 13: both crash */
+            continue;
+        sprintf(what, "%dx%d %d,%d at %d,%d mode %d pattern %d under %d fill %d table %d kind %d", w, h, ox, oy, x, y, mode, pat != 0, under, fill, tab != 0, kind);
+        i = pict_draw(src, w, h, ox, oy, x, y, mode, pat, under, fill, tab, kind);
+        result(i == o_pict_draw(src, w, h, ox, oy, x, y, mode, pat, under, fill, tab, kind) && !memcmp(a, b, sizeof a), "pict_draw", what);
+        if (!i && !ways[mode][pat && under != -1][fill != -1][tab ? kind : 4]++) n++;
+    }
+    result(n == 38, "ways of drawing seen", "");        /* 2 x 2 x 2 x 5, less case 13 twice */
+}
+
 /* ---- tables of light, keys */
 static void check_light(void)
 {
@@ -546,6 +586,8 @@ int main(int argc, char **argv)
         check_files();
     else if (!strcmp(argv[2], "draw"))
         check_draw();
+    else if (!strcmp(argv[2], "pict"))
+        check_pict();
     else if (!strcmp(argv[2], "light"))
         check_light();
     else

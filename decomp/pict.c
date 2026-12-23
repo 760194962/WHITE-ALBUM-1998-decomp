@@ -1,10 +1,10 @@
 /* Pictures with their place on the screen, and other loaded files */
 #include "wa.h"
 
-// SYMBOL 0x444820 g_tones
+// SYMBOL 0x444820 g_patterns
 // SYMBOL 0x433EF0 pict_draw
 
-extern BYTE g_tones[104][256];
+extern BYTE g_patterns[104][256];
 
 // FUNCTION 0x432650
 void pict_clear(Pict *p)
@@ -17,11 +17,11 @@ void pict_clear(Pict *p)
     p->oy = 0;
     p->mem = 0;
     p->data = 0;
-    p->u20 = -1;
-    p->tone = -1;
-    p->u28 = -1;
-    p->u2c = 0;
-    p->u30 = 0;
+    p->fill = -1;
+    p->pattern = -1;
+    p->under = -1;
+    p->table = 0;
+    p->kind = 0;
 }
 
 // FUNCTION 0x432680
@@ -78,19 +78,19 @@ void pict_free_n(Pict *p, int n)
 void pict_show(Pict *p)
 {
     WORD *d;
-    BYTE *tone;
+    BYTE *pattern;
     int   w, h;
 
     if (p->on == 1) {
         d = p->data;
         if (d) {
-            if (p->tone != -1 && p->tone < 104)
-                tone = g_tones[p->tone];
+            if (p->pattern != -1 && p->pattern < 104)
+                pattern = g_patterns[p->pattern];
             else
-                tone = 0;
+                pattern = 0;
             w = *d++;
             h = *d++;
-            pict_draw(d, w, h, p->ox, p->oy, p->x, p->y, p->mode, tone, p->u28, p->u20, p->u2c, p->u30);
+            pict_draw((BYTE *)d, w, h, p->ox, p->oy, p->x, p->y, p->mode, pattern, p->under, p->fill, p->table, p->kind);
         }
     }
 }
