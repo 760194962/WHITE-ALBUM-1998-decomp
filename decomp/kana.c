@@ -25,7 +25,6 @@ typedef struct {            /* rows of them, not all seen at once */
 } Letters;
 
 // SYMBOL 0x41B810 kana_set
-// SYMBOL 0x41BB80 kana_light
 // SYMBOL 0x41D290 letters_make
 // SYMBOL 0x441D28 g_441d28
 // SYMBOL 0x441D38 g_441d38
@@ -345,6 +344,95 @@ void kana_letters_grid(void)
         p++;
         i++;
         } while (i < g_4578c0.n);
+    }
+}
+
+// FUNCTION 0x41BB80
+void kana_light(void)
+{
+    int i, *on;
+
+    for (i = 0; i < 8; i++) {
+        g_4561d0[i].on = 1;
+        g_456008[i].on = 0;
+        g_4560e8[i].on = 0;
+    }
+    g_4561d0[g_454d6c].on = 0;
+    g_456008[g_454d6c].on = 0;
+    g_4560e8[g_454d6c].on = 1;
+    if (g_457940 == 2 || g_457940 == 3) {
+        g_4561d0[2].on = 0;
+        g_4561d0[3].on = 0;
+    }
+    for (i = 0; i < 6; i++) {
+        g_455f50[i].on = 1;
+        g_455ea8[i].on = 0;
+    }
+    g_457920.on = 0;
+    g_457900.on = 0;
+    g_456330.on = 0;
+    g_456350.on = 0;
+    g_45795c = 0;
+    if (g_454d6c == 3 && g_4578c0.lines > 8) {
+        g_457920.on = 1;
+        g_457900.on = 0;
+        g_456330.on = 1;
+        g_456350.on = 0;
+        g_45795c = 1;
+    }
+    i = 0;
+    if (g_4578c0.n > 0) {
+        on = &g_4578c0.items->on;
+        do {
+            *on = 0;
+            on += sizeof(Letter) / sizeof(int);
+            i++;
+        } while (i < g_4578c0.n);
+    }
+    i = 0;
+    if (g_4578e0.n > 0) {
+        on = &g_4578e0.items->on;
+        do {
+            *on = 0;
+            on += sizeof(Letter) / sizeof(int);
+            i++;
+        } while (i < g_4578e0.n);
+    }
+    if (g_454d6c == 3) {
+        g_4578e0.items[g_456004 - 4].on = 2;
+    }
+    switch (g_4561c8) {
+    case 0:
+        i = g_45793c - 8;
+        g_455f50[i].on = 0;
+        g_455ea8[i].on = 1;
+        break;
+    case 1:
+    case 4:
+    case 5:
+        i = g_45793c;
+        g_4561d0[i].on = 0;
+        g_456008[i].on = 1;
+        g_4560e8[i].on = 0;
+        break;
+    case 2:
+        i = g_45793c - 17;
+        g_4578c0.items[i].on = 1;
+        break;
+    case 3:
+        i = g_45793c - 5017;
+        g_4578e0.items[i].on = 1;
+        break;
+    case 6:
+        i = g_45793c - 10017;
+        if (i == 0) {
+            g_457920.on = 0;
+            g_457900.on = 1;
+        } else {
+            g_456330.on = 0;
+            g_456350.on = 1;
+        }
+        break;
     }
 }
 

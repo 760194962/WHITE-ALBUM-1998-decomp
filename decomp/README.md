@@ -38,13 +38,13 @@ turns into the same bytes as in the exe.
 | `ending.c` | 46 | the endings: those who took part, the names rolling up, lines that fade in and out |
 | `script.c` | 8 | the script of a scene: load, find a place in it, go back |
 | `save.c` | 24 | the screen of the save files |
-| `player.c` | 52 | who plays: the names, the birthday, the blood type, and all of it once more |
+| `player.c` | 53 | who plays: the names, the birthday, the blood type, and all of it once more |
 | `wipe.c` | 2 | from one picture to the next, 14 ways |
 | `talk.c` | 34 | the text window, the line and the page of text |
 | `choice.c` | 22 | the answers to choose from |
 | `sysmenu.c` | 23 | the menu of the right button, a line that waits for a key, yes or no |
 | `music.c` | 16 | the room with the music |
-| `kana.c` | 24 | a name is put in |
+| `kana.c` | 25 | a name is put in |
 | `opening.c` | 29 | the opening |
 | `topic.c` | 15 | what to talk of: the eight signs |
 | `week.c` | 21 | the plan for the next seven days: loading, opening, closing, the keys |
@@ -55,7 +55,7 @@ turns into the same bytes as in the exe.
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-976 functions are here; 11 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
+978 functions are here; 9 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
 is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
 
 ## Checking
@@ -77,7 +77,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 969 of 976 functions byte for byte the same (210137 bytes). Not yet:
+- `match.py`: 971 of 978 functions byte for byte the same (210764 bytes). Not yet:
   `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
   the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
   the loop is kept on the stack in part, where the exe has it in a register),
