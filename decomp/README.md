@@ -55,14 +55,16 @@ turns into the same bytes as in the exe.
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-966 of 1024 functions (the 1024 include the C library).
+976 functions are here; 11 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
+is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
 
 ## Checking
 
-Both tools need Python and a 32-bit Visual C++ (not included), and your own game.
+The tools need Python and a 32-bit Visual C++ (not included), and your own game.
 
     py decomp/check.py --vc <Visual C++ folder> --game <game directory>
     py decomp/match.py --vc <Visual C++ folder> --exe <WhiteAlb.exe> [-d NAME]
+    py decomp/libc.py --vc <Visual C++ folder> --exe <WhiteAlb.exe> [-v]
 
 `check.py` runs most functions that can run alone side by side with the exe's own machine code, on random
 input and on every entry of every archive, and compares results, memory and messages.
@@ -70,6 +72,8 @@ It shows that a function does the same; any 32-bit Visual C++ will do.
 
 `match.py` compares the compiled bytes. It shows that the source is the same, and needs
 the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O2`.
+
+`libc.py` does the same for the C library, with the `LIBC.LIB` of that compiler.
 
 ## State
 
@@ -79,6 +83,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
   the loop is kept on the stack in part, where the exe has it in a register),
   `effect_run_wave` (registers, and one loop that stands at the end of the function in the exe),
   `pick_place` (two additions that do not touch each other, the other way round).
+- `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
   window and its marks, the effects over time, a new game and the choice of who is met also run the same.
 
