@@ -49,6 +49,38 @@ int rand_next(int mode)
     return g_rand;
 }
 
+// FUNCTION 0x437060
+void int_swap(int *a, int *b)
+{
+    int t = *a;
+
+    *a = *b;
+    *b = t;
+}
+
+// FUNCTION 0x437080
+void mem_zero(void *dst, int n)
+{
+    __asm {
+        pushf
+        cld
+        mov  edi, dst
+        mov  ecx, n
+        mov  ebx, ecx
+        xor  eax, eax
+        shr  ecx, 2
+        je   rest
+        rep  stosd
+    rest:
+        and  ebx, 3
+        je   done
+        mov  ecx, ebx
+        rep  stosb
+    done:
+        popf
+    }
+}
+
 // FUNCTION 0x4370B0
 void mem_copy(void *dst, void *src, int n)
 {
@@ -76,6 +108,67 @@ void mem_copy(void *dst, void *src, int n)
     done:
         popf
     }
+}
+
+/* Settings under HKEY_CURRENT_USER. Both return 0 when it worked. */
+// FUNCTION 0x437140
+int reg_set_int(char *key, char *name, DWORD value)
+{
+    HKEY h;
+    LONG r;
+
+    if (RegCreateKey(HKEY_CURRENT_USER, key, &h) == ERROR_SUCCESS) {
+        r = RegSetValueEx(h, name, 0, REG_DWORD, (BYTE *)&value, 4);
+        RegCloseKey(h);
+        return r != ERROR_SUCCESS;
+    }
+    return 1;
+}
+
+// FUNCTION 0x437190
+int reg_set_str(char *key, char *name, char *value)
+{
+    HKEY h;
+    LONG r;
+
+    if (RegCreateKey(HKEY_CURRENT_USER, key, &h) == ERROR_SUCCESS) {
+        r = RegSetValueEx(h, name, 0, REG_SZ, (BYTE *)value, str_size((BYTE *)value) - 1);
+        RegCloseKey(h);
+        return r != ERROR_SUCCESS;
+    }
+    return 1;
+}
+
+/* The next three load a file whose name holds a number. */
+// FUNCTION 0x437D50
+void pal_load_n(char *pak, char *fmt, int n, int next)
+{
+    char name[32];
+
+    str_format(name, (BYTE *)fmt, n);
+    name_set_ext(name, "c16");
+    if (next)
+        pal_load_next(pak, name);
+    else
+        pal_load(pak, name);
+}
+
+// FUNCTION 0x437DB0
+void pict_load_n(Pict *p, char *pak, char *fmt, int n, int palette)
+{
+    char name[20];
+
+    str_format(name, (BYTE *)fmt, n);
+    pict_load(pak, name, p, palette);
+}
+
+// FUNCTION 0x437DF0
+void data_load_n(Data *d, char *pak, char *fmt, int n, int palette)
+{
+    char name[20];
+
+    str_format(name, (BYTE *)fmt, n);
+    data_load(d, pak, name, palette);
 }
 
 // FUNCTION 0x437E30

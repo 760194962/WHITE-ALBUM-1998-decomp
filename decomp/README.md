@@ -9,11 +9,14 @@ turns into the same bytes as in the exe.
 
 | File | Functions | Contents |
 |---|---|---|
-| `text.c` | 7 | Shift-JIS strings, the program's own `printf` |
+| `text.c` | 9 | Shift-JIS strings, the program's own `printf` |
 | `pak.c` | 10 | loose files, `.pak` archives, LZSS |
-| `sys.c` | 5 | random numbers, clock, timers, copying |
+| `pict.c` | 10 | pictures with their place on the screen, loaded data files |
+| `screen.c` | 13 | the 8-bit screen, clipping, data files again |
+| `palette.c` | 10 | the 256-colour palette, `.c16` files |
+| `sys.c` | 12 | random numbers, clock, timers, copying, registry, numbered file names |
 
-22 of 1028 functions (the 1028 include the C library).
+64 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -22,7 +25,7 @@ Both tools need Python and a 32-bit Visual C++ (not included), and your own game
     py decomp/check.py --vc <Visual C++ folder> --game <game directory>
     py decomp/match.py --vc <Visual C++ folder> --exe <WhiteAlb.exe> [-d NAME]
 
-`check.py` runs every function side by side with the exe's own machine code, on random
+`check.py` runs the functions of `text.c`, `pak.c` and `sys.c` that need no window side by side with the exe's own machine code, on random
 input and on every entry of every archive, and compares results, memory and messages.
 It shows that a function does the same; any 32-bit Visual C++ will do.
 
@@ -31,8 +34,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 22 of 22 functions byte for byte the same (5300 bytes).
-- `check.py`: all 22 the same, on all 20 archives.
+- `match.py`: 64 of 64 functions byte for byte the same (8066 bytes).
+- `check.py`: the first 22 (strings, archives, clock) also run the same, on all 20 archives.
 
 ## What the original source looks like
 
@@ -40,7 +43,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
   the condition in the `while`, the compiler turns the loop round.
 - `str_format` finds its arguments from the address of its first parameter
   (`&out + 2`), not with `va_start`.
-- `lz_unpack` and `mem_copy` are inline assembly.
+- `lz_unpack`, `mem_copy`, `mem_zero` and the fill in `screen_clear` are inline assembly.
 - The binary search over a directory was pasted into three functions.
 - The compiler's choice of registers depends on what stands before a function, so the
   functions of a file are in the order of their addresses.

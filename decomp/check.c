@@ -21,6 +21,13 @@ int g_lz_bits[8]; BYTE g_lz_ring[2048];
 OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
 DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
 
+/* Pictures, screen and palette are only linked in; match.py checks them. */
+BYTE g_tones[104][256];
+int pict_draw(void *pixels, int w, int h, int ox, int oy, int x, int y, int mode, BYTE *tone, int u28, int u20, int u2c, int u30) { return 1; }
+BYTE g_clear_colour; HGLOBAL g_screen_mem; BYTE *g_screen, *g_back; int g_474328, g_screen_w, g_screen_h;
+int g_clip_x0, g_clip_y0, g_clip_x1, g_clip_y1; BYTE g_bmi_data[552]; void *g_bmi;
+HPALETTE g_hpal; int g_47431c; PALETTEENTRY g_pal[256], g_pal_base[256], g_pal_next[256], g_pal_from[256]; BYTE g_pal_mask[256];
+
 /* The original */
 #define o_str_size     ((int (*)(BYTE *))0x432560)
 #define o_str_copy     ((int (*)(char *, char *))0x4325a0)

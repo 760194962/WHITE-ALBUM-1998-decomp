@@ -285,3 +285,28 @@ int str_copy(char *dst, char *src)
         *dst++ = *src++;
     return n;
 }
+
+// FUNCTION 0x4325D0
+void byte_copy(char *dst, char *src, int n)
+{
+    int i;
+
+    for (i = 0; i < n; i++)
+        *dst++ = *src++;
+}
+
+/* 0 when a and b are the same. */
+// FUNCTION 0x4325F0
+int str_differs(char *a, char *b)
+{
+    int i, n, m;
+
+    n = str_size((BYTE *)b);
+    m = str_size((BYTE *)a);
+    if (n != m)
+        return 1;
+    for (i = 0; i < n; i++)
+        if (*a++ != *b++)
+            return 1;
+    return 0;
+}
