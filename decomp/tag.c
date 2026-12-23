@@ -1061,7 +1061,7 @@ int tag_run(BYTE *s)
 int insert_make(BYTE *s, BYTE *out, int *len)
 {
     int   n[20], k, c, day;
-    BYTE *p;
+    BYTE *p, *q;
 
     k = 0;
     *len = 0;
@@ -1116,10 +1116,11 @@ int insert_make(BYTE *s, BYTE *out, int *len)
             } else {
                 n[3] = str_size((BYTE *)g_names[n[1]]) >> 1;
                 if (n[2] <= n[3]) {
+                    q = out;
                     p = (BYTE *)&g_names[n[1]][(n[2] - 1) * 2];
-                    out[0] = p[0];
-                    out[1] = p[1];
-                    out[2] = 0;
+                    *q++ = *p++;
+                    *q++ = *p++;
+                    *q = 0;
                     *len = str_size(out) >> 1;
                 }
             }

@@ -36,7 +36,7 @@ turns into the same bytes as in the exe.
 | `view.c` | 13 | the picture behind the text, and the forty ways from one to the next |
 | `chara.c` | 12 | who stands in front of the picture, coming and going |
 | `ending.c` | 46 | the endings: those who took part, the names rolling up, lines that fade in and out |
-| `script.c` | 8 | the script of a scene: load, find a place in it, go back |
+| `script.c` | 9 | the script of a scene: load, find a place in it, go back |
 | `save.c` | 24 | the screen of the save files |
 | `player.c` | 53 | who plays: the names, the birthday, the blood type, and all of it once more |
 | `wipe.c` | 2 | from one picture to the next, 14 ways |
@@ -49,13 +49,13 @@ turns into the same bytes as in the exe.
 | `topic.c` | 15 | what to talk of: the eight signs |
 | `week.c` | 21 | the plan for the next seven days: loading, opening, closing, the keys |
 | `answer.c` | 10 | a question with two answers in the text window |
-| `status.c` | 18 | the date, the tiredness and the face at the left |
+| `status.c` | 19 | the date, the tiredness and the face at the left |
 | `main.c` | 8 | what comes after what |
 | `command.c` | 1 | the commands of a script, one after another: the largest function of the program |
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-978 functions are here; 9 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
+980 functions are here; 7 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
 is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
 
 ## Checking
@@ -77,10 +77,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 971 of 978 functions byte for byte the same (210764 bytes). Not yet:
-  `text_draw` and `insert_make` (two registers the other way round), `letter_get` (registers and
-  the order of a few instructions), `text_run` and `text_run_log` (registers: the flag that stops
-  the loop is kept on the stack in part, where the exe has it in a register),
+- `match.py`: 977 of 980 functions byte for byte the same (219217 bytes). Not yet:
+  `letter_get` (two registers the other way round),
   `effect_run_wave` (registers, and one loop that stands at the end of the function in the exe),
   `pick_place` (two additions that do not touch each other, the other way round).
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
@@ -96,6 +94,9 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `lz_unpack`, `mem_copy`, `mem_zero` and the fill in `screen_clear` are inline assembly.
 - The state of a game is one struct (`game.h`), and so is what is kept for all games. With separate
   globals the compiler joins or splits loops and moves stores otherwise.
+- Many branches end with the same statements, written out in each of them (`text_run`, `text_draw`). Written
+  once after the `if`, the machine code is as long but the registers differ.
+- `day_from` and `state_update` leave a variable without a value for input that should not occur.
 - Tables are copied byte by byte in a loop, which the compiler turns into a copy of its own;
   `memcpy` gives other registers.
 - A `switch` over `i & 15` lists its cases in one group for each kind of flake; the compiler

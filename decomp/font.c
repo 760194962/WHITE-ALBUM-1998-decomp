@@ -242,10 +242,13 @@ void text_draw(BYTE *s, int x, int y, BYTE colour, BYTE shade, int size, Layer *
         if (c >= 0x80 && (c < 0xa0 || c > 0xdf) && c < 0xfe) {
             s++;
             letter_draw((c << 8) | *s, x, y, x0, y, g_font_size, colour, shade, l, mode);
-        } else
+            x += g_font_size;
+            s++;
+        } else {
             letter_draw(c, x, y, x0, y, g_font_size, colour, shade, l, mode);
-        x += g_font_size;
-        s++;
+            x += g_font_size;
+            s++;
+        }
     }
 }
 
@@ -328,11 +331,13 @@ int text_run(TextBox *b)
             if (k) {
                 b->p += k;
                 b->now_x += (b->letter_gap + b->size) * n;
+                stop = 0;
+                letter = 0;
             } else {
                 b->now_x += b->letter_gap + b->size;
+                stop = 0;
+                letter = 0;
             }
-            stop = 0;
-            letter = 0;
             break;
         case 'r':
             if (b->rows) {
@@ -353,6 +358,7 @@ int text_run(TextBox *b)
                             }
                         } else
                             b->u84 = 0;
+                        letter = 0;
                     } else {
                         k = number_read(b->p, &n);
                         if (k == 0)
@@ -364,9 +370,12 @@ int text_run(TextBox *b)
                         b->now_x = b->line_x;
                         b->col = 0;
                         stop = 0;
+                        letter = 0;
                     }
-                } else
+                } else {
                     stop = 0;
+                    letter = 0;
+                }
             } else {
                 k = number_read(b->p, &n);
                 if (k == 0)
@@ -378,8 +387,8 @@ int text_run(TextBox *b)
                 b->now_x = b->line_x;
                 b->col = 0;
                 stop = 0;
+                letter = 0;
             }
-            letter = 0;
             break;
         case 'x':
             k = number_read(b->p, &n);
@@ -395,9 +404,12 @@ int text_run(TextBox *b)
             if (k) {
                 b->p += k;
                 b->now_y = n;
+                stop = 0;
+                letter = 0;
+            } else {
+                stop = 0;
+                letter = 0;
             }
-            stop = 0;
-            letter = 0;
             break;
         case 'c':
             k = number_read(b->p, &n);
@@ -422,13 +434,15 @@ int text_run(TextBox *b)
             if (k == 0) {
                 font_size(b->size0);
                 b->size = b->size0;
+                stop = 0;
+                letter = 0;
             } else {
                 b->p += k;
                 font_size(n);
                 b->size = n;
+                stop = 0;
+                letter = 0;
             }
-            stop = 0;
-            letter = 0;
             break;
         case 'w':
             k = number_read(b->p, &n);
@@ -612,30 +626,30 @@ int text_run(TextBox *b)
             letter = 0;
             break;
         case '{':
-            if (b->mode == 1 || b->mode == 2)
-                layer_clear(b->layer);
-            box_reset(b, -1, -1, -1, -1, -1, -1, -1, -1);
-            stop = 0;
-            letter = 0;
-            break;
-        case 'k':
-            if (b->u60 == 0) {
-                b->key = 1;
-                b->hurry = 0;
-                if (b->rows) {
-                    b->u54 = 1;
-                    b->u84 = 0;
-                    b->u5c = 1;
-                }
-                stop = 1;
-            } else {
-                b->u60 = 0;
-        case ' ':
+                if (b->mode == 1 || b->mode == 2)
+                    layer_clear(b->layer);
+                box_reset(b, -1, -1, -1, -1, -1, -1, -1, -1);
                 stop = 0;
-            }
-            letter = 0;
-            break;
-        case '}':
+                letter = 0;
+                break;
+            case 'k':
+                if (b->u60 == 0) {
+                    b->key = 1;
+                    b->hurry = 0;
+                    if (b->rows) {
+                        b->u54 = 1;
+                        b->u84 = 0;
+                        b->u5c = 1;
+                    }
+                    stop = 1;
+                } else {
+                    b->u60 = 0;
+                case ' ':
+                    stop = 0;
+                }
+                letter = 0;
+                break;
+            case '}':
             b->end = 1;
             stop = 1;
             letter = 0;
@@ -692,11 +706,11 @@ int text_run(TextBox *b)
                 if (d && (d >= 0x80 || (d >= 0xa0 && d <= 0xdf) || d >= 0xfe)) {
                     d = (d << 8) | b->p[1];
                     if (d == 0x8142 || d == 0x8141 || d == 0x8149 || d == 0x8148 || d == 0x815b || d == 0x8163 ||
-                        d == 0x8170 || d == 0x816a || d == 0x816e || d == 0x8176 || d == 0x8178 || d == 0x817a ||
-                        d == 0x8172 || d == 0x8174 || d == 0x829f || d == 0x82a1 || d == 0x82a3 || d == 0x82a5 ||
-                        d == 0x82a7 || d == 0x82e1 || d == 0x82e3 || d == 0x82e5 || d == 0x82c1 || d == 0x82ec ||
-                        d == 0x8340 || d == 0x8342 || d == 0x8344 || d == 0x8346 || d == 0x8348 || d == 0x8383 ||
-                        d == 0x8385 || d == 0x8387 || d == 0x8362 || d == 0x838e || d == 0x8395 || d == 0x8396)
+                            d == 0x8170 || d == 0x816a || d == 0x816e || d == 0x8176 || d == 0x8178 || d == 0x817a ||
+                            d == 0x8172 || d == 0x8174 || d == 0x829f || d == 0x82a1 || d == 0x82a3 || d == 0x82a5 ||
+                            d == 0x82a7 || d == 0x82e1 || d == 0x82e3 || d == 0x82e5 || d == 0x82c1 || d == 0x82ec ||
+                            d == 0x8340 || d == 0x8342 || d == 0x8344 || d == 0x8346 || d == 0x8348 || d == 0x8383 ||
+                            d == 0x8385 || d == 0x8387 || d == 0x8362 || d == 0x838e || d == 0x8395 || d == 0x8396)
                         wrap = 0;
                 }
             }

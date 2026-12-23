@@ -9,7 +9,6 @@
 #include "weather.h"
 #include "gallery.h"
 
-// SYMBOL 0x408F90 day_from
 // SYMBOL 0x417140 mes_load
 // SYMBOL 0x451248 g_script
 // SYMBOL 0x451260 g_script_mem
@@ -23,7 +22,10 @@ extern int *g_script_from;
 extern int *g_script_at;
 
 void script_free(int a1);
-int day_from(int kind, int n);
+// day and wday of g_game.date, by names of their own: with the struct the sums come out otherwise
+// SYMBOL 0x47198C g_today
+// SYMBOL 0x471994 g_wday
+extern int g_today, g_wday;
 
 
 // FUNCTION 0x408C30
@@ -139,4 +141,29 @@ void script_go(int a1, int a2, int a3, int a4, int a5)
 void script_back(void)
 {
     script_pop();
+}
+
+// FUNCTION 0x408F90
+int day_from(int kind, int n)
+{
+    int day;
+
+    switch (kind) {
+    case 0:
+        day = n;
+        break;
+    case 1:
+        day = g_today + n;
+        break;
+    case 2:
+        if (n <= g_wday)
+            day = g_today + n - g_wday + 7;
+        else
+            day = g_today + n - g_wday;
+        break;
+    case 3:
+        day = g_today + n - g_wday + 7;
+        break;
+    }
+    return day;
 }

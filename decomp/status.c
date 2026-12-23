@@ -6,7 +6,6 @@
 #include "effect.h"
 #include "frame.h"
 
-// SYMBOL 0x423030 state_update
 // SYMBOL 0x442B10 g_442b10
 // SYMBOL 0x442E30 g_442e30
 // SYMBOL 0x442E70 g_442e70
@@ -63,6 +62,16 @@ extern DWORD g_45972c;
 void state_free(void);
 void state_date(int a1);
 void state_slide(int on, int now);
+// SYMBOL 0x471360 g_game
+// SYMBOL 0x442AD0 g_442ad0
+// SYMBOL 0x442DF0 g_442df0
+// SYMBOL 0x4425C0 g_4425c0
+// SYMBOL 0x442600 g_442600
+// SYMBOL 0x443170 g_443170
+// SYMBOL 0x459698 g_459698
+extern int g_442ad0[], g_442df0[], g_4425c0[], g_442600[], g_443170[];
+extern int *g_442b10[], *g_442e30[];
+extern int g_459698;
 
 
 // FUNCTION 0x422E10
@@ -134,6 +143,34 @@ void state_date(int a1)
     ((int *)a1)[0] = 1;
     ((int *)a1)[2] = 10;
     ((int *)a1)[3] = 20;
+}
+
+// FUNCTION 0x423030
+void state_update(void)
+{
+    int n;
+
+    if (g_game.at_471448) {
+        if (g_game.at_471750 < 50)
+            n = 1;
+        else if (g_game.at_471750 >= 50 && g_game.at_471750 < 70)
+            n = 2;
+        else if (g_game.at_471750 >= 70)
+            n = 3;
+        n += (3 - g_game.hp / 25) * 4;
+    } else {
+        n = (3 - g_game.hp / 25) * 4;
+    }
+    g_459724 = g_442ad0[n];
+    g_459718 = g_442b10[n];
+    g_4596f8 = g_442df0[n];
+    g_459710 = g_442e30[n];
+    if (n != g_459698 || g_459700.data == 0) {
+        g_4596f0 = g_4425c0[g_443170[n]];
+        g_4596f4 = g_442600[g_443170[n]];
+        data_load_n(&g_459700, "wapar.pak", "n2par%03d.gad", g_443170[n], 0);
+        g_459698 = n;
+    }
 }
 
 // FUNCTION 0x423130
