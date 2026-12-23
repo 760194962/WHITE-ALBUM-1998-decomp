@@ -1,0 +1,398 @@
+/* Runs the functions of this folder side by side with the machine code of the user's own
+ * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
+ * Built and started by check.py (32-bit; the exe itself is never run).
+ *   check <WhiteAlb.exe> text|sys|files | check <WhiteAlb.exe> pak <file.pak> */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "wa.h"
+#undef OpenFile
+#undef GetLocalTime
+#undef GetTickCount
+
+#define IMG(a)    ((BYTE *)(a))
+#define IMG32(a)  (*(int *)(a))
+
+/* The globals of the C versions */
+char g_fmt_digits[12]; int *g_fmt_arg; int g_fmt_len, g_fmt_pos, g_fmt_kana;
+WORD g_kana_hira[64], g_kana_kata[64], g_digits_wide[18]; BYTE g_digits[18];
+int g_rand, g_rand_hour, g_rand_minute, g_rand_second, g_rand_ms;
+int g_lz_bits[8]; BYTE g_lz_ring[2048];
+OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
+DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
+
+/* The original */
+#define o_str_size     ((int (*)(BYTE *))0x432560)
+#define o_str_copy     ((int (*)(char *, char *))0x4325a0)
+#define o_name_set_ext ((void (*)(char *, char *))0x42ba00)
+#define o_str_format   ((void (*)(char *, BYTE *, ...))0x431f70)
+#define o_fmt_width    ((int (*)(BYTE *))0x432360)
+#define o_rand_next    ((int (*)(int))0x436f30)
+#define o_mem_copy     ((void (*)(void *, void *, int))0x4370b0)
+#define o_time_get     ((void (*)(int *, int *, int *, int *, int *, int *, int *, int *))0x437e30)
+#define o_timer_start  ((void (*)(DWORD *))0x437ec0)
+#define o_timer_wait   ((int (*)(DWORD, DWORD))0x437ed0)
+#define o_file_load    ((int (*)(char *, HGLOBAL *, int))0x42bb70)
+#define o_file_check   ((int (*)(char *, int, int))0x42ba30)
+#define o_file_save    ((int (*)(char *, void *, UINT, int, int, int))0x42bc10)
+#define o_pak_load     ((int (*)(char *, char *, int, HGLOBAL *, int))0x42be00)
+#define o_pak_load_res ((int (*)(HGLOBAL, char *, int, HGLOBAL *, int))0x42c150)
+#define o_pak_open     ((void (*)(char *))0x42bd80)
+#define o_pak_close    ((void (*)(void))0x42bd30)
+
+static int g_bad, g_done;
+
+static void result(int ok, const char *what, const char *detail)
+{
+    g_done++;
+    if (!ok && g_bad++ < 20)
+        printf("DIFFERENT %s %s\n", what, detail);
+}
+
+static DWORD g_seed = 12345;
+static DWORD rnd(DWORD n)
+{
+    g_seed = g_seed * 1103515245 + 12345;
+    return ((g_seed >> 12) & 0xfffff) % n;
+}
+
+/* ---- what both versions see of Windows */
+static SYSTEMTIME g_clock;
+static DWORD g_ticks;
+static int g_box_n, g_box_answer;
+static char g_box[600];
+
+HFILE WINAPI chk_OpenFile(LPCSTR name, LPOFSTRUCT of, UINT style)
+{
+    /* no search along the PATH for every entry of an archive */
+    if (!(style & OF_CREATE) && GetFileAttributes(name) == 0xffffffff)
+        return HFILE_ERROR;
+    return OpenFile(name, of, style);
+}
+void WINAPI chk_GetLocalTime(LPSYSTEMTIME t) { *t = g_clock; }
+DWORD WINAPI chk_GetTickCount(void) { return g_ticks; }
+int WINAPI chk_MessageBoxA(HWND w, LPCSTR text, LPCSTR title, UINT type)
+{
+    g_box_n++;
+    sprintf(g_box, "%d %s|%s|%u", (int)w, text, title, type);
+    return g_box_answer;
+}
+
+/* Windows itself puts something at 0x400000 while a process starts. So this program starts
+ * a second copy of itself, stopped, and takes the address there before it runs. */
+#define IMAGE_ROOM 0x80000
+
+static int run_child(void)
+{
+    typedef LPVOID (WINAPI *AllocEx)(HANDLE, LPVOID, DWORD, DWORD, DWORD);
+    AllocEx alloc_ex = (AllocEx)GetProcAddress(GetModuleHandle("KERNEL32"), "VirtualAllocEx");
+    STARTUPINFO si;
+    PROCESS_INFORMATION pi;
+    DWORD code = 3;
+
+    memset(&si, 0, sizeof si);
+    si.cb = sizeof si;
+    SetEnvironmentVariable("WA_CHECK_CHILD", "1");
+    if (!CreateProcess(NULL, GetCommandLine(), NULL, NULL, TRUE, CREATE_SUSPENDED, NULL, NULL, &si, &pi))
+        return 3;
+    if (!alloc_ex(pi.hProcess, (void *)0x400000, IMAGE_ROOM, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE)) {
+        printf("0x400000 is not free\n");
+        TerminateProcess(pi.hProcess, 3);
+    }
+    ResumeThread(pi.hThread);
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    GetExitCodeProcess(pi.hProcess, &code);
+    return code;
+}
+
+static int load_exe(const char *path)
+{
+    static BYTE file[400000];
+    FILE *f = fopen(path, "rb");
+    BYTE *img = (BYTE *)0x400000;
+    IMAGE_NT_HEADERS *nt;
+    IMAGE_SECTION_HEADER *s;
+    IMAGE_IMPORT_DESCRIPTOR *imp;
+    int i, n;
+
+    if (!f) { printf("cannot open %s\n", path); return 0; }
+    n = fread(file, 1, sizeof file, f);
+    fclose(f);
+    nt = (IMAGE_NT_HEADERS *)(file + ((IMAGE_DOS_HEADER *)file)->e_lfanew);
+    if (nt->OptionalHeader.ImageBase != 0x400000 || nt->OptionalHeader.AddressOfEntryPoint != 0x39720) {
+        printf("not WhiteAlb.exe Ver.2.01\n");
+        return 0;
+    }
+    if (nt->OptionalHeader.SizeOfImage > IMAGE_ROOM)
+        return 0;
+    s = IMAGE_FIRST_SECTION(nt);
+    for (i = 0; i < nt->FileHeader.NumberOfSections; i++)
+        memcpy(img + s[i].VirtualAddress, file + s[i].PointerToRawData, s[i].SizeOfRawData);
+    imp = (IMAGE_IMPORT_DESCRIPTOR *)(img + nt->OptionalHeader.DataDirectory[1].VirtualAddress);
+    for (; imp->Name; imp++) {
+        HMODULE dll = GetModuleHandle((char *)img + imp->Name);
+        DWORD *slot = (DWORD *)(img + (DWORD)imp->FirstThunk);
+        for (; *slot; slot++) {
+            char *name = (char *)img + *slot + 2;
+            if (!strcmp(name, "OpenFile")) *slot = (DWORD)chk_OpenFile;
+            else if (!strcmp(name, "GetLocalTime")) *slot = (DWORD)chk_GetLocalTime;
+            else if (!strcmp(name, "GetTickCount")) *slot = (DWORD)chk_GetTickCount;
+            else if (!strcmp(name, "MessageBoxA")) *slot = (DWORD)chk_MessageBoxA;
+            else *slot = dll ? (DWORD)GetProcAddress(dll, name) : 0;
+        }
+    }
+    memcpy(g_kana_hira, IMG(0x444378), sizeof g_kana_hira);
+    memcpy(g_kana_kata, IMG(0x444400), sizeof g_kana_kata);
+    memcpy(g_digits, IMG(0x444488), sizeof g_digits);
+    memcpy(g_digits_wide, IMG(0x4444a0), sizeof g_digits_wide);
+    memcpy(g_lz_bits, IMG(0x443ba8), sizeof g_lz_bits);
+    return 1;
+}
+
+/* ---- text */
+static int random_text(BYTE *s, int max)
+{
+    int n = 0, len = rnd(max);
+
+    while (n < len)
+        switch (rnd(4)) {
+        case 0: s[n++] = (BYTE)(0xa0 + rnd(0x40)); break;
+        case 1: s[n++] = (BYTE)(rnd(2) ? 0x81 + rnd(0x1f) : 0xe0 + rnd(0x1d)); s[n++] = (BYTE)(0x40 + rnd(0xbd)); break;
+        default: s[n++] = (BYTE)(0x20 + rnd(0x5f)); break;
+        }
+    s[n] = 0;
+    return n;
+}
+
+static void same_format(char *a, char *b, char *fmt)
+{
+    result(!memcmp(a, b, 1024) && g_fmt_len == IMG32(0x464bc8) && g_fmt_pos == IMG32(0x464bcc)
+           && g_fmt_kana == IMG32(0x464bd0) && !memcmp(g_fmt_digits, IMG(0x464bb8), 12), "str_format", fmt);
+}
+
+static void check_text(void)
+{
+    static char a[1024], b[1024], fmt[400];
+    static BYTE s[4][64];
+    int k, i, n, arg[4], used;
+
+    for (k = 0; k < 200000; k++) {
+        random_text(s[0], 40);
+        result(str_size(s[0]) == o_str_size(s[0]), "str_size", (char *)s[0]);
+        g_fmt_kana = IMG32(0x464bd0) = rnd(3);
+        result(fmt_width(s[0]) == o_fmt_width(s[0]), "fmt_width", (char *)s[0]);
+        memset(a, 0x55, 100); memset(b, 0x55, 100);
+        result(str_copy(a, (char *)s[0]) == o_str_copy(b, (char *)s[0]) && !memcmp(a, b, 100), "str_copy", (char *)s[0]);
+        name_set_ext(a, "c16"); o_name_set_ext(b, "c16");
+        result(!memcmp(a, b, 100), "name_set_ext", (char *)s[0]);
+    }
+    for (k = 0; k < 400000; k++) {
+        n = 0;
+        used = 0;
+        for (i = rnd(6); i >= 0; i--) {
+            if (rnd(2) && used < 4) {
+                fmt[n++] = '%';
+                if (rnd(3) == 0) fmt[n++] = '!';
+                if (rnd(3) == 0) fmt[n++] = '-';
+                if (rnd(3) == 0) fmt[n++] = '0';
+                if (rnd(2)) n += sprintf(fmt + n, "%d", rnd(14));
+                if (rnd(9) == 0) fmt[n++] = 'l';        /* a letter it skips */
+                fmt[n] = "sSdDxXcCs"[rnd(9)];
+                if (fmt[n] == 's' || fmt[n] == 'S') {
+                    random_text(s[used], 24);
+                    arg[used] = (int)s[used];
+                } else
+                    arg[used] = fmt[n] == 'c' || fmt[n] == 'C' ? rnd(255) + 1 : rnd(2) ? rnd(1000) : (rnd(65536) << 16) + rnd(65536);
+                used++;
+                n++;
+            } else if (rnd(3) == 0)
+                fmt[n++] = "&@#"[rnd(3)];
+            else {
+                if (rnd(4) == 0) { fmt[n++] = '^'; fmt[n++] = "%&@#^"[rnd(5)]; }
+                random_text((BYTE *)fmt + n, 12);
+                for (; fmt[n]; n++)     /* no accidental % or ^: at the end they read past it */
+                    if (fmt[n] == '%' || fmt[n] == '^') fmt[n] = '.';
+            }
+        }
+        fmt[n] = 0;
+        for (i = used; i < 4; i++) arg[i] = 0;
+        memset(a, 0x55, sizeof a); memset(b, 0x55, sizeof b);
+        str_format(a, (BYTE *)fmt, arg[0], arg[1], arg[2], arg[3]);
+        o_str_format(b, (BYTE *)fmt, arg[0], arg[1], arg[2], arg[3]);
+        same_format(a, b, fmt);
+    }
+}
+
+/* ---- clock, random numbers, copying */
+static void check_sys(void)
+{
+    static BYTE src[300], a[300], b[300];
+    int k, i, x[8], y[8], mode;
+    DWORD t, u;
+
+    for (k = 0; k < 1000000; k++) {
+        g_clock.wYear = (WORD)(1998 + rnd(40)); g_clock.wMonth = (WORD)(1 + rnd(12)); g_clock.wDay = (WORD)(1 + rnd(31));
+        g_clock.wDayOfWeek = (WORD)rnd(7); g_clock.wHour = (WORD)rnd(24); g_clock.wMinute = (WORD)rnd(60);
+        g_clock.wSecond = (WORD)rnd(60); g_clock.wMilliseconds = (WORD)rnd(1000);
+        if (rnd(50) == 0)
+            g_rand = IMG32(0x4662c0) = rnd(3) ? (rnd(65536) << 16) + rnd(65536) : rnd(3);
+        mode = rnd(20) ? 2 : rnd(5);
+        i = rand_next(mode);
+        result(i == o_rand_next(mode) && g_rand == IMG32(0x4662c0) && g_rand_hour == IMG32(0x467ad0)
+               && g_rand_minute == IMG32(0x465eb8) && g_rand_second == IMG32(0x467ad4) && g_rand_ms == IMG32(0x4666c8),
+               "rand_next", "");
+        time_get(x, x + 1, x + 2, x + 3, x + 4, x + 5, x + 6, x + 7);
+        o_time_get(y, y + 1, y + 2, y + 3, y + 4, y + 5, y + 6, y + 7);
+        result(!memcmp(x, y, sizeof x), "time_get", "");
+        g_ticks = (rnd(65536) << 16) + rnd(65536);
+        timer_start(&t); o_timer_start(&u);
+        result(t == u, "timer_start", "");
+        i = rnd(4) ? rnd(2000) : rnd(4) ? 999000 + rnd(2000) : (rnd(65536) << 16);
+        t -= rnd(2) ? rnd(3000) : rnd(65536) << 16;
+        result(timer_wait(i, t) == o_timer_wait(i, t), "timer_wait", "");
+    }
+    for (i = 0; i < 300; i++) src[i] = (BYTE)rnd(256);
+    for (k = 0; k < 280; k++)
+        for (i = 0; i < 8; i++) {
+            memset(a, 0x55, sizeof a); memset(b, 0x55, sizeof b);
+            mem_copy(a + i, src + i, k); o_mem_copy(b + i, src + i, k);
+            result(!memcmp(a, b, sizeof a), "mem_copy", "");
+        }
+}
+
+/* ---- files */
+static void same_block(int na, HGLOBAL a, int nb, HGLOBAL b, const char *what, const char *name)
+{
+    int ok = na == nb && !a == !b;
+
+    if (ok && a) {
+        DWORD n = GlobalSize(a);
+        ok = n == GlobalSize(b) && !memcmp(GlobalLock(a), GlobalLock(b), n);
+        GlobalUnlock(a); GlobalUnlock(b);
+    }
+    result(ok && !memcmp(g_lz_ring, IMG(0x461b98), sizeof g_lz_ring), what, name);
+    if (a) GlobalFree(a);
+    if (b) GlobalFree(b);
+}
+
+/* Each version works in a folder of its own, with a new name each time: file_check never
+ * closes a file it creates, so that name cannot be used again. */
+static void check_files(void)
+{
+    static char data[5000], box[2][600];
+    char name[32], file[32];
+    int k, i, n, v, r[2], boxes[2], exists, saving, confirm, append, check;
+    HGLOBAL m[2];
+
+    g_hwnd = (HWND)(IMG32(0x467da4) = 77);
+    CreateDirectory("c", NULL); CreateDirectory("exe", NULL);
+    for (i = 0; i < sizeof data; i++) data[i] = (char)rnd(256);
+    for (k = 0; k < 300; k++) {
+        exists = rnd(2); saving = rnd(2); confirm = rnd(3); append = rnd(2); check = rnd(2); n = rnd(5000);
+        g_box_answer = 1 + rnd(2);
+        sprintf(file, "f%d.tmp", k);
+        sprintf(name, rnd(8) ? "%s" : "no\\%s", file);          /* no such folder: cannot be created */
+        for (v = 0; v < 2; v++) {
+            SetCurrentDirectory(v ? "exe" : "c");
+            if (exists) {
+                FILE *f = fopen(file, "wb");
+                fwrite(data, 1, 100, f);
+                fclose(f);
+            }
+            g_box_n = 0; g_box[0] = 0;
+            if (k & 1)
+                r[v] = v ? o_file_check(name, saving, confirm) : file_check(name, saving, confirm);
+            else
+                r[v] = v ? o_file_save(name, data, n, check, append, confirm) : file_save(name, data, n, check, append, confirm);
+            boxes[v] = g_box_n; strcpy(box[v], g_box);
+            SetCurrentDirectory("..");
+        }
+        result(r[0] == r[1] && boxes[0] == boxes[1] && !strcmp(box[0], box[1]), k & 1 ? "file_check" : "file_save", name);
+        for (v = 0; v < 2; v++) {
+            SetCurrentDirectory(v ? "exe" : "c");
+            m[v] = 0; g_box_n = 0; g_box[0] = 0;
+            r[v] = v ? o_file_load(name, &m[1], 1) : file_load(name, &m[0], 1);
+            boxes[v] = g_box_n; strcpy(box[v], g_box);
+            SetCurrentDirectory("..");
+        }
+        result(boxes[0] == boxes[1] && !strcmp(box[0], box[1]), "file_load message", name);
+        same_block(r[0], m[0], r[1], m[1], "file_load", name);
+    }
+}
+
+static void one_entry(char *pak, char *name, HGLOBAL res)
+{
+    int unpack, a, b;
+    HGLOBAL ma, mb;
+
+    for (unpack = 0; unpack < 2; unpack++) {
+        ma = mb = 0;
+        a = pak_load(pak, name, unpack, &ma, 0);
+        b = o_pak_load(pak, name, unpack, &mb, 0);
+        same_block(a, ma, b, mb, "pak_load", name);
+        if (res) {
+            ma = mb = 0;
+            a = pak_load_res(res, name, unpack, &ma, 0);
+            b = o_pak_load_res(res, name, unpack, &mb, 0);
+            same_block(a, ma, b, mb, "pak_load_res", name);
+        }
+    }
+}
+
+static void check_pak(char *pak)
+{
+    FILE *f = fopen(pak, "rb");
+    long size;
+    HGLOBAL res;
+    BYTE *p;
+    PakEntry *dir;
+    DWORD i, n;
+    char name[20];
+    int k;
+
+    if (!f) { printf("cannot open %s\n", pak); g_bad++; return; }
+    fseek(f, 0, SEEK_END); size = ftell(f); fseek(f, 0, SEEK_SET);
+    res = GlobalAlloc(GMEM_FIXED, size);
+    p = (BYTE *)res;
+    fread(p, 1, size, f);
+    fclose(f);
+    n = *(DWORD *)p;
+    dir = (PakEntry *)(p + 4);
+    for (k = 0; k < 2; k++) {               /* from the archive, then with pak_open */
+        for (i = 0; i < n; i++) {
+            memset(name, 0, sizeof name);
+            memcpy(name, dir[i].name, 16);
+            one_entry(pak, name, k ? 0 : res);
+            name[rnd(6)] ^= 1 + rnd(31);    /* mostly a name that is not there */
+            if (name[0]) one_entry(pak, name, k ? 0 : res);
+        }
+        if (k == 0) {
+            pak_open(pak); o_pak_open(pak);
+            result(g_pak_count == (DWORD)IMG32(0x46244c) && g_pak_dir_size == (DWORD)IMG32(0x462450)
+                   && !memcmp(g_pak_dir, *(void **)0x462448, g_pak_dir_size), "pak_open", pak);
+        }
+    }
+    pak_close(); o_pak_close();
+    result(!g_pak_dir_mem && !g_pak_dir && !g_pak_count && !g_pak_dir_size && !IMG32(0x462444) && !IMG32(0x462448)
+           && !IMG32(0x46244c) && !IMG32(0x462450), "pak_close", pak);
+    result(pak_load(0, "none", 1, &res, 0) == o_pak_load(0, "none", 1, &res, 0), "pak_load without an archive", "");
+    printf("%4d entries, ", n);
+}
+
+int main(int argc, char **argv)
+{
+    if (!GetEnvironmentVariable("WA_CHECK_CHILD", NULL, 0))
+        return run_child();
+    if (argc < 3 || !load_exe(argv[1]))
+        return 2;
+    if (!strcmp(argv[2], "text"))
+        check_text();
+    else if (!strcmp(argv[2], "sys"))
+        check_sys();
+    else if (!strcmp(argv[2], "files"))
+        check_files();
+    else
+        check_pak(argv[3]);
+    printf("%d comparisons, %d different\n", g_done, g_bad);
+    return g_bad != 0;
+}

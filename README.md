@@ -78,6 +78,11 @@ running skip mode and does nothing else. The skip mode also ends at unread
 text (unless set to all), a choice or a menu.
 OK, cancel, a mouse button or hold to skip also cuts the Leaf logo short.
 
+## Decompilation
+
+`decomp/` holds the exe's functions rewritten as readable C, as far as that has got.
+The port does not use it. See [decomp/README.md](decomp/README.md).
+
 ## Documentation
 - [WhiteAlb.exe Ver.2.01: what the port works from](docs/exe-analysis.md)
 - `docs/index.html`: a browser page that packs the Switch build with the
