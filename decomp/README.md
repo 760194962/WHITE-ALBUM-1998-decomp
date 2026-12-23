@@ -20,9 +20,12 @@ turns into the same bytes as in the exe.
 | `effect.c` | 1 | picks one of those effects |
 | `clip.c` | 2 | cutting lines to the clip rectangle |
 | `input.c` | 12 | keys and mouse; lines and rectangles |
+| `font.c` | 10 | the font the player chooses, a line of text |
+| `log.c` | 7 | the text already read, kept as marked-up text |
+| `message.c` | 18 | state of the text window, letters and signs with their shadow, layers that text is written into |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-180 of 1028 functions (the 1028 include the C library).
+215 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -31,7 +34,7 @@ Both tools need Python and a 32-bit Visual C++ (not included), and your own game
     py decomp/check.py --vc <Visual C++ folder> --game <game directory>
     py decomp/match.py --vc <Visual C++ folder> --exe <WhiteAlb.exe> [-d NAME]
 
-`check.py` runs the functions of `text.c`, `pak.c` and `sys.c` that need no window side by side with the exe's own machine code, on random
+`check.py` runs most functions that can run alone side by side with the exe's own machine code, on random
 input and on every entry of every archive, and compares results, memory and messages.
 It shows that a function does the same; any 32-bit Visual C++ will do.
 
@@ -40,8 +43,9 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 180 of 180 functions byte for byte the same (36315 bytes).
-- `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light also run the same.
+- `match.py`: 213 of 215 functions byte for byte the same (41508 bytes). Not yet:
+  `text_draw` (two registers the other way round) and `letter_get` (registers and the order of a few instructions).
+- `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers and the text log also run the same.
 
 ## What the original source looks like
 
@@ -55,7 +59,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
   functions of a file are in the order of their addresses.
 - It also depends on how many names were declared before (the order in which the two sides
   of a sum are taken, in steps of 16 names). So new declarations go into small headers
-  (`line.h`, `win.h`, `sys.h`, `effect.h`), and a file includes only what it needs.
+  (`line.h`, `win.h`, `sys.h`, `effect.h`, `font.h`), and a file includes only what it needs.
 
 ## Found on the way
 
@@ -67,6 +71,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
   in place of `&`, so it takes all.
 - `wave_shut_device` returns a value that is not set when no device is open.
 - `pal_fade_run` hands on a device context that is not set yet when waiting is off from the start.
+- The game takes only Japanese TrueType fonts, and asks again until there is one.
+- `layer_put` returns 1 when it draws nothing, and no set value after drawing.
 - `cd_exit` promises a result and gives none after closing.
 - `cd_watch` starts a track again through `g_cd_numbers`, although it already has the number
   from that table. It does no harm: from 2 on the table gives each number itself.

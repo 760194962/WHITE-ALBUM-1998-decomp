@@ -1,12 +1,13 @@
 /* Runs the functions of this folder side by side with the machine code of the user's own
  * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
  * Built and started by check.py (32-bit; the exe itself is never run).
- *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|light | check <WhiteAlb.exe> pak <file.pak> */
+ *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|light|font | check <WhiteAlb.exe> pak <file.pak> */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "wa.h"
 #include "effect.h"
+#include "font.h"
 #include "line.h"
 #include "sys.h"
 #include "win.h"
@@ -33,13 +34,6 @@ void f_423a90(void) {}
 void f_423b40(void) {}
 void f_423c30(void) {}
 void f_426060(int a, void *b) {}
-void font_set(char *name) {}
-void font_get(char *name) {}
-void font_ask(void) {}
-void f_42c900(int size) {}
-void f_42ca20(void) {}
-void f_42d850(void) {}
-void f_42d950(void) {}
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on) { return FALSE; }
 char *g_title = ""; HINSTANCE g_instance; LPSTR g_cmd_line; int g_show_cmd, g_started; HANDLE g_input_lock, g_pal_lock;
 int g_client_w, g_client_h, g_desktop_w, g_desktop_h, g_desk_w, g_desk_h, g_frame_w, g_frame_h, g_caption_h, g_win_style, g_menu_id;
@@ -62,7 +56,37 @@ BYTE g_clear_colour; HGLOBAL g_screen_mem; BYTE *g_screen, *g_back; HGLOBAL g_ba
 int g_clip_x0, g_clip_y0, g_clip_x1, g_clip_y1; BYTE g_bmi_data[552]; void *g_bmi;
 HPALETTE g_hpal; int g_pal_animate, g_pal_state, g_no_wait; int g_syscolour_n[20]; COLORREF g_syscolour[20]; PALETTEENTRY g_pal[256], g_pal_base[256], g_pal_next[256], g_pal_from[256]; BYTE g_pal_mask[256];
 
+char g_font_name[32], *g_font_list; int g_font_n, g_font_on, g_font_size, g_font_descent; HGDIOBJ g_font_old;
+HGLOBAL g_log_mem, g_log_index_mem; BYTE *g_log, *g_log_p; int *g_log_index; UINT g_log_n; int g_log_max, g_log_room;
+int g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y, g_log_named, g_467dfc, g_471338;
+MAT2 g_letter_matrix; BYTE g_letter_bits[5000], g_letter[5000]; GLYPHMETRICS g_letter_metrics;
+
 /* The original */
+#define o_font_exists  ((int (*)(void))0x42c770)
+#define o_font_size    ((void (*)(int))0x42c900)
+#define o_font_free    ((void (*)(void))0x42ca20)
+#define o_text_draw    ((void (*)(BYTE *, int, int, int, int, int, Layer *, int))0x42ca70)
+#define o_log_clear    ((void (*)(void))0x42d850)
+#define o_log_alloc    ((void (*)(int, int))0x42d880)
+#define o_log_free     ((void (*)(void))0x42d950)
+#define o_log_letter   ((void (*)(int, int, int, int, int))0x42d980)
+#define o_log_number   ((void (*)(UINT))0x42db10)
+#define o_log_page     ((void (*)(void))0x42dd90)
+#define o_log_text     ((BYTE *(*)(int))0x42de40)
+#define o_box_set      ((void (*)(TextBox *, int, int, int, int, int, int))0x42ec60)
+#define o_box_reset    ((void (*)(TextBox *, int, int, int, int, int, int, int, int))0x42ecc0)
+#define o_box_colour   ((void (*)(TextBox *, int))0x42edb0)
+#define o_box_shade    ((void (*)(TextBox *, int))0x42ede0)
+#define o_number_read  ((int (*)(BYTE *, int *))0x42ee10)
+#define o_letter_get   ((WORD *(*)(UINT, int *, int *))0x42f030)
+#define o_sign_draw    ((void (*)(WORD *, int, int, int, int, int, int, int, Layer *, int))0x42f1a0)
+#define o_layer_init_n ((void (*)(Layer *, int))0x42f450)
+#define o_layer_alloc  ((void (*)(int, int, Layer *))0x42f470)
+#define o_layer_free_n ((void (*)(Layer *, int))0x42f500)
+#define o_layer_show_n ((void (*)(Layer *, int))0x42f5a0)
+#define o_layer_show   ((void (*)(Layer *))0x42f550)
+#define o_layer_clear  ((void (*)(Layer *))0x42f600)
+#define o_layer_put    ((int (*)(int, int, int, int, WORD *, int, Layer *))0x42f660)
 #define o_line_draw    ((void (*)(int, int, int, int, int))0x433050)
 #define o_box_draw     ((void (*)(int, int, int, int, int))0x4331e0)
 #define o_box_fill     ((void (*)(int, int, int, int, int))0x433240)
@@ -611,6 +635,172 @@ static void check_pak(char *pak)
     printf("%4d entries, ", n);
 }
 
+/* ---- the font, the text already read, the text window */
+static int same_layer(Layer *a, Layer *b)
+{
+    return a->on == b->on && a->x == b->x && a->y == b->y && a->w == b->w && a->h == b->h
+           && !a->data == !b->data && (!a->data || !memcmp(a->data, b->data, a->w * a->h + 4));
+}
+
+static int CALLBACK first_font(ENUMLOGFONT *lf, NEWTEXTMETRIC *tm, int type, LPARAM lp)
+{
+    if (!(type & TRUETYPE_FONTTYPE) || lf->elfLogFont.lfCharSet != SHIFTJIS_CHARSET || lf->elfLogFont.lfFaceName[0] == '@')
+        return 1;
+    strcpy((char *)lp, lf->elfLogFont.lfFaceName);
+    return 0;
+}
+
+static void both_fonts(char *name)
+{
+    memset(g_font_name, 0, 32); strcpy(g_font_name, name); memcpy(IMG(0x443fa0), g_font_name, 32);
+}
+
+static void check_font(void)
+{
+    static BYTE a[ROOM + 160 * 120 + ROOM], b[sizeof a], text[200], signs[4 + 24 * 24 * 10];
+    WNDCLASS wc;
+    TextBox  p, q;
+    Layer    l[4], m[4];
+    HDC      dc;
+    char     name[64], what[200];
+    BYTE    *s, *t;
+    WORD    *u, *v;
+    int      k, i, x, y, ox, oy, gx, gy, hx, hy, mode, size, colour, shade, letters = 0;
+
+    memcpy(&g_letter_matrix, IMG(0x444000), sizeof g_letter_matrix);
+    memset(&wc, 0, sizeof wc);
+    wc.style = CS_OWNDC;            /* as the game's: the font stays in the DC */
+    wc.lpfnWndProc = DefWindowProc; wc.hInstance = GetModuleHandle(NULL); wc.lpszClassName = "wa_check";
+    RegisterClass(&wc);
+    g_hwnd = *(HWND *)0x467da4 = CreateWindow("wa_check", "", WS_POPUP, 0, 0, 10, 10, NULL, NULL, wc.hInstance, NULL);
+
+    /* the log */
+    log_clear(); o_log_clear();
+    result(log_text(0) == 0 && o_log_text(0) == 0, "log_text without a log", "");
+    log_alloc(60000, 1000); o_log_alloc(60000, 1000);
+    x = y = colour = shade = 0; size = 24;
+    for (k = 0; k < 3000; k++) {
+        if (rnd(3) == 0) x = rnd(640);
+        if (rnd(5) == 0) y = rnd(480);
+        if (rnd(8) == 0) colour = rnd(256);
+        if (rnd(8) == 0) shade = rnd(256);
+        if (rnd(20) == 0) size = rnd(60);
+        g_467dfc = IMG32(0x467dfc) = rnd(2); g_471338 = IMG32(0x471338) = rnd(200);
+        switch (rnd(12)) {
+        case 0: log_page(); o_log_page(); break;
+        case 1:
+            i = (rnd(1 << 20) << 12 | rnd(4096)) >> rnd(32);
+            log_number(i); o_log_number(i); break;
+        default: log_letter(size, colour, shade, x, y); o_log_letter(size, colour, shade, x, y);
+        }
+        i = rnd(g_log_n + 3);
+        s = log_text(i); t = o_log_text(i);
+        sprintf(what, "step %d", k);
+        result(g_log_p - g_log == IMG32(0x467dc8) - IMG32(0x474390) && !memcmp(g_log, *(BYTE **)0x474390, g_log_p - g_log)
+               && g_log_n == *(UINT *)0x4712f8 && !memcmp(g_log_index, *(int **)0x474314, 4 * (g_log_n + 1))
+               && g_log_max == IMG32(0x467e14) && g_log_room == IMG32(0x472ae8)
+               && g_log_size == IMG32(0x464b88) && g_log_colour == IMG32(0x464ba8) && g_log_shade == IMG32(0x464ba4)
+               && g_log_x == IMG32(0x462468) && g_log_y == IMG32(0x46246c) && g_log_named == IMG32(0x462470)
+               && (s ? s - g_log == t - *(BYTE **)0x474390 : !t), "log", what);
+    }
+    log_free(); o_log_free();
+    result(!g_log && !IMG32(0x474390) && !g_log_index && !IMG32(0x474314), "log_free", "");
+
+    /* a font this machine has, and one that it does not have */
+    both_fonts("no such font");
+    result(font_exists() == 0 && o_font_exists() == 0, "font_exists, without it", "");
+    name[0] = 0;
+    dc = GetDC(g_hwnd);
+    EnumFontFamilies(dc, NULL, (FONTENUMPROC)first_font, (LPARAM)name);
+    ReleaseDC(g_hwnd, dc);
+    result(name[0] != 0, "a Japanese TrueType font on this machine", "");
+    if (!name[0]) return;
+    both_fonts(name);
+    result(font_exists() == 1 && o_font_exists() == 1, "font_exists", name);
+
+    /* numbers, windows */
+    for (k = 0; k < 20000; k++) {
+        for (i = rnd(12), x = 0; x < i; x++) text[x] = (BYTE)('0' + rnd(10));
+        text[i] = (BYTE)rnd(256); text[i + 1] = 0;
+        result(number_read(text, &x) == o_number_read(text, &y) && x == y, "number_read", (char *)text);
+        i = (int)rnd(400) - 70;
+        for (x = 0; x < sizeof p; x++) ((BYTE *)&p)[x] = (BYTE)rnd(256);
+        q = p;
+        if (k & 1) { box_colour(&p, i); o_box_colour(&q, i); } else { box_shade(&p, i); o_box_shade(&q, i); }
+        result(!memcmp(&p, &q, sizeof p), "box_colour, box_shade", "");
+    }
+#define OR(n) (rnd(3) ? (int)rnd(n) : -1)
+    for (k = 0; k < 60; k++) {
+        int c[8];
+        for (i = 0; i < 8; i++) c[i] = OR(640);
+        for (x = 0; x < sizeof p; x++) ((BYTE *)&p)[x] = (BYTE)rnd(256);
+        p.size0 = 10 + rnd(50);
+        q = p;
+        if (k & 1) { box_set(&p, c[0], c[1], c[2], c[3], c[4], c[5]); o_box_set(&q, c[0], c[1], c[2], c[3], c[4], c[5]); }
+        else {
+            if (c[0] >= 0) c[0] = 10 + c[0] % 60;
+            box_reset(&p, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]); o_box_reset(&q, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
+        }
+        result(!memcmp(&p, &q, sizeof p) && g_font_size == IMG32(0x471344) && g_font_descent == IMG32(0x474324)
+               && g_font_new == IMG32(0x4684fc), "box_set, box_reset", "");
+    }
+
+    /* letters, signs, layers */
+    for (i = 0; i < sizeof a; i++) a[i] = b[i] = (BYTE)rnd(256);
+    g_screen = a + ROOM; *(BYTE **)0x46b1b0 = b + ROOM;
+    g_screen_w = IMG32(0x472ad8) = 160; g_screen_h = IMG32(0x472ae4) = 120;
+    g_clip_x0 = IMG32(0x468224) = 0; g_clip_x1 = IMG32(0x467dc0) = 159;
+    g_clip_y0 = IMG32(0x468220) = 0; g_clip_y1 = IMG32(0x467db8) = 119;
+    ((WORD *)signs)[0] = 24; ((WORD *)signs)[1] = 240;
+    for (i = 4; i < sizeof signs; i++) signs[i] = (BYTE)rnd(2);
+    memset(l, 0, sizeof l); memset(m, 0, sizeof m);
+    layer_init_n(l, 4); o_layer_init_n(m, 4);
+    for (k = 0; k < 6000; k++) {
+        i = rnd(4);
+        if (rnd(10) == 0 || !l[i].data) {
+            x = 1 + rnd(150); y = 1 + rnd(100);
+            layer_alloc(x, y, l + i); o_layer_alloc(x, y, m + i);
+            l[i].on = m[i].on = rnd(3); l[i].x = m[i].x = (int)rnd(200) - 40; l[i].y = m[i].y = (int)rnd(160) - 40;
+        }
+        if (k % 200 == 0) { size = 8 + rnd(60); font_size(size); o_font_size(size); }
+        x = (int)rnd(240) - 60; y = (int)rnd(200) - 60; ox = (int)rnd(60) - 20; oy = (int)rnd(60) - 20;
+        mode = rnd(4); colour = rnd(256); shade = rnd(3) ? rnd(256) : 0;
+        sprintf(what, "step %d, %d,%d %d,%d colour %d shade %d mode %d size %d", k, x, y, ox, oy, colour, shade, mode, g_font_size);
+        switch (rnd(7)) {
+        case 0:
+            u = letter_get(gx = rnd(2) ? 0x8140 + rnd(0x1000) : 0x20 + rnd(0xc0), &gy, &hx);
+            v = o_letter_get(gx, &hy, &ox);
+            result(!u == !v && (!u || (gy == hy && hx == ox && !memcmp(u, v, 5000))), "letter_get", what);
+            if (u && u[1] > 4) letters++;
+            break;
+        case 1:
+            random_text(text, 12);
+            text_draw(text, x, y, (BYTE)colour, (BYTE)shade, size, l + i, mode);
+            o_text_draw(text, x, y, colour, shade, size, m + i, mode);
+            break;
+        case 2:
+            gx = rnd(12);
+            sign_draw((WORD *)signs, gx, x, y, ox, oy, (BYTE)colour, (BYTE)shade, l + i, mode);
+            o_sign_draw((WORD *)signs, gx, x, y, ox, oy, colour, shade, m + i, mode);
+            break;
+        case 3: layer_show_n(l, 4); o_layer_show_n(m, 4); break;
+        case 4: layer_show(l + i); o_layer_show(m + i); break;
+        case 5: layer_clear(l + i); o_layer_clear(m + i); break;
+        case 6:
+            gx = layer_put(x, y, ox, oy, (WORD *)signs, (BYTE)colour, l + i);
+            hx = o_layer_put(x, y, ox, oy, (WORD *)signs, colour, m + i);
+            break;
+        }
+        for (i = 0; i < 4 && same_layer(l + i, m + i); i++) ;
+        result(i == 4 && !memcmp(a, b, sizeof a), "text, signs, layers", what);
+    }
+    result(letters > 200, "letters seen", "");
+    layer_free_n(l, 4); o_layer_free_n(m, 4);
+    result(!l[0].data && !m[0].data && same_layer(l + 3, m + 3), "layer_free_n", "");
+    font_free(); o_font_free();
+    result(!g_font_on && !IMG32(0x46245c), "font_free", "");
+}
+
 int main(int argc, char **argv)
 {
     if (!GetEnvironmentVariable("WA_CHECK_CHILD", NULL, 0))
@@ -631,6 +821,8 @@ int main(int argc, char **argv)
         check_effect();
     else if (!strcmp(argv[2], "light"))
         check_light();
+    else if (!strcmp(argv[2], "font"))
+        check_font();
     else
         check_pak(argv[3]);
     printf("%d comparisons, %d different\n", g_done, g_bad);

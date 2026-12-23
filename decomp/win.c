@@ -74,13 +74,6 @@
 // SYMBOL 0x423B40 f_423b40
 // SYMBOL 0x423C30 f_423c30
 // SYMBOL 0x426060 f_426060
-// SYMBOL 0x42C540 font_set
-// SYMBOL 0x42C560 font_get
-// SYMBOL 0x42C580 font_ask
-// SYMBOL 0x42C900 f_42c900
-// SYMBOL 0x42CA20 f_42ca20
-// SYMBOL 0x42D850 f_42d850
-// SYMBOL 0x42D950 f_42d950
 
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on);
 void exit(int code);
@@ -122,10 +115,10 @@ void f_426060(int a, void *b);
 void font_set(char *name);
 void font_get(char *name);
 void font_ask(void);
-void f_42c900(int size);
-void f_42ca20(void);
-void f_42d850(void);
-void f_42d950(void);
+void font_size(int size);
+void font_free(void);
+void log_clear(void);
+void log_free(void);
 void wave_init(void);
 
 /* Names in the registry */
@@ -181,7 +174,7 @@ void settings_load(void)
 
     if (reg_get_str(REG_KEY, "font_name", font) == 0) {
         font_set(font);
-        f_42c900(24);
+        font_size(24);
     }
     if (reg_get_int(REG_KEY, "window_size", &size) == 0)
         win_set_size(size);
@@ -258,7 +251,7 @@ void window_create(HWND w, WPARAM wp, LPARAM lp)
     pal_init(dc);
     ReleaseDC(g_hwnd, dc);
     g_font_new = 0;
-    f_42d850();
+    log_clear();
     g_467dac = 0;
     g_472b90 = 0;
     display_start();
@@ -281,8 +274,8 @@ void window_destroy(WPARAM wp, LPARAM lp)
     if (g_started) {
         display_restore();
         game_leave();
-        f_42ca20();
-        f_42d950();
+        font_free();
+        log_free();
         screen_free();
         back_free();
         pak_close();
