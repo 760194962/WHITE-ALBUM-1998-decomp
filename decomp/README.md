@@ -13,15 +13,16 @@ turns into the same bytes as in the exe.
 | `pak.c` | 10 | loose files, `.pak` archives, LZSS |
 | `pict.c` | 10 | pictures with their place on the screen, loaded data files |
 | `cd.c` | 18 | CD music, its volume |
-| `screen.c` | 18 | the 8-bit screen and its second copy, clipping, drawing pictures (24 ways), output to the window, data files again |
+| `screen.c` | 24 | the 8-bit screen and its second copy, clipping, drawing pictures (24 ways), zoom, mosaic, waves, output to the window, data files again |
 | `palette.c` | 23 | the 256-colour palette, `.c16` files, fades |
 | `wave.c` | 17 | sound effects, volume |
 | `sys.c` | 33 | random numbers, clock, timers, copying, registry, tables that turn colours into steps of light, numbered file names |
+| `effect.c` | 1 | picks one of those effects |
 | `clip.c` | 2 | cutting lines to the clip rectangle |
 | `input.c` | 12 | keys and mouse; lines and rectangles |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-172 of 1028 functions (the 1028 include the C library).
+179 of 1028 functions (the 1028 include the C library).
 
 ## Checking
 
@@ -39,8 +40,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 172 of 172 functions byte for byte the same (33243 bytes).
-- `check.py`: strings, archives (all 20), clock, pictures, lines and rectangles, tables of light also run the same.
+- `match.py`: 179 of 179 functions byte for byte the same (36254 bytes).
+- `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light also run the same.
 
 ## What the original source looks like
 
@@ -54,7 +55,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
   functions of a file are in the order of their addresses.
 - It also depends on how many names were declared before (the order in which the two sides
   of a sum are taken, in steps of 16 names). So new declarations go into small headers
-  (`line.h`, `win.h`, `sys.h`), and a file includes only what it needs.
+  (`line.h`, `win.h`, `sys.h`, `effect.h`), and a file includes only what it needs.
 
 ## Found on the way
 
@@ -72,6 +73,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 - `pict_draw` in one colour without a shape always draws colour 0 (`and` where `or` was meant).
 - `pict_draw` with a pattern and a table of 2 x 2 points, not transparent, crashes: a `push`
   without its `pop`.
+- `screen_zoom_out` steps by the width of the right side in the quarter to the left and below,
+  so that quarter fits only when the middle of the screen is the centre.
 - `line_pattern` from right to left writes until it crashes: the length stays negative.
 - `line_dither` has up and down the wrong way round; the game only draws level lines with it.
 - `input_take` clears the bit of the enter key where it means the space key.

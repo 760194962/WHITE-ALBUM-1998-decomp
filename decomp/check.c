@@ -1,11 +1,12 @@
 /* Runs the functions of this folder side by side with the machine code of the user's own
  * WhiteAlb.exe, loaded at its address, and compares results, memory and message boxes.
  * Built and started by check.py (32-bit; the exe itself is never run).
- *   check <WhiteAlb.exe> text|sys|files|draw|pict|light | check <WhiteAlb.exe> pak <file.pak> */
+ *   check <WhiteAlb.exe> text|sys|files|draw|pict|effect|light | check <WhiteAlb.exe> pak <file.pak> */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "wa.h"
+#include "effect.h"
 #include "line.h"
 #include "sys.h"
 #include "win.h"
@@ -72,6 +73,7 @@ HPALETTE g_hpal; int g_pal_animate, g_pal_state, g_no_wait; int g_syscolour_n[20
 #define o_line_dither  ((void (*)(int, int, int, int, BYTE *))0x433550)
 #define o_box_dither   ((void (*)(int, int, int, int, BYTE *))0x4337b0)
 #define o_line_point   ((int (*)(int, int, int, int, int *, int *, int))0x4337f0)
+#define o_screen_effect ((void (*)(int, int, int, int))0x42a8c0)
 #define o_pict_draw    ((int (*)(BYTE *, int, int, int, int, int, int, int, BYTE *, int, int, BYTE *, int))0x433ef0)
 #define o_line_clip    ((int (*)(int *, int *, int *, int *))0x42b630)
 #define o_light_init   ((void (*)(BYTE *))0x437990)
@@ -414,6 +416,44 @@ static void check_pict(void)
     result(n == 38, "ways of drawing seen", "");        /* 2 x 2 x 2 x 5, less case 13 twice */
 }
 
+/* ---- changes of the whole picture */
+#define FULL (640 * 480)
+
+static void check_effect(void)
+{
+    static BYTE a[2][ROOM + FULL + ROOM], b[2][ROOM + FULL + ROOM], noise[sizeof a[0] + 1000];
+    static const char *name[] = {"nothing", "screen_mosaic", "screen_zoom_in", "screen_shift", "screen_shift", "screen_zoom_out", "screen_wave", "screen_split"};
+    int  k, i, kind, n, x, y;
+    char what[100];
+
+    for (i = 0; i < sizeof noise; i++) noise[i] = (BYTE)rnd(256);
+    for (i = 0; i < 2; i++) { memcpy(a[i], noise, sizeof a[i]); memcpy(b[i], noise, sizeof b[i]); }
+    memcpy(g_sine, IMG(0x4446e0), sizeof g_sine);
+    g_screen = a[0] + ROOM; g_back = a[1] + ROOM;
+    *(BYTE **)0x46b1b0 = b[0] + ROOM; *(BYTE **)0x471340 = b[1] + ROOM;
+    g_screen_w = IMG32(0x472ad8) = 640; g_screen_h = IMG32(0x472ae4) = 480;
+    g_clip_x0 = IMG32(0x468224) = 0; g_clip_x1 = IMG32(0x467dc0) = 639;
+    g_clip_y0 = IMG32(0x468220) = 0; g_clip_y1 = IMG32(0x467db8) = 479;
+    for (k = 0; k < 4000; k++) {
+        g_clear_colour = *IMG(0x467da8) = (BYTE)(rnd(4) ? 0 : rnd(256));
+        kind = rnd(8);
+        n = rnd(300); x = rnd(8) ? rnd(640) : rnd(700); y = rnd(8) ? rnd(480) : rnd(500);
+        if (kind == 3 || kind == 4) { n = (int)rnd(1400) - 700; x = (int)rnd(1400) - 700; }
+        if (kind == 6) { x = rnd(20000); y = rnd(45); }
+        if (kind == 7) n = rnd(700);
+        sprintf(what, "%d, %d, %d", n, x, y);
+        screen_effect(kind, n, x, y);
+        o_screen_effect(kind, n, x, y);
+        result(!memcmp(a, b, sizeof a) && (g_screen == a[0] + ROOM) == (*(BYTE **)0x46b1b0 == b[0] + ROOM), name[kind], what);
+        if (k % 5 == 0)                     /* fresh pictures, or all ends in one colour */
+            for (i = 0; i < 2; i++) {
+                n = rnd(1000);
+                memcpy(a[i], noise + n, sizeof a[i]);
+                memcpy(b[i], noise + n, sizeof b[i]);
+            }
+    }
+}
+
 /* ---- tables of light, keys */
 static void check_light(void)
 {
@@ -588,6 +628,8 @@ int main(int argc, char **argv)
         check_draw();
     else if (!strcmp(argv[2], "pict"))
         check_pict();
+    else if (!strcmp(argv[2], "effect"))
+        check_effect();
     else if (!strcmp(argv[2], "light"))
         check_light();
     else

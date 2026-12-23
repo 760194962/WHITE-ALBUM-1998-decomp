@@ -1,5 +1,7 @@
 /* The 8-bit screen the game draws on */
 #include "wa.h"
+#include "effect.h"
+#include "line.h"
 
 // SYMBOL 0x464ED4 g_frame_last
 // SYMBOL 0x467DA4 g_hwnd
@@ -1606,5 +1608,981 @@ void back_free(void)
         GlobalFree(g_back_mem);
         g_back_mem = 0;
         g_back = 0;
+    }
+}
+
+/* From here to screen_split: g_back goes to the screen in a changed form. */
+
+/* Enlarged around x, y: n 0 as it is .. 255 only that point */
+// FUNCTION 0x434CB0
+void screen_zoom_in(UINT n, UINT x, UINT y)
+{
+    UINT  left, right, above, below, step_left, step_right, step_above, step_below;
+    BYTE *src, *dst;
+
+    if (g_screen && g_back) {
+        y = g_screen_h - y - 1;
+        if (x < g_screen_w && y < g_screen_h) {
+            left = x + 1;
+            right = g_screen_w - x;
+            below = y + 1;
+            above = g_screen_h - y;
+            if (n > 255)
+                n = 255;
+            step_left = left - ((left * n) >> 8);
+            step_right = right - ((right * n) >> 8);
+            step_below = below - ((below * n) >> 8);
+            step_above = above - ((above * n) >> 8);
+            dst = g_screen + y * g_screen_w + x;
+            src = g_back + y * g_screen_w + x;
+            __asm {         /* right and above */
+                mov  ecx, above
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  eax, g_screen_w
+                mov  ebx, above
+            row1:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, right
+                mov  ecx, edx
+                xor  ebx, ebx
+            point1:
+                mov  al, [esi]
+                mov  [edi], al
+                inc  edi
+                add  ebx, step_right
+                cmp  ebx, edx
+                jl   next1
+                sub  ebx, edx
+                inc  esi
+            next1:
+                loop point1
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                add  edi, eax
+                pop  esi
+                add  edx, step_above
+                cmp  edx, ebx
+                jl   end1
+                sub  edx, ebx
+                add  esi, eax
+            end1:
+                pop  ecx
+                loop row1
+            }
+            __asm {         /* right and below */
+                mov  ecx, below
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  eax, g_screen_w
+                mov  ebx, below
+            row2:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, right
+                mov  ecx, edx
+                xor  ebx, ebx
+            point2:
+                mov  al, [esi]
+                mov  [edi], al
+                inc  edi
+                add  ebx, step_right
+                cmp  ebx, edx
+                jl   next2
+                sub  ebx, edx
+                inc  esi
+            next2:
+                loop point2
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                sub  edi, eax
+                pop  esi
+                add  edx, step_below
+                cmp  edx, ebx
+                jl   end2
+                sub  edx, ebx
+                sub  esi, eax
+            end2:
+                pop  ecx
+                loop row2
+            }
+            __asm {         /* left and above */
+                mov  ecx, above
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  eax, g_screen_w
+                mov  ebx, above
+            row3:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, left
+                mov  ecx, edx
+                xor  ebx, ebx
+            point3:
+                mov  al, [esi]
+                mov  [edi], al
+                dec  edi
+                add  ebx, step_left
+                cmp  ebx, edx
+                jl   next3
+                sub  ebx, edx
+                dec  esi
+            next3:
+                loop point3
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                add  edi, eax
+                pop  esi
+                add  edx, step_above
+                cmp  edx, ebx
+                jl   end3
+                sub  edx, ebx
+                add  esi, eax
+            end3:
+                pop  ecx
+                loop row3
+            }
+            __asm {         /* left and below */
+                mov  ecx, below
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  eax, g_screen_w
+                mov  ebx, below
+            row4:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, left
+                mov  ecx, edx
+                xor  ebx, ebx
+            point4:
+                mov  al, [esi]
+                mov  [edi], al
+                dec  edi
+                add  ebx, step_left
+                cmp  ebx, edx
+                jl   next4
+                sub  ebx, edx
+                dec  esi
+            next4:
+                loop point4
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                sub  edi, eax
+                pop  esi
+                add  edx, step_below
+                cmp  edx, ebx
+                jl   end4
+                sub  edx, ebx
+                sub  esi, eax
+            end4:
+                pop  ecx
+                loop row4
+            }
+        }
+    }
+}
+
+/* Made smaller around x, y: to a (1 + n / 32)th. Left and below it takes the steps of the
+ * right side, so that quarter is cut off or too wide unless x is in the middle. */
+// FUNCTION 0x434EA0
+void screen_zoom_out(UINT n, UINT x, UINT y)
+{
+    UINT  left, right, above, below, step_left, step_right, step_above, step_below, whole;
+    BYTE *src, *dst;
+
+    if (g_screen && g_back) {
+        y = g_screen_h - y - 1;
+        if (x < g_screen_w && y < g_screen_h) {
+            screen_clear();
+            left = x + 1;
+            right = g_screen_w - x;
+            below = y + 1;
+            above = g_screen_h - y;
+            if (n > 255)
+                n = 255;
+            whole = n >> 5;
+            n &= 31;
+            step_left = whole * left + ((left * n) >> 5);
+            step_right = whole * right + ((right * n) >> 5);
+            step_below = whole * below + ((below * n) >> 5);
+            step_above = whole * above + ((above * n) >> 5);
+            dst = g_screen + y * g_screen_w + x;
+            src = g_back + y * g_screen_w + x;
+            __asm {         /* right and above */
+                mov  esi, src
+                mov  edi, dst
+                mov  ebx, above
+                mov  ecx, ebx
+                mov  edx, g_screen_w
+                xor  eax, eax
+            row1:
+                push ecx
+                push esi
+                push edi
+                push ebx
+                push edx
+                push eax
+                mov  ebx, right
+                mov  ecx, ebx
+                xor  edx, edx
+            point1:
+                mov  al, [esi]
+                mov  [edi], al
+                inc  edi
+                inc  esi
+                add  edx, step_right
+                cmp  edx, ebx
+                jl   next1
+            over1:
+                sub  edx, ebx
+                inc  esi
+                dec  ecx
+                cmp  edx, ebx
+                jge  over1
+            next1:
+                dec  ecx
+                cmp  ecx, 0
+                jle  end1
+                jmp  point1
+            end1:
+                pop  eax
+                pop  edx
+                pop  ebx
+                pop  edi
+                pop  esi
+                pop  ecx
+                add  edi, edx
+                add  esi, edx
+                add  eax, step_above
+                cmp  eax, ebx
+                jl   next_row1
+            over_row1:
+                sub  eax, ebx
+                add  esi, edx
+                dec  ecx
+                cmp  eax, ebx
+                jge  over_row1
+            next_row1:
+                dec  ecx
+                cmp  ecx, 0
+                jle  done1
+                jmp  row1
+            done1:
+            }
+            __asm {         /* right and below */
+                mov  esi, src
+                mov  edi, dst
+                mov  ebx, below
+                mov  ecx, ebx
+                mov  edx, g_screen_w
+                xor  eax, eax
+            row2:
+                push ecx
+                push esi
+                push edi
+                push ebx
+                push edx
+                push eax
+                mov  ebx, right
+                mov  ecx, ebx
+                xor  edx, edx
+            point2:
+                mov  al, [esi]
+                mov  [edi], al
+                inc  edi
+                inc  esi
+                add  edx, step_right
+                cmp  edx, ebx
+                jl   next2
+            over2:
+                sub  edx, ebx
+                inc  esi
+                dec  ecx
+                cmp  edx, ebx
+                jge  over2
+            next2:
+                dec  ecx
+                cmp  ecx, 0
+                jle  end2
+                jmp  point2
+            end2:
+                pop  eax
+                pop  edx
+                pop  ebx
+                pop  edi
+                pop  esi
+                pop  ecx
+                sub  edi, edx
+                sub  esi, edx
+                add  eax, step_below
+                cmp  eax, ebx
+                jl   next_row2
+            over_row2:
+                sub  eax, ebx
+                sub  esi, edx
+                dec  ecx
+                cmp  eax, ebx
+                jge  over_row2
+            next_row2:
+                dec  ecx
+                cmp  ecx, 0
+                jle  done2
+                jmp  row2
+            done2:
+            }
+            __asm {         /* left and above */
+                mov  esi, src
+                mov  edi, dst
+                mov  ebx, above
+                mov  ecx, ebx
+                mov  edx, g_screen_w
+                xor  eax, eax
+            row3:
+                push ecx
+                push esi
+                push edi
+                push ebx
+                push edx
+                push eax
+                mov  ebx, left
+                mov  ecx, ebx
+                xor  edx, edx
+            point3:
+                mov  al, [esi]
+                mov  [edi], al
+                dec  edi
+                dec  esi
+                add  edx, step_left
+                cmp  edx, ebx
+                jl   next3
+            over3:
+                sub  edx, ebx
+                dec  esi
+                dec  ecx
+                cmp  edx, ebx
+                jge  over3
+            next3:
+                dec  ecx
+                cmp  ecx, 0
+                jle  end3
+                jmp  point3
+            end3:
+                pop  eax
+                pop  edx
+                pop  ebx
+                pop  edi
+                pop  esi
+                pop  ecx
+                add  edi, edx
+                add  esi, edx
+                add  eax, step_above
+                cmp  eax, ebx
+                jl   next_row3
+            over_row3:
+                sub  eax, ebx
+                add  esi, edx
+                dec  ecx
+                cmp  eax, ebx
+                jge  over_row3
+            next_row3:
+                dec  ecx
+                cmp  ecx, 0
+                jle  done3
+                jmp  row3
+            done3:
+            }
+            __asm {         /* left and below */
+                mov  esi, src
+                mov  edi, dst
+                mov  ebx, below
+                mov  ecx, ebx
+                mov  edx, g_screen_w
+                xor  eax, eax
+            row4:
+                push ecx
+                push esi
+                push edi
+                push ebx
+                push edx
+                push eax
+                mov  ebx, right
+                mov  ecx, ebx
+                xor  edx, edx
+            point4:
+                mov  al, [esi]
+                mov  [edi], al
+                dec  edi
+                dec  esi
+                add  edx, step_right
+                cmp  edx, ebx
+                jl   next4
+            over4:
+                sub  edx, ebx
+                dec  esi
+                dec  ecx
+                cmp  edx, ebx
+                jge  over4
+            next4:
+                dec  ecx
+                cmp  ecx, 0
+                jle  end4
+                jmp  point4
+            end4:
+                pop  eax
+                pop  edx
+                pop  ebx
+                pop  edi
+                pop  esi
+                pop  ecx
+                sub  edi, edx
+                sub  esi, edx
+                add  eax, step_below
+                cmp  eax, ebx
+                jl   next_row4
+            over_row4:
+                sub  eax, ebx
+                sub  esi, edx
+                dec  ecx
+                cmp  eax, ebx
+                jge  over_row4
+            next_row4:
+                dec  ecx
+                cmp  ecx, 0
+                jle  done4
+                jmp  row4
+            done4:
+            }
+        }
+    }
+}
+
+/* In blocks that grow around x, y: n 0 single points .. 255 */
+// FUNCTION 0x435120
+void screen_mosaic(UINT n, UINT x, UINT y)
+{
+    UINT  left, right, above, below, step_left, step_right, step_above, step_below, run_x, run_y;
+    BYTE *src, *dst;
+
+    if (g_screen && g_back) {
+        y = g_screen_h - y - 1;
+        if (x < g_screen_w && y < g_screen_h) {
+            left = x + 1;
+            right = g_screen_w - x;
+            below = y + 1;
+            above = g_screen_h - y;
+            if (n > 255)
+                n = 255;
+            step_left = left - ((left * n) >> 8);
+            step_right = right - ((right * n) >> 8);
+            step_below = below - ((below * n) >> 8);
+            step_above = above - ((above * n) >> 8);
+            dst = g_screen + y * g_screen_w + x;
+            src = g_back + y * g_screen_w + x;
+            __asm {         /* right and above */
+                mov  ecx, above
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  run_y, 0
+                mov  eax, g_screen_w
+                mov  ebx, above
+            row1:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, right
+                mov  ecx, edx
+                xor  ebx, ebx
+                mov  run_x, 0
+            point1:
+                mov  al, [esi]
+                mov  [edi], al
+                inc  edi
+                inc  run_x
+                add  ebx, step_right
+                cmp  ebx, edx
+                jl   next1
+                sub  ebx, edx
+                add  esi, run_x
+                mov  run_x, 0
+            next1:
+                loop point1
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                add  edi, eax
+                pop  esi
+                inc  run_y
+                add  edx, step_above
+                cmp  edx, ebx
+                jl   end1
+                sub  edx, ebx
+                mov  ecx, run_y
+            line1:
+                add  esi, eax
+                loop line1
+                mov  run_y, 0
+            end1:
+                pop  ecx
+                loop row1
+            }
+            __asm {         /* right and below */
+                mov  ecx, below
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  run_y, 0
+                mov  eax, g_screen_w
+                mov  ebx, below
+            row2:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, right
+                mov  ecx, edx
+                xor  ebx, ebx
+                mov  run_x, 0
+            point2:
+                mov  al, [esi]
+                mov  [edi], al
+                inc  edi
+                inc  run_x
+                add  ebx, step_right
+                cmp  ebx, edx
+                jl   next2
+                sub  ebx, edx
+                add  esi, run_x
+                mov  run_x, 0
+            next2:
+                loop point2
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                sub  edi, eax
+                pop  esi
+                inc  run_y
+                add  edx, step_below
+                cmp  edx, ebx
+                jl   end2
+                sub  edx, ebx
+                mov  ecx, run_y
+            line2:
+                sub  esi, eax
+                loop line2
+                mov  run_y, 0
+            end2:
+                pop  ecx
+                loop row2
+            }
+            __asm {         /* left and above */
+                mov  ecx, above
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  run_y, 0
+                mov  eax, g_screen_w
+                mov  ebx, above
+            row3:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, left
+                mov  ecx, edx
+                xor  ebx, ebx
+                mov  run_x, 0
+            point3:
+                mov  al, [esi]
+                mov  [edi], al
+                dec  edi
+                inc  run_x
+                add  ebx, step_left
+                cmp  ebx, edx
+                jl   next3
+                sub  ebx, edx
+                sub  esi, run_x
+                mov  run_x, 0
+            next3:
+                loop point3
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                add  edi, eax
+                pop  esi
+                inc  run_y
+                add  edx, step_above
+                cmp  edx, ebx
+                jl   end3
+                sub  edx, ebx
+                mov  ecx, run_y
+            line3:
+                add  esi, eax
+                loop line3
+                mov  run_y, 0
+            end3:
+                pop  ecx
+                loop row3
+            }
+            __asm {         /* left and below */
+                mov  ecx, below
+                mov  esi, src
+                mov  edi, dst
+                xor  edx, edx
+                mov  run_y, 0
+                mov  eax, g_screen_w
+                mov  ebx, below
+            row4:
+                push ecx
+                push esi
+                push edi
+                push edx
+                push eax
+                push ebx
+                mov  edx, left
+                mov  ecx, edx
+                xor  ebx, ebx
+                mov  run_x, 0
+            point4:
+                mov  al, [esi]
+                mov  [edi], al
+                dec  edi
+                inc  run_x
+                add  ebx, step_left
+                cmp  ebx, edx
+                jl   next4
+                sub  ebx, edx
+                sub  esi, run_x
+                mov  run_x, 0
+            next4:
+                loop point4
+                pop  ebx
+                pop  eax
+                pop  edx
+                pop  edi
+                sub  edi, eax
+                pop  esi
+                inc  run_y
+                add  edx, step_below
+                cmp  edx, ebx
+                jl   end4
+                sub  edx, ebx
+                mov  ecx, run_y
+            line4:
+                sub  esi, eax
+                loop line4
+                mov  run_y, 0
+            end4:
+                pop  ecx
+                loop row4
+            }
+        }
+    }
+}
+
+/* Moved by x, y; black where nothing comes in */
+// FUNCTION 0x4353B0
+void screen_shift(int x, int y)
+{
+    int   cols, rows, dx0, dy0, sx, sy;
+    BYTE *src, *dst;
+
+    if (g_screen && g_back) {
+        if (x < g_screen_w && x > -g_screen_w && y < g_screen_h && y > -g_screen_h) {
+            if (x < 0)
+                box_fill(x + g_screen_w, 0, g_screen_w - 1, g_screen_h - 1, 0);
+            else if (x > 0)
+                box_fill(0, 0, x - 1, g_screen_h - 1, 0);
+            if (y < 0)
+                box_fill(0, y + g_screen_h, g_screen_w - 1, g_screen_h - 1, 0);
+            else if (y > 0)
+                box_fill(0, 0, g_screen_w - 1, y - 1, 0);
+            dx0 = x;
+            dy0 = -y;           /* the bottom line comes first */
+            if (dx0 < 0) {
+                cols = dx0 + g_screen_w;
+                dx0 = 0;
+            } else
+                cols = g_screen_w - dx0;
+            if (dy0 < 0) {
+                rows = dy0 + g_screen_h;
+                dy0 = 0;
+            } else
+                rows = g_screen_h - dy0;
+            sx = x < 0 ? -x : 0;
+            sy = -y < 0 ? -(-y) : 0;
+            dst = g_screen + dy0 * g_screen_w + dx0;
+            src = g_back + sy * g_screen_w + sx;
+            __asm {
+                pushf
+                cld
+                mov  edi, dst
+                mov  esi, src
+                mov  ecx, rows
+                mov  edx, g_screen_w
+                mov  ebx, cols
+                mov  eax, edx
+                sub  eax, ebx
+            row:
+                push ecx
+                mov  ecx, ebx
+                shr  ecx, 2
+                jz   bytes
+                rep  movsd
+            bytes:
+                mov  ecx, ebx
+                and  ecx, 3
+                jz   end
+                rep  movsb
+            end:
+                pop  ecx
+                add  edi, eax
+                add  esi, eax
+                dec  ecx
+                jz   done
+                jmp  row
+            done:
+                popf
+            }
+        } else
+            screen_clear();
+    }
+}
+
+/* In waves: n 0 the lowest .. 255 the highest, waves 1..40 on the screen, t: time */
+// FUNCTION 0x435530
+void screen_wave(UINT n, UINT waves, int t)
+{
+    int   i, phase, step, amp;
+    int   ofs[480];
+    BYTE *src, *dst;
+
+    if (g_screen && g_back) {
+        phase = t * 2 % 5760;
+        if (waves <= 0)
+            waves = 1;
+        else if (waves >= 40)
+            waves = 40;
+        step = 5760 / (620 / waves);
+        if (n <= 0)
+            n = 0;
+        else if (n >= 256)
+            n = 255;
+        amp = sine(90) / (n * 2 + 2);
+        for (i = 0; i < 480; i++) {
+            ofs[i] = sine(phase >> 4) / amp;
+            if (ofs[i] > 640)
+                ofs[i] = 640;
+            else if (ofs[i] < -640)
+                ofs[i] = -640;
+            phase += step;
+            if (phase >= 5760)
+                phase -= 5760;
+        }
+        dst = g_screen;
+        src = g_back;
+        __asm {
+                pushf
+                cld
+                mov  edi, dst
+                mov  esi, src
+                lea  ebx, ofs
+                mov  ecx, 480
+            row:
+                push ecx
+                mov  ecx, [ebx]
+                cmp  ecx, 0
+                jl   to_left
+                mov  edx, ecx
+                xor  eax, eax
+                shr  ecx, 2
+                jz   black1
+                rep  stosd
+            black1:
+                and  edx, 3
+                jz   pict1
+                mov  ecx, edx
+                rep  stosb
+            pict1:
+                mov  eax, [ebx]
+                mov  ecx, 640
+                sub  ecx, eax
+                mov  edx, ecx
+                shr  ecx, 2
+                jz   bytes1
+                rep  movsd
+            bytes1:
+                and  edx, 3
+                jz   end1
+                mov  ecx, edx
+                rep  movsb
+            end1:
+                add  esi, [ebx]
+                jmp  next
+            to_left:
+                neg  ecx
+                add  esi, ecx
+                mov  eax, 640
+                sub  eax, ecx
+                mov  ecx, eax
+                mov  edx, ecx
+                shr  ecx, 2
+                jz   bytes2
+                rep  movsd
+            bytes2:
+                and  edx, 3
+                jz   black2
+                mov  ecx, edx
+                rep  movsb
+            black2:
+                mov  ecx, [ebx]
+                neg  ecx
+                mov  edx, ecx
+                xor  eax, eax
+                shr  ecx, 2
+                jz   rest2
+                rep  stosd
+            rest2:
+                and  edx, 3
+                jz   next
+                mov  ecx, edx
+                rep  stosb
+            next:
+                add  ebx, 4
+                pop  ecx
+                loop row
+                popf
+        }
+    }
+}
+
+/* Every other line n points to the right, those between to the left */
+// FUNCTION 0x4356C0
+void screen_split(UINT n)
+{
+    int   i;
+    int   ofs[480];
+    BYTE *src, *dst;
+
+    if (g_screen && g_back) {
+        if (n > 640)
+            n = 640;
+        for (i = 0; i < 480; i += 2) {
+            ofs[i] = n;
+            ofs[i + 1] = -(int)n;
+        }
+        dst = g_screen;
+        src = g_back;
+        __asm {
+                pushf
+                cld
+                mov  edi, dst
+                mov  esi, src
+                lea  ebx, ofs
+                mov  ecx, 480
+            row:
+                push ecx
+                mov  ecx, [ebx]
+                cmp  ecx, 0
+                jl   to_left
+                mov  edx, ecx
+                xor  eax, eax
+                shr  ecx, 2
+                jz   black1
+                rep  stosd
+            black1:
+                and  edx, 3
+                jz   pict1
+                mov  ecx, edx
+                rep  stosb
+            pict1:
+                mov  eax, [ebx]
+                mov  ecx, 640
+                sub  ecx, eax
+                mov  edx, ecx
+                shr  ecx, 2
+                jz   bytes1
+                rep  movsd
+            bytes1:
+                and  edx, 3
+                jz   end1
+                mov  ecx, edx
+                rep  movsb
+            end1:
+                add  esi, [ebx]
+                jmp  next
+            to_left:
+                neg  ecx
+                add  esi, ecx
+                mov  eax, 640
+                sub  eax, ecx
+                mov  ecx, eax
+                mov  edx, ecx
+                shr  ecx, 2
+                jz   bytes2
+                rep  movsd
+            bytes2:
+                and  edx, 3
+                jz   black2
+                mov  ecx, edx
+                rep  movsb
+            black2:
+                mov  ecx, [ebx]
+                neg  ecx
+                mov  edx, ecx
+                xor  eax, eax
+                shr  ecx, 2
+                jz   rest2
+                rep  stosd
+            rest2:
+                and  edx, 3
+                jz   next
+                mov  ecx, edx
+                rep  stosb
+            next:
+                add  ebx, 4
+                pop  ecx
+                loop row
+                popf
+        }
     }
 }
