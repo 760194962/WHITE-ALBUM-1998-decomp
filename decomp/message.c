@@ -17,8 +17,8 @@ typedef struct {
 extern MAT2         g_letter_matrix;
 extern BYTE         g_letter_bits[5000];
 extern Letter       g_letter;
-extern GLYPHMETRICS g_letter_metrics;
 extern int          g_font_descent;
+extern GLYPHMETRICS g_letter_metrics;
 
 /* -1 leaves a value as it is */
 // FUNCTION 0x42EC60
@@ -163,7 +163,7 @@ WORD *letter_get(UINT code, int *x, int *y)
     HDC   dc;
     char *s;
     BYTE *d;
-    int   i, j, k, c, w, h, bytes, rest, skip;
+    int   i, j, k, c, w, h, bytes, rest, skip, ox, oy, *px;
     DWORD n;
 
     dc = GetDC(g_hwnd);
@@ -175,12 +175,13 @@ WORD *letter_get(UINT code, int *x, int *y)
     s = (char *)g_letter_bits;
     GetGlyphOutline(dc, code, GGO_BITMAP, &g_letter_metrics, n, g_letter_bits, &g_letter_matrix);
     w = g_letter_metrics.gmBlackBoxX;
+    ox = g_letter_metrics.gmptGlyphOrigin.x;
     h = g_letter_metrics.gmBlackBoxY;
-    *x = g_letter_metrics.gmptGlyphOrigin.x;
-    *y = g_letter_metrics.gmptGlyphOrigin.y + g_font_descent;
+    *x = ox;
     bytes = (UINT)(w + 7) / 8;
-    skip = ((UINT)(w + 31) / 8 & ~3) - bytes;
+    skip = ((UINT)(w + 31) >> 5 << 2) - bytes;
     rest = w & 7;
+    *y = g_letter_metrics.gmptGlyphOrigin.y + g_font_descent;
     g_letter.w = w;
     g_letter.h = h;
     d = g_letter.data;
