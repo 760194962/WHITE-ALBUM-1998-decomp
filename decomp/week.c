@@ -215,7 +215,7 @@ void week_make(void)
             g_week_day_kinds[i] = 1;
             if (day == 28 || day == 29) g_week_day_kinds[i] = 4;
             for (j = 0; j < 40; j++) {
-                if (g_game.at_471ce8[j] == 1 && g_game.days[j] == day) {
+                if (g_game.promise_state[j] == 1 && g_game.days[j] == day) {
                     if (j != 9) {
                         g_week_list[g_week_list_n] = j;
                         g_week_order[j] = i;
@@ -511,7 +511,7 @@ int week_ask(int n)
     answer_text(1, g_ask_change);
     answer_text(2, g_ask_stop);
     if (answer_run(1) == 0) {
-        g_game.at_471ce8[what] = 2;
+        g_game.promise_state[what] = 2;
         return 1;
     }
     return 0;

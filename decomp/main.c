@@ -77,9 +77,9 @@ void game_go_on(void);
 // SYMBOL 0x467DA4 g_hwnd
 // SYMBOL 0x467DB0 g_page_shown
 // SYMBOL 0x467DB4 g_line_shown
-// SYMBOL 0x467DDC g_467ddc
+// SYMBOL 0x467DDC g_topics_on
 // SYMBOL 0x471360 g_game
-extern int g_line_shown, g_page_shown, g_467ddc;
+extern int g_line_shown, g_page_shown, g_topics_on;
 void state_slide(int on, int now);
 void window_free(void);
 void state_reload(void);
@@ -152,7 +152,7 @@ void parts_init(void)
     nothing();
     blow_init();
     blow_load();
-    g_game.at_471428 = 0;
+    g_game.tint = 0;
     g_end_on = 0;
 }
 
@@ -167,9 +167,9 @@ void parts_exit(void)
     blow_free();
     cd_stop(g_hwnd, 0);
     wave_close(0, 0, 0);
-    if (g_game.at_471424 != -1) {
-        sound_free(g_game.at_471424);
-        g_game.at_471424 = -1;
+    if (g_game.sound != -1) {
+        sound_free(g_game.sound);
+        g_game.sound = -1;
     }
     logo_free();
     sound_exit();
@@ -317,7 +317,7 @@ void main_run(void)
 void game_begin(void)
 {
     g_play_first = 1;
-    g_game.at_471420 = 21;
+    g_game.music = 21;
     g_game_went_on = 0;
 }
 
@@ -394,29 +394,29 @@ void game_loop(void)
 {
     int over;
     int bg;
-    int who;
+    int kind;
     int weather;
     int rate;
-    int dark;
+    int chara;
     int shown;
     int r;
     int i;
 
     over = 0;
     g_scene_left = 0;
-    shown = g_game.at_471444;
-    dark = g_game.at_471394;
+    shown = g_game.status_on;
+    chara = g_game.chara;
     weather = g_game.weather;
     rate = g_game.weather_rate;
-    who = g_game.at_471384;
-    bg = g_game.at_471380;
+    kind = g_game.view_kind;
+    bg = g_game.view_id;
     state_slide(0, 1);
     window_free();
     state_reload();
-    if (g_game.at_471420 != -1 && g_game_went_on == 1) {
-        cd_play(g_hwnd, g_game.at_471420, 0, 0, 1, 1);
+    if (g_game.music != -1 && g_game_went_on == 1) {
+        cd_play(g_hwnd, g_game.music, 0, 0, 1, 1);
     }
-    view_change(g_game.at_471380, 1, 0, 2, who);
+    view_change(g_game.view_id, 1, 0, 2, kind);
     switch (weather) {
     case 3:
         blow_start(1, rate);
@@ -429,8 +429,8 @@ void game_loop(void)
         break;
     }
     chara_place(bg);
-    chara_set(dark);
-    view_change(bg, 0, 2, 2, who);
+    chara_set(chara);
+    view_change(bg, 0, 2, 2, kind);
     state_slide(shown, 0);
     g_line_shown = 1;
     g_page_shown = 1;
@@ -439,14 +439,14 @@ void game_loop(void)
         if (g_scene_left || over) {
             break;
         }
-        switch (g_game.at_471378) {
+        switch (g_game.step) {
         case 20:
             date_set(g_game.date.today + 1);
-            g_game.at_471378 = 0;
+            g_game.step = 0;
             break;
         case 0:
             card_show(g_game.date.today - 1, g_game.date.today);
-            g_game.at_471b7c = g_game.plan[g_game.date.today];
+            g_game.today_plan = g_game.plan[g_game.date.today];
             g_game.scene_kind = -1;
             scene_16_20();
             scene_16_21();
@@ -460,62 +460,62 @@ void game_loop(void)
             scene_10_13();
             scene_11_11();
             scene_15_00();
-            g_game.at_471378 = 1;
+            g_game.step = 1;
             break;
         case 1:
             if (g_game.scene_kind != -1 && g_game.scene_kind != 2) {
                 state_slide(0, 0);
-                g_game.at_47137c = 9;
-                game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-                switch (g_game.at_47137c) {
+                g_game.outcome = 9;
+                game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+                switch (g_game.outcome) {
                 case 4:
-                    g_game.at_471378 = 6;
+                    g_game.step = 6;
                     break;
                 case 6:
-                    g_game.at_471378 = 16;
+                    g_game.step = 16;
                     break;
                 case 9:
-                    g_game.at_471378 = 2;
+                    g_game.step = 2;
                     break;
                 case 5:
                 case 7:
                 case 8:
                 default:
-                    g_game.at_471378 = 18;
+                    g_game.step = 18;
                     break;
                 }
             } else {
-                if (g_game.at_471b7c == 2 || g_game.at_471b7c == 3 || g_game.at_471b7c == 4 || g_game.at_471b7c == 5 || g_game.at_471b7c == 6 || g_game.at_471b7c == 7) {
-                    game_play(2, g_game.at_471b7c, g_game.at_47143c);
+                if (g_game.today_plan == 2 || g_game.today_plan == 3 || g_game.today_plan == 4 || g_game.today_plan == 5 || g_game.today_plan == 6 || g_game.today_plan == 7) {
+                    game_play(2, g_game.today_plan, g_game.mes_id);
                 }
-                g_game.at_471378 = 2;
+                g_game.step = 2;
             }
             break;
         case 2:
             promises_find();
             scene_find_1();
             if (g_game.scene_kind == -1) {
-                g_game.at_471378 = 4;
+                g_game.step = 4;
             } else {
                 state_slide(0, 0);
-                g_game.at_471378 = 3;
+                g_game.step = 3;
             }
             break;
         case 3:
-            g_game.at_47137c = 1;
-            game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-            switch (g_game.at_47137c) {
+            g_game.outcome = 1;
+            game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+            switch (g_game.outcome) {
             case 1:
-                g_game.at_471378 = 16;
+                g_game.step = 16;
                 break;
             case 8:
-                g_game.at_471378 = 2;
+                g_game.step = 2;
                 break;
             case 9:
-                g_game.at_471378 = 4;
+                g_game.step = 4;
                 break;
             default:
-                g_game.at_471378 = 18;
+                g_game.step = 18;
                 break;
             }
             break;
@@ -523,27 +523,27 @@ void game_loop(void)
             promises_find();
             scene_find_2();
             if (g_game.scene_kind == -1) {
-                g_game.at_471378 = 7;
+                g_game.step = 7;
             } else {
                 state_slide(0, 0);
-                g_game.at_471378 = 5;
+                g_game.step = 5;
             }
             break;
         case 5:
-            g_game.at_47137c = 2;
-            game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-            switch (g_game.at_47137c) {
+            g_game.outcome = 2;
+            game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+            switch (g_game.outcome) {
             case 2:
-                g_game.at_471378 = 16;
+                g_game.step = 16;
                 break;
             case 8:
-                g_game.at_471378 = 4;
+                g_game.step = 4;
                 break;
             case 9:
-                g_game.at_471378 = 7;
+                g_game.step = 7;
                 break;
             default:
-                g_game.at_471378 = 18;
+                g_game.step = 18;
                 break;
             }
             break;
@@ -551,61 +551,61 @@ void game_loop(void)
             promises_find();
             scene_find_3();
             if (g_game.scene_kind == -1) {
-                g_game.at_471378 = 6;
+                g_game.step = 6;
             } else {
                 state_slide(0, 0);
-                g_game.at_471378 = 8;
+                g_game.step = 8;
             }
             break;
         case 8:
-            g_game.at_47137c = 3;
-            game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-            switch (g_game.at_47137c) {
+            g_game.outcome = 3;
+            game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+            switch (g_game.outcome) {
             case 3:
-                g_game.at_471378 = 16;
+                g_game.step = 16;
                 break;
             case 8:
-                g_game.at_471378 = 7;
+                g_game.step = 7;
                 break;
             case 9:
-                g_game.at_471378 = 6;
+                g_game.step = 6;
                 break;
             default:
-                g_game.at_471378 = 18;
+                g_game.step = 18;
                 break;
             }
             break;
         case 6:
-            g_game.at_471b84[g_game.plan[g_game.date.today]]++;
+            g_game.plan_days[g_game.plan[g_game.date.today]]++;
             promises_find();
             meet_today(0);
-            g_game.at_471378 = 9;
+            g_game.step = 9;
             break;
         case 9:
             promises_find();
             scene_find_4();
             if (g_game.scene_kind == -1) {
-                g_game.at_471378 = 11;
+                g_game.step = 11;
             } else {
                 state_slide(0, 0);
-                g_game.at_471378 = 10;
+                g_game.step = 10;
             }
             break;
         case 10:
-            g_game.at_47137c = 4;
-            game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-            switch (g_game.at_47137c) {
+            g_game.outcome = 4;
+            game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+            switch (g_game.outcome) {
             case 4:
-                g_game.at_471378 = 16;
+                g_game.step = 16;
                 break;
             case 8:
-                g_game.at_471378 = 9;
+                g_game.step = 9;
                 break;
             case 9:
-                g_game.at_471378 = 11;
+                g_game.step = 11;
                 break;
             default:
-                g_game.at_471378 = 18;
+                g_game.step = 18;
                 break;
             }
             break;
@@ -615,31 +615,31 @@ void game_loop(void)
             if (g_game.place != -1 && g_game.scene_kind != -1 && g_game.scene != -1) {
                 if (g_game.who != -1) {
                     state_slide(1, 0);
-                    g_game.at_471378 = 12;
+                    g_game.step = 12;
                 } else {
                     state_slide(1, 0);
-                    g_game.at_471378 = 15;
+                    g_game.step = 15;
                 }
             } else {
-                g_game.at_471378 = 16;
+                g_game.step = 16;
             }
             break;
         case 12:
-            game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-            g_game.at_471378 = g_467ddc ? 13 : 16;
+            game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+            g_game.step = g_topics_on ? 13 : 16;
             break;
         case 13:
             game_keep();
             topic_choose();
-            g_game.at_471378 = 14;
+            g_game.step = 14;
             break;
         case 14:
         case 15:
-            game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-            g_game.at_471378 = 16;
+            game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+            g_game.step = 16;
             break;
         case 16:
-            g_game.plan[g_game.date.today] = g_game.at_471b7c;
+            g_game.plan[g_game.date.today] = g_game.today_plan;
             promises_find();
             r = day_state();
             scene_find_5(r);
@@ -649,31 +649,31 @@ void game_loop(void)
                     state_slide(1, 0);
                     day_cost();
                 }
-                g_game.at_471378 = 18;
+                g_game.step = 18;
             } else if (g_game.scene_kind == 16 && g_game.scene == 22) {
                 stage_close(2003, 2, 6);
                 state_slide(1, 0);
                 day_cost();
-                g_game.at_471378 = 17;
+                g_game.step = 17;
             } else if (g_game.scene_kind == 16 && g_game.scene == 40) {
                 stage_close(2003, 2, 6);
                 state_slide(1, 0);
                 day_cost();
-                g_game.at_471378 = 17;
+                g_game.step = 17;
             } else if (g_game.scene_kind == 16 && g_game.scene == 48) {
                 stage_close(2003, 2, 6);
                 state_slide(1, 0);
                 day_cost();
-                g_game.at_471378 = 17;
+                g_game.step = 17;
             } else {
                 state_slide(0, 0);
-                g_game.at_471378 = 17;
+                g_game.step = 17;
             }
             break;
         case 17:
-            g_game.at_47137c = 6;
-            game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
-            if (g_game.at_47137c != 8) {
+            g_game.outcome = 6;
+            game_play(g_game.scene_kind, g_game.scene, g_game.mes_id);
+            if (g_game.outcome != 8) {
                 if (g_scene_left == 0 && !(g_game.scene_kind == 16 && g_game.scene == 22 || g_game.scene_kind == 16 && g_game.scene == 40 || g_game.scene_kind == 16 && g_game.scene == 48)) {
                     r = day_state();
                     if (r) {
@@ -682,9 +682,9 @@ void game_loop(void)
                         day_cost();
                     }
                 }
-                g_game.at_471378 = 18;
+                g_game.step = 18;
             } else {
-                g_game.at_471378 = 16;
+                g_game.step = 16;
             }
             break;
         case 18:
@@ -694,7 +694,7 @@ void game_loop(void)
             if (g_game.date.today == 120) {
                 over = 1;
             }
-            g_game.at_471378 = 19;
+            g_game.step = 19;
             break;
         case 19:
             if (g_game.plan[g_game.date.today + 1] == 0) {
@@ -704,25 +704,25 @@ void game_loop(void)
                 week_run();
                 state_slide(0, 0);
             }
-            g_game.at_471378 = 21;
+            g_game.step = 21;
             break;
         case 21:
             talk_close();
             state_slide(0, 0);
-            if (g_game.at_471380) {
+            if (g_game.view_id) {
                 view_change(0, 2, 1, 2, 0);
             }
-            if (g_game.at_471420 != -1) {
+            if (g_game.music != -1) {
                 cd_stop(g_hwnd, 1);
-                g_game.at_471420 = -1;
+                g_game.music = -1;
             }
-            g_game.at_471378 = 20;
+            g_game.step = 20;
             for (i = 0; i < 8; i++) {
-                g_game.people[i].at_10 = 1;
+                g_game.people[i].can_meet = 1;
             }
             g_game.who = -1;
             g_game.place = -1;
-            g_game.at_471428 = 0;
+            g_game.tint = 0;
             break;
         }
     }

@@ -170,7 +170,7 @@ void talk_free(void)
 void mes_free(int a1)
 {
     data_free(&g_mes[a1]);
-    if (a1 == 0) g_game.at_47143c = -1;
+    if (a1 == 0) g_game.mes_id = -1;
 }
 
 // FUNCTION 0x4170E0
@@ -201,7 +201,7 @@ void mes_load(int a1, int a2)
             return;
         }
         data_load_fmt(&g_mes[a1], "wames.pak", 0, "n2mes%03d.mes", a2);
-        if (a1 == 0) g_game.at_47143c = a2;
+        if (a1 == 0) g_game.mes_id = a2;
         return;
     }
 }
@@ -548,10 +548,10 @@ void talk_text_log(TextBox *b)
 // FUNCTION 0x417D20
 void talk_item(int a1, int a2)
 {
-    g_game.at_471440 = a2;
-    g_text_seen = seen_get(g_game.at_47143c, a2);
+    g_game.mes_item = a2;
+    g_text_seen = seen_get(g_game.mes_id, a2);
     talk_say(data_item_after(&g_mes[a1], a2));
-    if (g_scene_left == 0) seen_set(g_game.at_47143c, a2);
+    if (g_scene_left == 0) seen_set(g_game.mes_id, a2);
     g_text_seen = 0;
 }
 
@@ -601,7 +601,7 @@ void talk_hide(void)
         g_page_shown = 0;
         g_window_was = n;
         if (n) frame_show(-1, 0, 0, 0, 1, 0);
-        tint_next(g_game.at_471428);
+        tint_next(g_game.tint);
         pal_mask_all(1);
         pal_mask_range(0, 6, 0);
         fade_next(2);
@@ -637,7 +637,7 @@ void talk_unhide(void)
             g_line_shown = 1;
             frame_show(-1, 0, 0, 0, 1, 0);
         }
-        tint_next(g_game.at_471428);
+        tint_next(g_game.tint);
         pal_mask_all(1);
         pal_mask_range(0, 6, 0);
         pal_tint_next(150, 1, 1, 1, 1);
@@ -673,7 +673,7 @@ void talk_name(int who, int on)
                     g_talk_name_kind = 1;
                 } else {
                     text_draw(g_talk_names[who], 0, 0, 1, 2, 24, &g_talk_name_pic, 1);
-                    if (g_game.at_471394 != -1 && who == g_game.at_471394 / 100 % 10 && g_window_was == 0) {
+                    if (g_game.chara != -1 && who == g_game.chara / 100 % 10 && g_window_was == 0) {
                         g_talk_named = 1;
                         g_talk_name_kind = 2;
                     } else {
@@ -855,7 +855,7 @@ void page_free(void)
 // FUNCTION 0x4186A0
 void page_item(int a1, int a2)
 {
-    g_game.at_471440 = a2;
+    g_game.mes_item = a2;
     page_say(data_item_after(&g_mes[a1], a2));
 }
 

@@ -150,12 +150,12 @@ void state_update(void)
 {
     int n;
 
-    if (g_game.at_471448) {
-        if (g_game.at_471750 < 50)
+    if (g_game.doki) {
+        if (g_game.karma < 50)
             n = 1;
-        else if (g_game.at_471750 >= 50 && g_game.at_471750 < 70)
+        else if (g_game.karma >= 50 && g_game.karma < 70)
             n = 2;
-        else if (g_game.at_471750 >= 70)
+        else if (g_game.karma >= 70)
             n = 3;
         n += (3 - g_game.hp / 25) * 4;
     } else {
@@ -196,12 +196,12 @@ void state_draw(void)
 {
     int i, n, y, from;
 
-    if (g_status_shown == 0 || g_game.at_471444 == 0 || g_panels_on == 0) return;
+    if (g_status_shown == 0 || g_game.status_on == 0 || g_panels_on == 0) return;
     g_status_date.ox = g_status_date_next.ox = -g_status_date_x;
     g_status_date.oy = g_status_date_next.oy = -g_status_date_y;
     pict_show(&g_status_date);
     pict_show(&g_status_date_next);
-    if (g_game.at_4713c4 == 12) {
+    if (g_game.fade_wipe_kind == 12) {
         item_fill(&g_status_body, 1, g_status_x + 34, g_status_y + 168, 1, 2);
     } else {
         item_shadow(&g_status_body, 1, g_status_x + 34, g_status_y + 168);
@@ -219,7 +219,7 @@ void state_draw(void)
 // FUNCTION 0x423360
 int state_tick(void)
 {
-    if (g_status_shown == 0 || g_game.at_471444 == 0 || g_panels_on == 0 || timer_wait(70, g_status_timer)) return 0;
+    if (g_status_shown == 0 || g_game.status_on == 0 || g_panels_on == 0 || timer_wait(70, g_status_timer)) return 0;
     timer_start(&g_status_timer);
     g_status_figure_at++;
     if (g_status_figure_at >= g_status_figure_n) g_status_figure_at = 0;
@@ -243,14 +243,14 @@ void state_next_day(void)
 {
     int n, m;
 
-    n = g_game.at_471444;
+    n = g_game.status_on;
     state_slide(1, 0);
-    if (g_game.at_471444) wait_ms(600, 0);
+    if (g_game.status_on) wait_ms(600, 0);
     state_date(&g_status_date_next);
     g_status_date_next.pattern = 8;
     g_status_date_next.under = 0;
     frame_show(10, 20, 172, 132, 1, 0);
-    if (g_status_shown && g_game.at_471444 && g_panels_on) {
+    if (g_status_shown && g_game.status_on && g_panels_on) {
         timer_start(&m);
         while (1) {
             if (g_no_wait) break;
@@ -274,7 +274,7 @@ void state_next_day(void)
     g_status_date_next.mem = 0;
     g_status_date_next.data = 0;
     frame_show(10, 20, 172, 132, 1, 0);
-    if (g_game.at_471444) wait_ms(600, 0);
+    if (g_game.status_on) wait_ms(600, 0);
     if (n == 0) state_slide(0, 0);
 }
 
@@ -291,10 +291,10 @@ void state_slide(int on, int now)
     int n;
     DWORD old, t;
 
-    if (g_game.at_471444 != on && now == 0) {
+    if (g_game.status_on != on && now == 0) {
         n = 0;
         if (on) {
-            g_game.at_471444 = on;
+            g_game.status_on = on;
             timer_start(&old);
             g_status_date_x = -200;
             g_status_x = -200;
@@ -335,16 +335,16 @@ void state_slide(int on, int now)
             }
         }
     }
-    g_game.at_471444 = on;
+    g_game.status_on = on;
     g_status_date_x = 0;
     g_status_x = 0;
     frame_show(0, 0, 200, 300, 1, 0);
 }
 
 // FUNCTION 0x4237B0
-void state_kind(int a1)
+void state_doki(int a1)
 {
-    g_game.at_471448 = a1;
+    g_game.doki = a1;
     state_update();
     frame_show(-1, 0, 0, 0, 1, 0);
 }
@@ -355,9 +355,9 @@ void hp_add_slow(int n)
     int k, shown;
     DWORD old;
 
-    shown = g_game.at_471444;
+    shown = g_game.status_on;
     state_slide(1, 0);
-    if (g_game.at_471444) wait_ms(600, 0);
+    if (g_game.status_on) wait_ms(600, 0);
     old = 0;
     k = 0;
     while (1) {
@@ -378,7 +378,7 @@ void hp_add_slow(int n)
     }
     state_update();
     pal_changed(0);
-    if (g_game.at_471444) wait_ms(600, 0);
+    if (g_game.status_on) wait_ms(600, 0);
     if (shown == 0) state_slide(0, 0);
 }
 
@@ -388,9 +388,9 @@ void hp_sub_slow(int n)
     int k, shown;
     DWORD old;
 
-    shown = g_game.at_471444;
+    shown = g_game.status_on;
     state_slide(1, 0);
-    if (g_game.at_471444) wait_ms(600, 0);
+    if (g_game.status_on) wait_ms(600, 0);
     old = 0;
     k = 0;
     while (1) {
@@ -411,31 +411,31 @@ void hp_sub_slow(int n)
     }
     state_update();
     pal_changed(0);
-    if (g_game.at_471444) wait_ms(600, 0);
+    if (g_game.status_on) wait_ms(600, 0);
     if (shown == 0) state_slide(0, 0);
 }
 
 // FUNCTION 0x4239D0
-void at_750_add(int a1)
+void karma_add(int a1)
 {
-    g_game.at_471750 += a1;
-    if (g_game.at_471750 > 99) g_game.at_471750 = 99;
+    g_game.karma += a1;
+    if (g_game.karma > 99) g_game.karma = 99;
     state_update();
 }
 
 // FUNCTION 0x423A00
-void at_750_sub(int a1)
+void karma_sub(int a1)
 {
-    g_game.at_471750 -= a1;
-    if (g_game.at_471750 < 0) g_game.at_471750 = 0;
+    g_game.karma -= a1;
+    if (g_game.karma < 0) g_game.karma = 0;
     state_update();
 }
 
 // FUNCTION 0x423A30
-void at_750_set(int a1)
+void karma_set(int a1)
 {
-    g_game.at_471750 = a1;
-    if (a1 > 99) g_game.at_471750 = 99;
+    g_game.karma = a1;
+    if (a1 > 99) g_game.karma = 99;
     state_update();
 }
 

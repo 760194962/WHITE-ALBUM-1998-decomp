@@ -32,7 +32,7 @@ DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[25
 
 int g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_panels_on, g_text_seen, g_view_next[1], g_part, g_scroll_y;
 int g_view_wipe_kind, g_view_wipe_n, g_view_wipe_dir, g_view_wipe_4, g_view_wipe_5, g_view_wipe_6, g_fade_wipe_kind, g_fade_wipe_n, g_fade_wipe_dir, g_fade_wipe_4, g_fade_wipe_5, g_fade_wipe_6;
-int g_end_can_skip, g_end_skip, g_end_on, g_weather, g_weather_rate; BYTE g_fade_wipe_colour, g_held, g_down, g_up, g_46fee0[256], g_dither[256], g_tones[8][256];
+int g_end_can_skip, g_end_skip, g_end_on, g_weather, g_weather_rate; BYTE g_fade_wipe_colour, g_held, g_down, g_up, g_light_tones[256], g_dither[256], g_tones[8][256];
 
 /* The game's state, and what state.c and day.c read beside it */
 Game g_game, g_game_kept; System g_system;
@@ -44,7 +44,7 @@ void cg_reset(void) {}
 static int g_answers;       /* what the unknown ones answer; the same in both versions */
 int is_free(int who, int day, int n, int a) { return (g_answers >> ((who + day + n + a) & 15)) & 1; }
 int love_over(int a, int b, int c) { return (g_answers >> ((a * 3 + b + c) & 15)) & 1; }
-int star_sign(int a, int b) { return a * 7 + b; }
+int type_from(int a, int b) { return a * 7 + b; }
 
 /* What a # in the text sets off: written down, for both versions */
 static int g_calls[4000], g_calls_n;
@@ -68,13 +68,13 @@ void show_7_shake(int a) { called(0x40c520, 1, &a); }
 void show_2_once(int a) { called(0x40c5c0, 1, &a); }
 void date_add(int a) { called(0x40c650, 1, &a); }
 void date_set(int a) { called(0x40c6a0, 1, &a); }
-void talks_more(int a) { called(0x40c740, 1, &a); }
-void at_754_add(int a) { called(0x40c7b0, 1, &a); }
-void at_754_sub(int a) { called(0x40c7d0, 1, &a); }
+void exp_add(int a) { called(0x40c740, 1, &a); }
+void lies_add(int a) { called(0x40c7b0, 1, &a); }
+void lies_sub(int a) { called(0x40c7d0, 1, &a); }
 void love_add(int a, int b) { called(0x40c7f0, 2, &a); }
 void love_sub(int a, int b) { called(0x40c830, 2, &a); }
-void love_add_by(int a, int b, int c, int d) { called(0x40c860, 4, &a); }
-void love_sub_by(int a, int b, int c, int d) { called(0x40c8d0, 4, &a); }
+void love_add_type(int a, int b, int c, int d) { called(0x40c860, 4, &a); }
+void love_sub_type(int a, int b, int c, int d) { called(0x40c8d0, 4, &a); }
 void stage_open(int a, int b, int c, int d) { called(0x40ccd0, 4, &a); }
 void talk_close(void) { called(0x417e40, 0, 0); }
 void talk_name(int a, int b) { called(0x418000, 2, &a); }
@@ -84,12 +84,12 @@ int pick_add(int a, BYTE *s) { called(0x4194f0, 2, &a); return 5; }
 void topic_test(int a) { called(0x41f840, 1, &a); }
 void state_show(int a) { called(0x4235e0, 1, &a); }
 void state_slide(int a, int b) { called(0x423600, 2, &a); }
-void state_kind(int a) { called(0x4237b0, 1, &a); }
+void state_doki(int a) { called(0x4237b0, 1, &a); }
 void hp_add_slow(int a) { called(0x4237e0, 1, &a); }
 void hp_sub_slow(int a) { called(0x4238e0, 1, &a); }
-void at_750_add(int a) { called(0x4239d0, 1, &a); }
-void at_750_sub(int a) { called(0x423a00, 1, &a); }
-void at_750_set(int a) { called(0x423a30, 1, &a); }
+void karma_add(int a) { called(0x4239d0, 1, &a); }
+void karma_sub(int a) { called(0x423a00, 1, &a); }
+void karma_set(int a) { called(0x423a30, 1, &a); }
 void chk_wait_wave(int a) { called(0x4250a0, 1, &a); }
 int chk_sound_free(int a) { called(0x425820, 1, &a); return 0; }
 void chk_sound_load(int a, int b) { called(0x4258b0, 2, &a); }
@@ -109,12 +109,12 @@ static struct { DWORD at; void *f; } g_called[] = {
     { 0x404dc0, view_change }, { 0x405930, view_over }, { 0x405e50, view_scroll }, { 0x4066f0, chara_set },
     { 0x406720, chara_change }, { 0x406b30, chara_leave }, { 0x40b8f0, screen_shake }, { 0x40ba00, tint_flash },
     { 0x40baa0, tint_set }, { 0x40c520, show_7_shake }, { 0x40c5c0, show_2_once }, { 0x40c650, date_add },
-    { 0x40c6a0, date_set }, { 0x40c740, talks_more }, { 0x40c7b0, at_754_add }, { 0x40c7d0, at_754_sub },
-    { 0x40c7f0, love_add }, { 0x40c830, love_sub }, { 0x40c860, love_add_by }, { 0x40c8d0, love_sub_by },
+    { 0x40c6a0, date_set }, { 0x40c740, exp_add }, { 0x40c7b0, lies_add }, { 0x40c7d0, lies_sub },
+    { 0x40c7f0, love_add }, { 0x40c830, love_sub }, { 0x40c860, love_add_type }, { 0x40c8d0, love_sub_type },
     { 0x40ccd0, stage_open }, { 0x417e40, talk_close }, { 0x418000, talk_name }, { 0x4183a0, talk_redraw },
     { 0x418870, choice_add }, { 0x4194f0, pick_add }, { 0x41f840, topic_test }, { 0x4235e0, state_show },
-    { 0x423600, state_slide }, { 0x4237b0, state_kind }, { 0x4237e0, hp_add_slow }, { 0x4238e0, hp_sub_slow },
-    { 0x4239d0, at_750_add }, { 0x423a00, at_750_sub }, { 0x423a30, at_750_set }, { 0x4250a0, chk_wait_wave },
+    { 0x423600, state_slide }, { 0x4237b0, state_doki }, { 0x4237e0, hp_add_slow }, { 0x4238e0, hp_sub_slow },
+    { 0x4239d0, karma_add }, { 0x423a00, karma_sub }, { 0x423a30, karma_set }, { 0x4250a0, chk_wait_wave },
     { 0x425820, chk_sound_free }, { 0x4258b0, chk_sound_load }, { 0x425980, chk_sound_play }, { 0x428e20, chk_snow_rate },
     { 0x428e60, chk_snow_start }, { 0x428f90, chk_snow_stop }, { 0x429700, chk_rain_rate }, { 0x429740, chk_rain_start },
     { 0x429840, chk_rain_stop }, { 0x429fe0, chk_blow_rate }, { 0x42a020, chk_blow_start }, { 0x42a150, chk_blow_stop },
@@ -172,7 +172,7 @@ char *g_title = ""; HINSTANCE g_instance; LPSTR g_cmd_line; int g_show_cmd, g_st
 int g_client_w, g_client_h, g_desktop_w, g_desktop_h, g_desk_w, g_desk_h, g_frame_w, g_frame_h, g_caption_h, g_win_style, g_menu_id;
 int g_frame_whole, g_mouse_x, g_mouse_y, g_mouse_win_x, g_mouse_win_y, g_no_weather, g_fast_palette, g_fast_back, g_fast_chara;
 int g_fast_message, g_font_new, g_other_found, g_4712e4, g_46b1b4, g_467dac, g_472b90, g_frame_dirty, g_474320, g_46feb8;
-HWND g_other_window; WNDENUMPROC g_find_proc; BYTE g_46b1e0[1];
+HWND g_other_window; WNDENUMPROC g_find_proc; BYTE g_system_data[1];
 char g_keys[256]; BYTE g_input, g_input_down, g_input_up; int g_input_off[8], g_input_step[8], g_input_pad; RECT g_pad_areas[8];
 int g_left_held, g_left_x, g_left_y, g_left_win_x, g_left_win_y, g_right_held, g_right_x, g_right_y, g_right_win_x, g_right_win_y;
 BYTE *g_light_pal; int g_light[256], g_light_sorted[256], g_light_order[256], g_hue_kind[256], g_hue_code8[256], g_hue_code4[256], g_hue_code2[256];
@@ -194,7 +194,7 @@ HGLOBAL g_log_mem, g_log_index_mem; BYTE *g_log, *g_log_p; int *g_log_index; UIN
 int g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y, g_log_named, g_talk_named, g_talk_name_who;
 MAT2 g_letter_matrix; BYTE g_letter_bits[5000], g_letter[5000]; GLYPHMETRICS g_letter_metrics;
 
-int g_tag_left, g_window_shown, g_view_id, g_471384, g_471388, g_471420, g_471424, g_tint_now, g_hp, g_471754, g_47175c, g_today;
+int g_tag_left, g_window_shown, g_view_id, g_view_kind, g_view_time, g_music, g_sound, g_tint_now, g_hp, g_lies, g_place, g_today;
 DWORD g_tag_now, g_tag_from; int g_tag_view_hours[12]; int g_day_month[120], g_day_wday[120], g_day_mday[120], g_day_from, g_days[50];
 char *g_wday_name[7], g_names[2][14]; int g_person[8 * 70];
 
@@ -1010,9 +1010,9 @@ static void check_font(void)
 
 /* ---- marks in the text, and the text window running through them */
 static int *g_both[][2] = {      /* set and changed by the marks */
-    { &g_tag_left, (int *)0x464bb4 }, { &g_window_shown, (int *)0x468904 }, { &g_view_id, (int *)0x471380 }, { &g_471384, (int *)0x471384 },
-    { &g_471388, (int *)0x471388 }, { &g_471420, (int *)0x471420 }, { &g_471424, (int *)0x471424 }, { &g_tint_now, (int *)0x471428 },
-    { &g_hp, (int *)0x47174c }, { &g_471754, (int *)0x471754 }, { &g_47175c, (int *)0x47175c }, { &g_today, (int *)0x47198c },
+    { &g_tag_left, (int *)0x464bb4 }, { &g_window_shown, (int *)0x468904 }, { &g_view_id, (int *)0x471380 }, { &g_view_kind, (int *)0x471384 },
+    { &g_view_time, (int *)0x471388 }, { &g_music, (int *)0x471420 }, { &g_sound, (int *)0x471424 }, { &g_tint_now, (int *)0x471428 },
+    { &g_hp, (int *)0x47174c }, { &g_lies, (int *)0x471754 }, { &g_place, (int *)0x47175c }, { &g_today, (int *)0x47198c },
     { &g_day_from, (int *)0x471b80 }, { &g_cd_playing, (int *)0x46feb0 }, { &g_cd_track, (int *)0x462398 }, { &g_cd_again, (int *)0x4623a4 },
     { (int *)&g_tag_now, (int *)0x464bac }, { (int *)&g_tag_from, (int *)0x464bb0 }
 };
@@ -1044,7 +1044,7 @@ static void both_globals(void)
 
     for (i = 0; i < 11; i++) *g_both[i][0] = *g_both[i][1] = (int)rnd(8) - 1;
     if (rnd(2)) g_hp = IMG32(0x47174c) = (int)rnd(120) - 5;
-    g_47175c = IMG32(0x47175c) = rnd(12);
+    g_place = IMG32(0x47175c) = rnd(12);
     g_today = IMG32(0x47198c) = rnd(60); g_day_from = IMG32(0x471b80) = rnd(60);
     g_tag_from = *(DWORD *)0x464bb0 = g_ticks - rnd(200);
     for (i = 0; i < 50; i++) g_days[i] = ((int *)0x471c48)[i] = rnd(120);
@@ -1245,7 +1245,7 @@ static void check_day(void)
 
     for (i = 0; i < sizeof tables / sizeof tables[0]; i++) memcpy(tables[i].to, IMG(tables[i].at), tables[i].n);
     jump_to(0x436f30, their_rand_next);
-    jump_to(0x40c990, is_free); jump_to(0x40d260, love_over); jump_to(0x4137b0, star_sign); jump_to(0x40c6a0, date_set);
+    jump_to(0x40c990, is_free); jump_to(0x40d260, love_over); jump_to(0x4137b0, type_from); jump_to(0x40c6a0, date_set);
     memset(scenes, 0, sizeof scenes);
     for (k = 0; k < 20000; k++) {
         g_rand = IMG32(0x4662c0) = (1 + rnd(65535)) << 16 | rnd(65536);
@@ -1253,18 +1253,18 @@ static void check_day(void)
         if (k % 50 == 0) {
             for (i = 0; i < sizeof g_game; i++) ((BYTE *)&g_game)[i] = IMG(0x471360)[i] = (BYTE)rnd(256);
             i = k % 100 == 0;
-            if (i == 0) g_game.at_471734 = IMG32(0x471734) = 0, g_game.at_471738 = IMG32(0x471738) = 0;
+            if (i == 0) g_game.sign = IMG32(0x471734) = 0, g_game.blood = IMG32(0x471738) = 0;
             g_calls_n = 0;
             game_new(i); ((void (*)(int))0x425cd0)(i);
             result(same_day() && !memcmp(&g_game_kept, IMG(0x472ba0), sizeof g_game_kept), "game_new", i ? "all" : "keeping the names");
         }
         g_game.date.today = rnd(120); g_game.date.month = months[rnd(4)]; g_game.date.wday = rnd(7);
         for (i = 0; i < 120; i++) g_game.plan[i] = rnd(8);
-        for (i = 0; i < 49; i++) g_game.at_471b84[i] = rnd(10);
+        for (i = 0; i < 49; i++) g_game.plan_days[i] = rnd(10);
         for (i = 0; i < 1000; i++) g_game.flag[i] = (BYTE)(rnd(2) ? 0 : rnd(3) ? 1 : rnd(18));
         for (i = 0; i < 8; i++) {
             g_game.talks[i] = rnd(4);
-            g_game.people[i].love = rnd(100); g_game.people[i].on = rnd(4) != 0; g_game.people[i].at_10 = rnd(4) != 0;
+            g_game.people[i].love = rnd(100); g_game.people[i].on = rnd(4) != 0; g_game.people[i].can_meet = rnd(4) != 0;
             g_game.people[i].promise = rnd(3) ? -1 : 5;
             for (x = 0; x < 12; x++) g_game.people[i].open[x] = rnd(4) != 0;
             for (x = 0; x < 120; x++) ((char *)g_game.people[i].seen)[x] = rnd(3) == 0;

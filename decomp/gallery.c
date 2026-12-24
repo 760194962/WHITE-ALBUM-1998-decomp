@@ -388,8 +388,8 @@ void gal_show(int a1, int a2)
         g_gal_pict.on = 1;
         g_gal_pict.x = ((int *)a1)[9];
         g_gal_pict.y = ((int *)a1)[10];
-        g_game.at_471380 = ((int *)a1)[4];
-        g_game.at_471388 = (((int *)a1)[4] / 1000);
+        g_game.view_id = ((int *)a1)[4];
+        g_game.view_time = (((int *)a1)[4] / 1000);
         if (((int *)a1)[5] != -1) {
             ((((int *)a1)[4] / 1000) >> 31);
             chara_load_to(&g_gal_chara, ((int *)a1)[5]);
@@ -568,19 +568,19 @@ int cg_find(int a1, int a2, int a3, int a4, int a5, int a6, int a7)
     switch (a1) {
     case 2:
         for (i = 0; i < 323; i++) {
-            if (g_cg[i].on && g_cg[i].kind == 2 && g_cg[i].who == a2 && g_cg[i].at_10 == a3 && g_cg[i].at_14 == a4 && g_cg[i].at_18 == a5 && g_cg[i].at_24 == a6 && g_cg[i].at_28 == a7) {
+            if (g_cg[i].on && g_cg[i].kind == 2 && g_cg[i].who == a2 && g_cg[i].pic == a3 && g_cg[i].chara == a4 && g_cg[i].weather == a5 && g_cg[i].x == a6 && g_cg[i].y == a7) {
                 return 1;
             }
         }
         return 0;
     case 1:
         for (k = 0; k < 323; k++) {
-            if (g_cg[k].on && g_cg[k].kind == 1 && g_cg[k].who == a2 && g_cg[k].at_10 == a3) return 1;
+            if (g_cg[k].on && g_cg[k].kind == 1 && g_cg[k].who == a2 && g_cg[k].pic == a3) return 1;
         }
         return 0;
     case 0:
         for (j = 0; j < 323; j++) {
-            if (g_cg[j].on && g_cg[j].kind == 0 && g_cg[j].who == a2 && g_cg[j].at_10 == a3) return 1;
+            if (g_cg[j].on && g_cg[j].kind == 0 && g_cg[j].who == a2 && g_cg[j].pic == a3) return 1;
         }
         return 0;
     }
@@ -592,7 +592,7 @@ int cg_keep(int a1)
 {
     int n, x, i, m;
 
-    if (g_game.at_471380 == -1) return 0;
+    if (g_game.view_id == -1) return 0;
     if (a1) {
         n = 0;
         for (i = 0; i < 323; i++) {
@@ -603,57 +603,57 @@ int cg_keep(int a1)
 L_401dd0:
         m = cg_empty();
         if (m != -1) {
-            switch (g_game.at_471384) {
+            switch (g_game.view_kind) {
             case 2:
-                if (cg_find(1, g_cg_who_h[g_game.at_471380], g_game.at_471380, g_game.at_471394, g_game.weather, g_view_x, g_scroll_y) == 0) {
+                if (cg_find(1, g_cg_who_h[g_game.view_id], g_game.view_id, g_game.chara, g_game.weather, g_view_x, g_scroll_y) == 0) {
                     g_cg[m].kind = 1;
-                    g_cg[m].who = g_cg_who_h[g_game.at_471380];
+                    g_cg[m].who = g_cg_who_h[g_game.view_id];
                     g_cg[m].day = g_game.date.today;
-                    g_cg[m].at_10 = g_game.at_471380;
+                    g_cg[m].pic = g_game.view_id;
                     g_cg[m].at_20 = 0;
-                    g_cg[m].at_14 = -1;
-                    g_cg[m].at_18 = 0;
-                    g_cg[m].at_1c = 0;
+                    g_cg[m].chara = -1;
+                    g_cg[m].weather = 0;
+                    g_cg[m].weather_rate = 0;
                     g_cg[m].on = 1;
 L_401f29:
-                    g_cg[m].at_24 = g_view_x;
-                    g_cg[m].at_28 = g_scroll_y;
+                    g_cg[m].x = g_view_x;
+                    g_cg[m].y = g_scroll_y;
                     cg_update();
                     return 0;
                 }
                 return 1;
             case 1:
-                if (cg_find(0, g_cg_who_e[g_game.at_471380], g_game.at_471380, g_game.at_471394, g_game.weather, g_view_x, g_scroll_y) == 0) {
+                if (cg_find(0, g_cg_who_e[g_game.view_id], g_game.view_id, g_game.chara, g_game.weather, g_view_x, g_scroll_y) == 0) {
                     g_cg[m].kind = 0;
-                    g_cg[m].who = g_cg_who_e[g_game.at_471380];
+                    g_cg[m].who = g_cg_who_e[g_game.view_id];
                     g_cg[m].day = g_game.date.today;
-                    g_cg[m].at_10 = g_game.at_471380;
+                    g_cg[m].pic = g_game.view_id;
                     g_cg[m].at_20 = 0;
-                    g_cg[m].at_14 = -1;
-                    g_cg[m].at_18 = 0;
-                    g_cg[m].at_1c = 0;
+                    g_cg[m].chara = -1;
+                    g_cg[m].weather = 0;
+                    g_cg[m].weather_rate = 0;
                     g_cg[m].on = 1;
                     goto L_401f29;
                 }
                 return 1;
             case 0:
-                if (g_game.at_471394 != -1) {
-                    x = g_cg_who_b[(g_game.at_471394 / 100)];
+                if (g_game.chara != -1) {
+                    x = g_cg_who_b[(g_game.chara / 100)];
                 } else {
                     x = 8;
                 }
-                if (cg_find(2, x, g_game.at_471380, g_game.at_471394, g_game.weather, g_view_x, g_scroll_y) == 0) {
+                if (cg_find(2, x, g_game.view_id, g_game.chara, g_game.weather, g_view_x, g_scroll_y) == 0) {
                     g_cg[m].kind = 2;
                     g_cg[m].who = x;
                     g_cg[m].day = g_game.date.today;
-                    g_cg[m].at_10 = g_game.at_471380;
+                    g_cg[m].pic = g_game.view_id;
                     g_cg[m].at_20 = 0;
-                    g_cg[m].at_14 = g_game.at_471394;
-                    g_cg[m].at_18 = g_game.weather;
-                    g_cg[m].at_1c = g_game.weather_rate;
+                    g_cg[m].chara = g_game.chara;
+                    g_cg[m].weather = g_game.weather;
+                    g_cg[m].weather_rate = g_game.weather_rate;
                     g_cg[m].on = 1;
-                    g_cg[m].at_24 = g_view_x;
-                    g_cg[m].at_28 = g_scroll_y;
+                    g_cg[m].x = g_view_x;
+                    g_cg[m].y = g_scroll_y;
                     g_cg_saved++;
                     cg_update();
                     return 0;
@@ -692,17 +692,17 @@ void cg_check(void)
             switch (g_cg[i].kind) {
             case 0:
                 for (k = i + 1; k < 323; k++) {
-                    if (g_cg[k].on && g_cg[i].kind == g_cg[k].kind && g_cg[i].who == g_cg[k].who && g_cg[i].at_10 == g_cg[k].at_10) g_cg[k].on = 0;
+                    if (g_cg[k].on && g_cg[i].kind == g_cg[k].kind && g_cg[i].who == g_cg[k].who && g_cg[i].pic == g_cg[k].pic) g_cg[k].on = 0;
                 }
                 break;
             case 1:
                 for (k = i + 1; k < 323; k++) {
-                    if (g_cg[k].on && g_cg[i].kind == g_cg[k].kind && g_cg[i].who == g_cg[k].who && g_cg[i].at_10 == g_cg[k].at_10) g_cg[k].on = 0;
+                    if (g_cg[k].on && g_cg[i].kind == g_cg[k].kind && g_cg[i].who == g_cg[k].who && g_cg[i].pic == g_cg[k].pic) g_cg[k].on = 0;
                 }
                 break;
             case 2:
                 for (k = i + 1; k < 323; k++) {
-                    if (g_cg[k].on && g_cg[i].kind == g_cg[k].kind && g_cg[i].who == g_cg[k].who && g_cg[i].at_10 == g_cg[k].at_10 && g_cg[i].at_14 == g_cg[k].at_14 && g_cg[i].at_18 == g_cg[k].at_18 && g_cg[i].at_24 == g_cg[k].at_24 && g_cg[i].at_28 == g_cg[k].at_28) g_cg[k].on = 0;
+                    if (g_cg[k].on && g_cg[i].kind == g_cg[k].kind && g_cg[i].who == g_cg[k].who && g_cg[i].pic == g_cg[k].pic && g_cg[i].chara == g_cg[k].chara && g_cg[i].weather == g_cg[k].weather && g_cg[i].x == g_cg[k].x && g_cg[i].y == g_cg[k].y) g_cg[k].on = 0;
                 }
                 break;
             }
@@ -773,7 +773,7 @@ void cg_sort_by(int from, int to, int by, int up)
         case 2: key[i] = g_cg[i].day; break;
         case 3: key[i] = g_cg[i].who; break;
         case 4: key[i] = g_cg[i].at_20; break;
-        case 5: key[i] = g_cg[i].at_10; break;
+        case 5: key[i] = g_cg[i].pic; break;
         }
         order[i] = i;
     }

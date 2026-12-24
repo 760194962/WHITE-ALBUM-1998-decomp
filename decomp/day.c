@@ -31,10 +31,10 @@ int is_free(int who, int day, int n, int a);
 int love_over(int a, int b, int c);
 
 // FUNCTION 0x4261D0
-int month_part(int day)
+int type_of(int value)
 {
-    if (day < 4) return 1;
-    if (day > 6) return 2;
+    if (value < 4) return 1;
+    if (value > 6) return 2;
     return 0;
 }
 
@@ -281,7 +281,7 @@ int meet_today(int go)
     case 2:  month = 3; break;
     }
     for (i = 0; i < 8; i++) {
-        if (g_game.people[i].on && g_game.people[i].at_10 && g_game.people[i].day[g_game.date.today] != 2 && (go == 0 || g_game.people[i].promise == -1)) {
+        if (g_game.people[i].on && g_game.people[i].can_meet && g_game.people[i].day[g_game.date.today] != 2 && (go == 0 || g_game.people[i].promise == -1)) {
             g_who_out[i] = 0;
             for (k = 0; k < 12; k++) {
                 if (g_place_open[month][i][k] && g_game.people[i].open[k] && g_place_weight[i][k]) g_place_out[i][k] = 0;
@@ -526,7 +526,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                     if (n == 0 && is_free(0, g_game.date.today + 1, 1, 0) && date_in(11, 1, 12, 31)) ret = 1;
                     break;
                 case 1:
-                    if (n == 0 && is_free(0, day_next(6), 1, 0) && date_in(11, 1, 12, 31) && g_game.date.wday != 5 && g_game.date.wday != 6 && g_game.at_471b84[5] >= 5 && g_game.flag[24] == 1) ret = 1;
+                    if (n == 0 && is_free(0, day_next(6), 1, 0) && date_in(11, 1, 12, 31) && g_game.date.wday != 5 && g_game.date.wday != 6 && g_game.plan_days[5] >= 5 && g_game.flag[24] == 1) ret = 1;
                     break;
                 case 2:
                     if (n == 0 && date_in(1, 2, 2, 28) && plan == 6 && at == 5 && g_game.flag[11] == 0) ret = 1;
@@ -715,7 +715,7 @@ int talk_ok(int who, int at, int kind, int group, int n)
                     }
                     break;
                 case 2:
-                    if (n == 0 && g_game.at_471b84[6] >= 5) ret = 1;
+                    if (n == 0 && g_game.plan_days[6] >= 5) ret = 1;
                     break;
                 }
                 break;

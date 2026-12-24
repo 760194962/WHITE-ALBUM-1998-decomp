@@ -85,30 +85,30 @@ void view_load(Pict *p, int n, int kind, int next)
     switch (kind) {
     case 0:
         pict_load_n(p, "wabg.pak", "n2bg%04d.grp", n, next);
-        g_game.at_471380 = n;
-        g_game.at_471388 = n / 1000;
-        g_game.at_471384 = 0;
+        g_game.view_id = n;
+        g_game.view_time = n / 1000;
+        g_game.view_kind = 0;
         window_load(0);
         state_colour();
         break;
     case 1:
         pict_load_n(p, "waeg.pak", "n2eg%03d.grp", n, next);
-        g_game.at_471380 = n;
-        g_game.at_471384 = 1;
+        g_game.view_id = n;
+        g_game.view_kind = 1;
         cg_keep(0);
         window_load(1);
         break;
     case 2:
         pict_load_n(p, "wahg.pak", "n2hg%03d.grp", n, next);
-        g_game.at_471380 = n;
-        g_game.at_471384 = 2;
+        g_game.view_id = n;
+        g_game.view_kind = 2;
         cg_keep(0);
         window_load(1);
         break;
     case 3:
         pict_load_n(p, "waed.pak", "n2ed%03d.grp", n, next);
-        g_game.at_471380 = n;
-        g_game.at_471384 = 3;
+        g_game.view_id = n;
+        g_game.view_kind = 3;
         break;
     }
     p->on = 1;
@@ -143,9 +143,9 @@ void view_free(int a1)
 {
     pict_free(&g_view);
     pict_free(&g_view_next);
-    g_game.at_471380 = -1;
-    g_game.at_4713c4 = 12;
-    g_game.at_4713c8 = a1;
+    g_game.view_id = -1;
+    g_game.fade_wipe_kind = 12;
+    g_game.fade_wipe_colour = a1;
 }
 
 // FUNCTION 0x404D00
@@ -188,28 +188,28 @@ void view_change(int n, int out, int in, int tint, int kind)
     if (out) {
         talk_hide();
     }
-    light = g_game.at_471428;
-    if (g_game.at_4713c4 == 12) {
+    light = g_game.tint;
+    if (g_game.fade_wipe_kind == 12) {
         out = 0;
     }
     sepia = 1;
-    if (g_game.at_471444 == 0 || g_panels_on == 0) {
+    if (g_game.status_on == 0 || g_panels_on == 0) {
         sepia = 0;
     }
-    if (g_game.at_471384 == 0 && g_game.at_471380 == 1) {
+    if (g_game.view_kind == 0 && g_game.view_id == 1) {
         tint = 1;
         out = sepia == 1 ? 3 : 1;
     }
     if (out) {
-        g_game.at_4713c8 = tint;
+        g_game.fade_wipe_colour = tint;
     }
-    if (g_game.at_471384 == 0 && g_game.at_471380 == 0 && out == 2 && sepia == 0) {
+    if (g_game.view_kind == 0 && g_game.view_id == 0 && out == 2 && sepia == 0) {
         out = 1;
     }
     if (kind == 0 && n == 0 && in == 2 && sepia == 0) {
         in = 1;
     }
-    if (g_game.at_471384 == 0 && g_game.at_471380 == 0 && out == 1 && sepia == 1) {
+    if (g_game.view_kind == 0 && g_game.view_id == 0 && out == 1 && sepia == 1) {
         out = 2;
     }
     if (kind == 0 && n == 0 && in == 1 && sepia == 1) {
@@ -225,67 +225,67 @@ void view_change(int n, int out, int in, int tint, int kind)
         tint_set(2, 3, 1);
         break;
     case 4:
-        g_game.at_4713c4 = 1;
-        g_game.at_4713cc = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 8);
+        g_game.fade_wipe_kind = 1;
+        g_game.fade_wipe_n = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 8);
         break;
     case 5:
-        g_game.at_4713c4 = 1;
-        g_game.at_4713cc = 52;
-        count_to(&g_game.at_4713cc, 30, 2, 37);
+        g_game.fade_wipe_kind = 1;
+        g_game.fade_wipe_n = 52;
+        count_to(&g_game.fade_wipe_n, 30, 2, 37);
         break;
     case 6:
-        g_game.at_4713c4 = 1;
-        g_game.at_4713cc = 37;
-        count_to(&g_game.at_4713cc, 30, 1, 23);
+        g_game.fade_wipe_kind = 1;
+        g_game.fade_wipe_n = 37;
+        count_to(&g_game.fade_wipe_n, 30, 1, 23);
         break;
     case 7:
-        g_game.at_4713c4 = 2;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 50);
+        g_game.fade_wipe_kind = 2;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 50);
         break;
     case 8:
-        g_game.at_4713c4 = 2;
-        g_game.at_4713cc = 50;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 2;
+        g_game.fade_wipe_n = 50;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 9:
-        g_game.at_4713c4 = 4;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 40);
+        g_game.fade_wipe_kind = 4;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 40);
         break;
     case 10:
-        g_game.at_4713c4 = 4;
-        g_game.at_4713cc = 40;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 4;
+        g_game.fade_wipe_n = 40;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 11:
-        g_game.at_4713c4 = 3;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 50);
+        g_game.fade_wipe_kind = 3;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 50);
         break;
     case 12:
-        g_game.at_4713c4 = 3;
-        g_game.at_4713cc = 50;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 3;
+        g_game.fade_wipe_n = 50;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 13:
-        g_game.at_4713c4 = 5;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 40);
+        g_game.fade_wipe_kind = 5;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 40);
         break;
     case 14:
-        g_game.at_4713c4 = 5;
-        g_game.at_4713cc = 40;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 5;
+        g_game.fade_wipe_n = 40;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 15:
         show_3(1, 0, 0);
@@ -309,82 +309,82 @@ void view_change(int n, int out, int in, int tint, int kind)
         show_5(1, 0);
         break;
     case 22:
-        g_game.at_4713c4 = 6;
-        g_game.at_4713cc = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 24);
+        g_game.fade_wipe_kind = 6;
+        g_game.fade_wipe_n = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 24);
         break;
     case 23:
-        g_game.at_4713c4 = 7;
-        g_game.at_4713cc = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 19);
+        g_game.fade_wipe_kind = 7;
+        g_game.fade_wipe_n = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 19);
         break;
     case 24:
-        g_game.at_4713c4 = 8;
-        g_game.at_4713cc = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 28);
+        g_game.fade_wipe_kind = 8;
+        g_game.fade_wipe_n = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 28);
         break;
     case 25:
-        g_game.at_4713c4 = 9;
-        g_game.at_4713cc = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 23);
+        g_game.fade_wipe_kind = 9;
+        g_game.fade_wipe_n = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 23);
         break;
     case 26:
-        g_game.at_4713c4 = 10;
-        g_game.at_4713cc = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 28);
+        g_game.fade_wipe_kind = 10;
+        g_game.fade_wipe_n = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 28);
         break;
     case 27:
-        g_game.at_4713c4 = 11;
-        g_game.at_4713cc = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 23);
+        g_game.fade_wipe_kind = 11;
+        g_game.fade_wipe_n = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 23);
         break;
     case 28:
-        g_game.at_4713c4 = 13;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 90);
+        g_game.fade_wipe_kind = 13;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 90);
         break;
     case 29:
-        g_game.at_4713c4 = 13;
-        g_game.at_4713cc = 90;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 13;
+        g_game.fade_wipe_n = 90;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         break;
     case 30:
-        g_game.at_4713c4 = 14;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 70);
+        g_game.fade_wipe_kind = 14;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 70);
         break;
     case 31:
-        g_game.at_4713c4 = 14;
-        g_game.at_4713cc = 70;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 14;
+        g_game.fade_wipe_n = 70;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         break;
     case 33:
-        g_game.at_4713c4 = 15;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 90);
+        g_game.fade_wipe_kind = 15;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 90);
         break;
     case 34:
-        g_game.at_4713c4 = 15;
-        g_game.at_4713cc = 90;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 15;
+        g_game.fade_wipe_n = 90;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         break;
     case 35:
-        g_game.at_4713c4 = 16;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 70);
+        g_game.fade_wipe_kind = 16;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 70);
         break;
     case 36:
-        g_game.at_4713c4 = 16;
-        g_game.at_4713cc = 70;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 16;
+        g_game.fade_wipe_n = 70;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         break;
     case 37:
         show_6(1, 0);
@@ -438,7 +438,7 @@ void view_change(int n, int out, int in, int tint, int kind)
             view_free(1);
             break;
         default:
-            view_free(g_game.at_4713c8);
+            view_free(g_game.fade_wipe_colour);
             break;
         }
         frame_show(-1, 0, 0, 0, 1, 0);
@@ -454,26 +454,26 @@ void view_change(int n, int out, int in, int tint, int kind)
         view_load(&g_view, n, kind, 1);
         switch (in) {
         case 2:
-            if (g_game.at_4713c8 == 1) {
+            if (g_game.fade_wipe_colour == 1) {
                 tint_set(2, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
                 in = 3;
             } else {
                 tint_set(1, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
             }
             break;
         case 3:
-            if (g_game.at_4713c8 == 2) {
+            if (g_game.fade_wipe_colour == 2) {
                 tint_set(1, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
                 in = 2;
             } else {
                 tint_set(2, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
             }
             break;
@@ -484,63 +484,63 @@ void view_change(int n, int out, int in, int tint, int kind)
         case 19:
         case 20:
         case 21:
-            if (g_game.at_4713c8 == 1) {
+            if (g_game.fade_wipe_colour == 1) {
                 tint_set(2, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
                 in = 3;
             } else {
                 tint_set(1, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
             }
             break;
         case 37:
         case 38:
-            if (g_game.at_4713c8 == 1) {
+            if (g_game.fade_wipe_colour == 1) {
                 tint_set(2, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
                 in = 3;
             } else {
                 tint_set(1, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
             }
             break;
         case 39:
-            if (g_game.at_4713c8 == 2) {
+            if (g_game.fade_wipe_colour == 2) {
                 tint_set(1, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
                 in = 2;
             } else {
                 tint_set(2, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
             }
             break;
         case 40:
-            if (g_game.at_4713c8 == 1) {
+            if (g_game.fade_wipe_colour == 1) {
                 tint_set(2, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
                 in = 3;
             } else {
                 tint_set(1, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
             }
             break;
         case 41:
-            if (g_game.at_4713c8 == 2) {
+            if (g_game.fade_wipe_colour == 2) {
                 tint_set(1, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
                 in = 2;
             } else {
                 tint_set(2, 0, 1);
-                g_game.at_4713c4 = 0;
+                g_game.fade_wipe_kind = 0;
                 frame_show(-1, 0, 0, 0, 1, 0);
             }
             break;
@@ -552,67 +552,67 @@ void view_change(int n, int out, int in, int tint, int kind)
         tint_set(light, 3, 1);
         break;
     case 4:
-        g_game.at_4713c4 = 1;
-        g_game.at_4713cc = 7;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 1;
+        g_game.fade_wipe_n = 7;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         break;
     case 5:
-        g_game.at_4713c4 = 1;
-        g_game.at_4713cc = 8;
-        count_to(&g_game.at_4713cc, 30, 2, 24);
+        g_game.fade_wipe_kind = 1;
+        g_game.fade_wipe_n = 8;
+        count_to(&g_game.fade_wipe_n, 30, 2, 24);
         break;
     case 6:
-        g_game.at_4713c4 = 1;
-        g_game.at_4713cc = 53;
-        count_to(&g_game.at_4713cc, 30, 1, 67);
+        g_game.fade_wipe_kind = 1;
+        g_game.fade_wipe_n = 53;
+        count_to(&g_game.fade_wipe_n, 30, 1, 67);
         break;
     case 7:
-        g_game.at_4713c4 = 2;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 50);
+        g_game.fade_wipe_kind = 2;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 50);
         break;
     case 8:
-        g_game.at_4713c4 = 2;
-        g_game.at_4713cc = 50;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 2;
+        g_game.fade_wipe_n = 50;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 9:
-        g_game.at_4713c4 = 4;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 40);
+        g_game.fade_wipe_kind = 4;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 40);
         break;
     case 10:
-        g_game.at_4713c4 = 4;
-        g_game.at_4713cc = 40;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 4;
+        g_game.fade_wipe_n = 40;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 11:
-        g_game.at_4713c4 = 3;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 50);
+        g_game.fade_wipe_kind = 3;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 50);
         break;
     case 12:
-        g_game.at_4713c4 = 3;
-        g_game.at_4713cc = 50;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 3;
+        g_game.fade_wipe_n = 50;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 13:
-        g_game.at_4713c4 = 5;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 2, 40);
+        g_game.fade_wipe_kind = 5;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 2, 40);
         break;
     case 14:
-        g_game.at_4713c4 = 5;
-        g_game.at_4713cc = 40;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 2, 0);
+        g_game.fade_wipe_kind = 5;
+        g_game.fade_wipe_n = 40;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 2, 0);
         break;
     case 15:
         show_3(light, 1, 0);
@@ -636,82 +636,82 @@ void view_change(int n, int out, int in, int tint, int kind)
         show_5(light, 1);
         break;
     case 22:
-        g_game.at_4713c4 = 6;
-        g_game.at_4713cc = 24;
-        count_to(&g_game.at_4713cc, 30, 1, -1);
+        g_game.fade_wipe_kind = 6;
+        g_game.fade_wipe_n = 24;
+        count_to(&g_game.fade_wipe_n, 30, 1, -1);
         break;
     case 23:
-        g_game.at_4713c4 = 7;
-        g_game.at_4713cc = 19;
-        count_to(&g_game.at_4713cc, 30, 1, -1);
+        g_game.fade_wipe_kind = 7;
+        g_game.fade_wipe_n = 19;
+        count_to(&g_game.fade_wipe_n, 30, 1, -1);
         break;
     case 24:
-        g_game.at_4713c4 = 8;
-        g_game.at_4713cc = 28;
-        count_to(&g_game.at_4713cc, 30, 1, -1);
+        g_game.fade_wipe_kind = 8;
+        g_game.fade_wipe_n = 28;
+        count_to(&g_game.fade_wipe_n, 30, 1, -1);
         break;
     case 25:
-        g_game.at_4713c4 = 9;
-        g_game.at_4713cc = 23;
-        count_to(&g_game.at_4713cc, 30, 1, -1);
+        g_game.fade_wipe_kind = 9;
+        g_game.fade_wipe_n = 23;
+        count_to(&g_game.fade_wipe_n, 30, 1, -1);
         break;
     case 26:
-        g_game.at_4713c4 = 10;
-        g_game.at_4713cc = 28;
-        count_to(&g_game.at_4713cc, 30, 1, -1);
+        g_game.fade_wipe_kind = 10;
+        g_game.fade_wipe_n = 28;
+        count_to(&g_game.fade_wipe_n, 30, 1, -1);
         break;
     case 27:
-        g_game.at_4713c4 = 11;
-        g_game.at_4713cc = 23;
-        count_to(&g_game.at_4713cc, 30, 1, -1);
+        g_game.fade_wipe_kind = 11;
+        g_game.fade_wipe_n = 23;
+        count_to(&g_game.fade_wipe_n, 30, 1, -1);
         break;
     case 28:
-        g_game.at_4713c4 = 13;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 90);
+        g_game.fade_wipe_kind = 13;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 90);
         break;
     case 29:
-        g_game.at_4713c4 = 13;
-        g_game.at_4713cc = 90;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 13;
+        g_game.fade_wipe_n = 90;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         goto done;
     case 30:
-        g_game.at_4713c4 = 14;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 70);
+        g_game.fade_wipe_kind = 14;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 70);
         break;
     case 31:
-        g_game.at_4713c4 = 14;
-        g_game.at_4713cc = 70;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 14;
+        g_game.fade_wipe_n = 70;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         goto done;
     case 33:
-        g_game.at_4713c4 = 15;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 90);
+        g_game.fade_wipe_kind = 15;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 90);
         break;
     case 34:
-        g_game.at_4713c4 = 15;
-        g_game.at_4713cc = 90;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 15;
+        g_game.fade_wipe_n = 90;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         goto done;
     case 35:
-        g_game.at_4713c4 = 16;
-        g_game.at_4713cc = 0;
-        g_game.at_4713d0 = 1;
-        count_to(&g_game.at_4713cc, 30, 1, 70);
+        g_game.fade_wipe_kind = 16;
+        g_game.fade_wipe_n = 0;
+        g_game.fade_wipe_dir = 1;
+        count_to(&g_game.fade_wipe_n, 30, 1, 70);
         break;
     case 36:
-        g_game.at_4713c4 = 16;
-        g_game.at_4713cc = 70;
-        g_game.at_4713d0 = 0;
-        count_to(&g_game.at_4713cc, 30, 1, 0);
+        g_game.fade_wipe_kind = 16;
+        g_game.fade_wipe_n = 70;
+        g_game.fade_wipe_dir = 0;
+        count_to(&g_game.fade_wipe_n, 30, 1, 0);
         break;
     case 37:
         show_6(light, 1);
@@ -736,7 +736,7 @@ done:
         return;
     }
     if (in) {
-        g_game.at_4713c4 = 0;
+        g_game.fade_wipe_kind = 0;
         frame_show(-1, 0, 0, 0, 1, 0);
     }
     if (in) {
@@ -767,125 +767,125 @@ void view_over(int n, int how, int kind)
             chara_free();
             break;
         case 4:
-            g_game.at_471398 = 1;
-            g_game.at_47139c = 8;
-            count_to(&g_game.at_47139c, 30, 1, 0);
+            g_game.view_wipe_kind = 1;
+            g_game.view_wipe_n = 8;
+            count_to(&g_game.view_wipe_n, 30, 1, 0);
             break;
         case 5:
-            g_game.at_471398 = 1;
-            g_game.at_47139c = 8;
-            count_to(&g_game.at_47139c, 30, 2, 24);
+            g_game.view_wipe_kind = 1;
+            g_game.view_wipe_n = 8;
+            count_to(&g_game.view_wipe_n, 30, 2, 24);
             break;
         case 6:
-            g_game.at_471398 = 1;
-            g_game.at_47139c = 53;
-            count_to(&g_game.at_47139c, 30, 1, 67);
+            g_game.view_wipe_kind = 1;
+            g_game.view_wipe_n = 53;
+            count_to(&g_game.view_wipe_n, 30, 1, 67);
             break;
         case 7:
-            g_game.at_471398 = 2;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 2, 50);
+            g_game.view_wipe_kind = 2;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 2, 50);
             break;
         case 8:
-            g_game.at_471398 = 2;
-            g_game.at_47139c = 50;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 2, 0);
+            g_game.view_wipe_kind = 2;
+            g_game.view_wipe_n = 50;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 2, 0);
             break;
         case 9:
-            g_game.at_471398 = 4;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 2, 40);
+            g_game.view_wipe_kind = 4;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 2, 40);
             break;
         case 10:
-            g_game.at_471398 = 4;
-            g_game.at_47139c = 40;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 2, 0);
+            g_game.view_wipe_kind = 4;
+            g_game.view_wipe_n = 40;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 2, 0);
             break;
         case 11:
-            g_game.at_471398 = 3;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 2, 50);
+            g_game.view_wipe_kind = 3;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 2, 50);
             break;
         case 12:
-            g_game.at_471398 = 3;
-            g_game.at_47139c = 50;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 2, 0);
+            g_game.view_wipe_kind = 3;
+            g_game.view_wipe_n = 50;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 2, 0);
             break;
         case 13:
-            g_game.at_471398 = 5;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 2, 40);
+            g_game.view_wipe_kind = 5;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 2, 40);
             break;
         case 14:
-            g_game.at_471398 = 5;
-            g_game.at_47139c = 40;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 2, 0);
+            g_game.view_wipe_kind = 5;
+            g_game.view_wipe_n = 40;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 2, 0);
             break;
         case 22:
-            g_game.at_471398 = 6;
-            g_game.at_47139c = 0;
-            count_to(&g_game.at_47139c, 30, 1, 24);
+            g_game.view_wipe_kind = 6;
+            g_game.view_wipe_n = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 24);
             break;
         case 23:
-            g_game.at_471398 = 7;
-            g_game.at_47139c = 0;
-            count_to(&g_game.at_47139c, 30, 1, 19);
+            g_game.view_wipe_kind = 7;
+            g_game.view_wipe_n = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 19);
             break;
         case 24:
-            g_game.at_471398 = 8;
-            g_game.at_47139c = 0;
-            count_to(&g_game.at_47139c, 30, 1, 28);
+            g_game.view_wipe_kind = 8;
+            g_game.view_wipe_n = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 28);
             break;
         case 25:
-            g_game.at_471398 = 9;
-            g_game.at_47139c = 0;
-            count_to(&g_game.at_47139c, 30, 1, 23);
+            g_game.view_wipe_kind = 9;
+            g_game.view_wipe_n = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 23);
             break;
         case 26:
-            g_game.at_471398 = 10;
-            g_game.at_47139c = 0;
-            count_to(&g_game.at_47139c, 30, 1, 28);
+            g_game.view_wipe_kind = 10;
+            g_game.view_wipe_n = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 28);
             break;
         case 27:
-            g_game.at_471398 = 11;
-            g_game.at_47139c = 0;
-            count_to(&g_game.at_47139c, 30, 1, 23);
+            g_game.view_wipe_kind = 11;
+            g_game.view_wipe_n = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 23);
             break;
         case 28:
-            g_game.at_471398 = 13;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 1, 90);
+            g_game.view_wipe_kind = 13;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 90);
             break;
         case 29:
-            g_game.at_471398 = 13;
-            g_game.at_47139c = 90;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 1, 0);
+            g_game.view_wipe_kind = 13;
+            g_game.view_wipe_n = 90;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 1, 0);
             break;
         case 30:
-            g_game.at_471398 = 14;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 1, 70);
+            g_game.view_wipe_kind = 14;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 70);
             break;
         case 31:
-            g_game.at_471398 = 14;
-            g_game.at_47139c = 70;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 1, 0);
+            g_game.view_wipe_kind = 14;
+            g_game.view_wipe_n = 70;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 1, 0);
             break;
         case 32:
-            g_game.at_471398 = 1;
-            g_game.at_47139c = 8;
+            g_game.view_wipe_kind = 1;
+            g_game.view_wipe_n = 8;
             t = 0;
             sum = 0;
             frame_show(-1, 0, 0, 0, 1, 0);
@@ -893,8 +893,8 @@ void view_over(int n, int how, int kind)
                 if (g_no_wait || g_fast_back) break;
                 if (timer_wait(30, t) == 0) {
                     sum += 32;
-                    g_game.at_47139c--;
-                    if (g_game.at_47139c == 0) break;
+                    g_game.view_wipe_n--;
+                    if (g_game.view_wipe_n == 0) break;
                     timer_start(&t);
                     g_frame_whole = 1;
                     dc = GetDC(g_hwnd);
@@ -906,45 +906,45 @@ void view_over(int n, int how, int kind)
             dc = GetDC(g_hwnd);
             pal_fade(dc, sum);
             ReleaseDC(g_hwnd, dc);
-            g_game.at_471398 = 0;
+            g_game.view_wipe_kind = 0;
             frame_show(-1, 0, 0, 0, 1, 0);
-            g_game.at_471398 = -1;
+            g_game.view_wipe_kind = -1;
             view_pal(n, kind);
             break;
         case 33:
-            g_game.at_471398 = 15;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 1, 90);
+            g_game.view_wipe_kind = 15;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 90);
             break;
         case 34:
-            g_game.at_471398 = 15;
-            g_game.at_47139c = 90;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 1, 0);
+            g_game.view_wipe_kind = 15;
+            g_game.view_wipe_n = 90;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 1, 0);
             break;
         case 35:
-            g_game.at_471398 = 16;
-            g_game.at_47139c = 0;
-            g_game.at_4713a0 = 0;
-            count_to(&g_game.at_47139c, 30, 1, 70);
+            g_game.view_wipe_kind = 16;
+            g_game.view_wipe_n = 0;
+            g_game.view_wipe_dir = 0;
+            count_to(&g_game.view_wipe_n, 30, 1, 70);
             break;
         case 36:
-            g_game.at_471398 = 16;
-            g_game.at_47139c = 70;
-            g_game.at_4713a0 = 1;
-            count_to(&g_game.at_47139c, 30, 1, 0);
+            g_game.view_wipe_kind = 16;
+            g_game.view_wipe_n = 70;
+            g_game.view_wipe_dir = 1;
+            count_to(&g_game.view_wipe_n, 30, 1, 0);
             break;
         }
         if (g_end_skip == 0) {
-            g_game.at_471398 = 0;
+            g_game.view_wipe_kind = 0;
             frame_show(-1, 0, 0, 0, 1, 0);
-            g_game.at_471398 = -1;
+            g_game.view_wipe_kind = -1;
             g_view_x = 0;
             g_scroll_y = 0;
             pict_free(&g_view);
             mem_copy(&g_view, &g_view_next, 52);
-            g_game.at_471380 = n;
+            g_game.view_id = n;
             g_view_next.mem = 0;
             g_view_next.data = 0;
             g_view_next.on = 0;

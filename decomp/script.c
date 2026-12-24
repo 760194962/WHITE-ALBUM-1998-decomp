@@ -73,15 +73,15 @@ void script_at(int slot, int n, int skip)
 
     g_script_at = 0;
     if (slot == -1) {
-        slot = g_game.at_471430;
+        slot = g_game.script_slot;
         if (slot == -1) return;
     }
     if (n == -1) return;
     p = (int *)g_script[slot];
     if (p && n < *p) {
         g_script_at = g_script_from = p + 1 + *p + ((DWORD)p[n + 1] >> 2);
-        if (skip) g_script_at += g_game.at_471438;
-        g_game.at_471430 = slot;
+        if (skip) g_script_at += g_game.script_pos;
+        g_game.script_slot = slot;
         g_game.scene = n;
     }
 }
@@ -89,13 +89,13 @@ void script_at(int slot, int n, int skip)
 // FUNCTION 0x408DC0
 int script_push(void)
 {
-    if (g_game.at_47144c < 30) {
-        g_game.at_471450[g_game.at_47144c] = g_game.scene_kind;
-        g_game.at_4714c8[g_game.at_47144c] = g_game.at_471430;
-        g_game.at_471540[g_game.at_47144c] = g_game.scene;
-        g_game.at_4715b8[g_game.at_47144c] = (DWORD)((int)g_script_at - g_script[g_game.at_471430]) >> 2;
-        g_game.at_471630[g_game.at_47144c] = g_game.at_47143c;
-        g_game.at_47144c++;
+    if (g_game.stack_n < 30) {
+        g_game.stack_kind[g_game.stack_n] = g_game.scene_kind;
+        g_game.stack_slot[g_game.stack_n] = g_game.script_slot;
+        g_game.stack_scene[g_game.stack_n] = g_game.scene;
+        g_game.stack_pos[g_game.stack_n] = (DWORD)((int)g_script_at - g_script[g_game.script_slot]) >> 2;
+        g_game.stack_mes[g_game.stack_n] = g_game.mes_id;
+        g_game.stack_n++;
         return 0;
     }
     return 1;
@@ -104,14 +104,14 @@ int script_push(void)
 // FUNCTION 0x408E50
 void script_pop(void)
 {
-    if (g_game.at_47144c > 0) {
-        g_game.at_47144c--;
-        g_game.at_471430 = g_game.at_4714c8[g_game.at_47144c];
-        g_game.scene = g_game.at_471540[g_game.at_47144c];
-        script_load(g_game.at_471430, g_game.at_471450[g_game.at_47144c]);
-        script_at(g_game.at_471430, g_game.scene, 0);
-        g_script_at = g_script[g_game.at_471430] + g_game.at_4715b8[g_game.at_47144c] * 4;
-        mes_load(0, g_game.at_471630[g_game.at_47144c]);
+    if (g_game.stack_n > 0) {
+        g_game.stack_n--;
+        g_game.script_slot = g_game.stack_slot[g_game.stack_n];
+        g_game.scene = g_game.stack_scene[g_game.stack_n];
+        script_load(g_game.script_slot, g_game.stack_kind[g_game.stack_n]);
+        script_at(g_game.script_slot, g_game.scene, 0);
+        g_script_at = g_script[g_game.script_slot] + g_game.stack_pos[g_game.stack_n] * 4;
+        mes_load(0, g_game.stack_mes[g_game.stack_n]);
     }
 }
 

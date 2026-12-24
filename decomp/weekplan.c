@@ -191,7 +191,7 @@ void week_run(void)
     g_week_mark_at = 0;
     g_week_col = 0;
     g_week_row = 0;
-    shown = g_game.at_471444;
+    shown = g_game.status_on;
     if (shown == 0) state_slide(1, 0);
     g_week_today_cell = 12;
     while (1) {
@@ -278,7 +278,7 @@ void week_run(void)
             break;
         case 37:
             g_cells[g_week_order[at] + 12].what = at + from;
-            g_game.at_471ce8[at] = 1;
+            g_game.promise_state[at] = 1;
             while (1) {
                 g_week_today_cell++;
                 if (g_week_today_cell == g_week_days_left + 12) g_week_today_cell = 12;
@@ -502,7 +502,7 @@ void week_demo(int *keys)
     g_week_mark_at = 0;
     g_week_col = 0;
     g_week_row = 0;
-    if (g_game.at_471444 == 0) state_slide(1, 0);
+    if (g_game.status_on == 0) state_slide(1, 0);
     week_open();
     a = 0;
     c = 0;

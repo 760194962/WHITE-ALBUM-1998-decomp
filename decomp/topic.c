@@ -434,16 +434,16 @@ void topic_choose(void)
     topic_load();
     topic_find();
     topic_open();
-    g_game.at_471760 = topic_wait(0);
+    g_game.topic = topic_wait(0);
     topic_close();
     topic_free();
     if (g_scene_left == 0) {
-        g_game.people[g_game.who].seen[g_game.at_471760][g_spots[g_game.at_471760].group][g_spots[g_game.at_471760].number] = 1;
-        g_game.at_471764 = g_spots[g_game.at_471760].kind;
-        g_game.at_471768 = g_spots[g_game.at_471760].scene;
-        g_game.scene_kind = g_game.at_471764;
-        g_game.scene = g_game.at_471768;
-        love_reward(g_game.who, g_game.at_471760);
+        g_game.people[g_game.who].seen[g_game.topic][g_spots[g_game.topic].group][g_spots[g_game.topic].number] = 1;
+        g_game.topic_kind = g_spots[g_game.topic].kind;
+        g_game.topic_scene = g_spots[g_game.topic].scene;
+        g_game.scene_kind = g_game.topic_kind;
+        g_game.scene = g_game.topic_scene;
+        love_reward(g_game.who, g_game.topic);
     }
 }
 
@@ -536,13 +536,13 @@ void topic_demo(int n)
     }
     topic_open();
     switch (n) {
-    case 1: g_game.at_471760 = topic_wait_demo(g_topic_demo_1); break;
-    case 2: g_game.at_471760 = topic_wait_demo(g_topic_demo_2); break;
-    case 3: g_game.at_471760 = topic_wait_demo(g_topic_demo_3); break;
-    case 4: g_game.at_471760 = topic_wait_demo(g_topic_demo_4); break;
-    case 5: g_game.at_471760 = topic_wait_demo(g_topic_demo_5); break;
-    case 0: g_game.at_471760 = topic_wait_demo(g_topic_demo_0); break;
-    default: g_game.at_471760 = topic_wait_demo(g_topic_demo_0); break;
+    case 1: g_game.topic = topic_wait_demo(g_topic_demo_1); break;
+    case 2: g_game.topic = topic_wait_demo(g_topic_demo_2); break;
+    case 3: g_game.topic = topic_wait_demo(g_topic_demo_3); break;
+    case 4: g_game.topic = topic_wait_demo(g_topic_demo_4); break;
+    case 5: g_game.topic = topic_wait_demo(g_topic_demo_5); break;
+    case 0: g_game.topic = topic_wait_demo(g_topic_demo_0); break;
+    default: g_game.topic = topic_wait_demo(g_topic_demo_0); break;
     }
     topic_close();
     topic_free();

@@ -87,7 +87,7 @@ void tint_flash(int dark)
         if (g_fast_palette == 0) {
             pal_tint_next(200, 1, 1, 1, 0);
             fade_next(3);
-            tint_set(g_game.at_471428, 3, 1);
+            tint_set(g_game.tint, 3, 1);
         }
         break;
     case 0:
@@ -95,7 +95,7 @@ void tint_flash(int dark)
             pal_tint_next(230, 1, 1, 1, 0);
             fade_next(0);
             wait_ms(100, 0);
-            tint_set(g_game.at_471428, 3, 1);
+            tint_set(g_game.tint, 3, 1);
         }
         break;
     }
@@ -104,8 +104,8 @@ void tint_flash(int dark)
 // FUNCTION 0x40BAA0
 void tint_set(int a1, int a2, int a3)
 {
-    if (g_game.at_471428 != a1 || a3) {
-        g_game.at_471428 = a1;
+    if (g_game.tint != a1 || a3) {
+        g_game.tint = a1;
         tint_start();
         switch (a1) {
         case 0:
@@ -201,7 +201,7 @@ void tint_set(int a1, int a2, int a3)
 // FUNCTION 0x40BE00
 void tint_next(int a1)
 {
-    g_game.at_471428 = a1;
+    g_game.tint = a1;
     tint_start();
     switch (a1) {
     case 0:
@@ -280,8 +280,8 @@ void show_1(int a1, int a2)
 {
     tint_next(a1);
     g_game.effect = 1;
-    g_game.at_4713fc = 0;
-    g_game.at_471400 = 0;
+    g_game.effect_b = 0;
+    g_game.effect_c = 0;
     if (a2 == 0) {
         effect_run(3, 150, 250, 15, 200, 0);
     } else {
@@ -296,8 +296,8 @@ void show_2(int a1, int a2)
 {
     tint_next(a1);
     g_game.effect = 2;
-    g_game.at_4713fc = 320;
-    g_game.at_471400 = 240;
+    g_game.effect_b = 320;
+    g_game.effect_c = 240;
     if (a2 == 0) {
         effect_run(3, 0, 200, 7, 100, 0);
     } else {
@@ -312,8 +312,8 @@ void show_5(int a1, int a2)
 {
     tint_next(a1);
     g_game.effect = 5;
-    g_game.at_4713fc = 320;
-    g_game.at_471400 = 240;
+    g_game.effect_b = 320;
+    g_game.effect_c = 240;
     if (a2 == 0) {
         effect_run(3, 0, 200, 7, 100, 0);
     } else {
@@ -328,8 +328,8 @@ void show_2_slow(int a1, int a2)
 {
     tint_next(a1);
     g_game.effect = 2;
-    g_game.at_4713fc = 320;
-    g_game.at_471400 = 240;
+    g_game.effect_b = 320;
+    g_game.effect_c = 240;
     if (a2 == 0) {
         effect_run(2, 0, 200, 4, 100, 0);
     } else {
@@ -344,7 +344,7 @@ void show_3(int a1, int a2, int a3)
 {
     tint_next(a1);
     g_game.effect = 3;
-    g_game.at_4713fc = 0;
+    g_game.effect_b = 0;
     if (a3 == 0) {
         if (a2 == 0) {
             effect_run(0, 0, 640, 1, 640, 0);
@@ -367,7 +367,7 @@ void show_4(int a1, int a2, int a3)
 {
     tint_next(a1);
     g_game.effect = 4;
-    g_game.at_4713fc = 0;
+    g_game.effect_b = 0;
     if (a3 == 0) {
         if (a2 == 0) {
             effect_run(0, 0, 480, 1, 480, 0);
@@ -390,8 +390,8 @@ void show_6(int a1, int a2)
 {
     tint_next(a1);
     g_game.effect = 6;
-    timer_start(&g_game.at_4713fc);
-    g_game.at_471400 = 1;
+    timer_start(&g_game.effect_b);
+    g_game.effect_c = 1;
     if (a2 == 0) {
         effect_run_wave(4, 0, 150, 50, 150, 0);
     } else {
@@ -439,8 +439,8 @@ void show_2_once(int unused)
     int i;
 
     g_game.effect = 2;
-    g_game.at_4713fc = 320;
-    g_game.at_471400 = 240;
+    g_game.effect_b = 320;
+    g_game.effect_c = 240;
     for (i = 0; i < 1; i++) {
         effect_run(0, g_show_2_from[i], g_show_2_to[i], 1, -1, 0);
         effect_run(0, g_show_2_to[i], g_show_2_back[i], 2, -1, 1);

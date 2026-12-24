@@ -23,7 +23,6 @@
 // SYMBOL 0x4539D0 g_pick_lit
 // SYMBOL 0x453A40 g_pick_plain
 // SYMBOL 0x453AB0 g_pick_lit_box
-// SYMBOL 0x453B2C g_453b2c
 // SYMBOL 0x453B88 g_pick_plain_box
 // SYMBOL 0x467DE4 g_panels_on
 // SYMBOL 0x467E00 g_choice_shown
@@ -38,7 +37,6 @@ int sys_menu(int);
 static int g_choice_at;
 static int g_pick_at;
 static TextBox g_pick_lit_box;
-static int g_453b2c;
 static TextBox g_pick_plain_box;
 extern int g_panels_on;
 extern int g_choice_shown;
@@ -568,7 +566,7 @@ int pick_add(int a1, int a2)
     layer_alloc(528, 24, &g_pick_plain[a1]);
     box_set(&g_pick_plain_box, a2, 0, 0, &g_pick_plain[a1], 0, 1);
     talk_text(&g_pick_plain_box);
-    return g_453b2c - a2;
+    return (int)g_pick_lit_box.p - a2;
 }
 
 // FUNCTION 0x419590

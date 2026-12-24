@@ -20,7 +20,7 @@
 // SYMBOL 0x472BA0 g_game_kept
 // SYMBOL 0x401BC0 cg_reset
 // SYMBOL 0x40C6A0 date_set
-// SYMBOL 0x4137B0 star_sign
+// SYMBOL 0x4137B0 type_from
 
 extern char  g_first_day[8][120], g_first_open[8][12];
 extern BYTE  g_first_on[8];
@@ -29,7 +29,7 @@ extern int   g_panels_on, g_text_seen, g_window_was, g_scene_left, g_skip_read, 
 
 void cg_reset(void);
 void date_set(int a);
-int  star_sign(int a, int b);
+int  type_from(int sign, int blood);
 
 // FUNCTION 0x425CD0
 void game_new(int full)
@@ -42,64 +42,64 @@ void game_new(int full)
     g_text_seen = 0;
     g_skip_read = 0;
     g_panels_on = 1;
-    g_game.at_471378 = 3;
-    g_game.at_47137c = 0;
-    g_game.at_471380 = 0;
-    g_game.at_471384 = 0;
-    g_game.at_471388 = 0;
+    g_game.step = 3;
+    g_game.outcome = 0;
+    g_game.view_id = 0;
+    g_game.view_kind = 0;
+    g_game.view_time = 0;
     g_game.weather = 0;
-    g_game.at_471394 = -1;
-    g_game.at_471398 = -1;
-    g_game.at_4713c4 = -1;
-    g_game.at_4713c8 = 2;
+    g_game.chara = -1;
+    g_game.view_wipe_kind = -1;
+    g_game.fade_wipe_kind = -1;
+    g_game.fade_wipe_colour = 2;
     g_game.effect = 0;
-    g_game.at_471420 = -1;
-    g_game.at_471424 = -1;
-    g_game.at_471428 = 0;
+    g_game.music = -1;
+    g_game.sound = -1;
+    g_game.tint = 0;
     g_game.scene_kind = 0;
-    g_game.at_471430 = 0;
+    g_game.script_slot = 0;
     g_game.scene = 0;
-    g_game.at_471438 = 0;
-    g_game.at_47143c = 0;
-    g_game.at_471440 = 0;
-    g_game.at_471444 = 0;
-    g_game.at_471448 = 0;
-    g_game.at_47144c = 0;
+    g_game.script_pos = 0;
+    g_game.mes_id = 0;
+    g_game.mes_item = 0;
+    g_game.status_on = 0;
+    g_game.doki = 0;
+    g_game.stack_n = 0;
     if (full) {
         g_game.at_47173c = 4;
         g_game.at_471740 = 1;
-        g_game.at_471734 = 0;
-        g_game.at_471738 = 0;
+        g_game.sign = 0;
+        g_game.blood = 0;
     }
-    g_game.at_471744 = 0;
+    g_game.type = 0;
     g_game.hp = 99;
-    g_game.at_471750 = 40;
-    g_game.at_471754 = 0;
-    g_game.at_471748 = star_sign(g_game.at_471734, g_game.at_471738);
+    g_game.karma = 40;
+    g_game.lies = 0;
+    g_game.type_value = type_from(g_game.sign, g_game.blood);
     if (full) {
         for (i = 0; i < 4; i++) str_copy(g_game.names[i], g_first_names[i]);
     }
     g_game.who = -1;
     g_game.place = -1;
-    g_game.at_471760 = 0;
+    g_game.topic = 0;
     for (i = 0; i < 8; i++) {
         g_game.talks[i] = 0;
-        g_game.at_47178c[i] = 0;
+        g_game.exp[i] = 0;
     }
-    g_game.talks[0] = g_game.at_47178c[0] = 1;
+    g_game.talks[0] = g_game.exp[0] = 1;
     g_game.date.today = 0;
     date_set(0);
     meet_init();
     for (i = 0; i < 120; i++) g_game.plan[i] = 0;
     g_game.day_from = g_game.date.today;
-    g_game.at_471b7c = 0;
-    for (i = 0; i < 49; i++) g_game.at_471b84[i] = 0;
+    g_game.today_plan = 0;
+    for (i = 0; i < 49; i++) g_game.plan_days[i] = 0;
     for (i = 0; i < 40; i++) {
         g_game.days[i] = 0;
-        g_game.at_471ce8[i] = 0;
-        g_game.at_471d88[i] = 0;
+        g_game.promise_state[i] = 0;
+        g_game.broken_how[i] = 0;
     }
-    g_game.at_471e28 = -1;
+    g_game.promise_now = -1;
     memset(g_game.flag, 0, 1000);
     g_game.flag[900] = 0;
     g_game.flag[901] = 0;
@@ -110,7 +110,7 @@ void game_new(int full)
         g_game.people[i].at_4 = 0;
         g_game.people[i].love = 0;
         g_game.people[i].on = g_first_on[i];
-        g_game.people[i].at_10 = 1;
+        g_game.people[i].can_meet = 1;
         for (k = 0; k < 12; k++) g_game.people[i].open[k] = g_first_open[i][k];
         g_game.people[i].call = 0;
         memset(g_game.people[i].seen, 0, 120);
@@ -131,8 +131,8 @@ void system_load(void)
 {
     memset(g_system.seen, 0, sizeof g_system.seen);
     cg_reset();
-    g_system.at_46fe44 = 0;
-    memset(g_system.at_46fe48, 0, sizeof g_system.at_46fe48);
+    g_system.ends_n = 0;
+    memset(g_system.ends_seen, 0, sizeof g_system.ends_seen);
     save_load(SYSTEM_FILE, &g_system);
 }
 

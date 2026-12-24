@@ -468,15 +468,15 @@ void player_draw(void)
 }
 
 // FUNCTION 0x4137B0
-int star_sign(int a1, int a2)
+int type_from(int sign, int blood)
 {
     int n;
 
-    n = g_star_from[a1] + 5;
-    if (a2) {
-        if (a2 == 1) return n + 1;
-        if (a2 == 2) return n + 1;
-        if (a2 == 3) n--;
+    n = g_star_from[sign] + 5;
+    if (blood) {
+        if (blood == 1) return n + 1;
+        if (blood == 2) return n + 1;
+        if (blood == 3) n--;
         return n;
     }
     return (n - 1);
@@ -485,15 +485,15 @@ int star_sign(int a1, int a2)
 // FUNCTION 0x4137E0
 int player_run(void)
 {
-    int i, r, month, day, step, done, part;
+    int i, r, sign, blood, step, done, part;
 
     player_clear();
     player_make();
     part = g_part;
     g_part = 7;
     g_player_shown = 1;
-    month = 0;
-    day = 0;
+    sign = 0;
+    blood = 0;
     for (i = 0; i < 4; i++) str_copy(g_game.names[i], g_first_names[i]);
     done = 0;
     step = 0;
@@ -507,7 +507,7 @@ int player_run(void)
         case 4:
             r = birth_run();
             if (r != -1) {
-                month = r;
+                sign = r;
                 step = 5;
             } else {
                 step = 3;
@@ -516,7 +516,7 @@ int player_run(void)
         case 5:
             r = blood_run();
             if (r != -1) {
-                day = r;
+                blood = r;
                 step = 6;
             } else {
                 step = 4;
@@ -524,14 +524,14 @@ int player_run(void)
             break;
         case 6:
             while (1) {
-                r = sum_run(g_game.names[0], g_game.names[1], g_game.names[2], g_game.names[3], month, day);
+                r = sum_run(g_game.names[0], g_game.names[1], g_game.names[2], g_game.names[3], sign, blood);
                 if (r == 0) {
                     done = 1;
-                    g_game.at_471748 = star_sign(month, day);
+                    g_game.type_value = type_from(sign, blood);
                     g_game.date.month = 4;
                     g_game.date.mday = 1;
-                    g_game.at_471734 = month;
-                    g_game.at_471738 = day;
+                    g_game.sign = sign;
+                    g_game.blood = blood;
                     break;
                 }
                 if (r == 1) {
@@ -545,11 +545,11 @@ int player_run(void)
                 case 5: kana_run(3, g_game.names[3]); break;
                 case 6:
                     r = birth_run();
-                    if (r != -1) month = r;
+                    if (r != -1) sign = r;
                     break;
                 case 7:
                     r = blood_run();
-                    if (r != -1) day = r;
+                    if (r != -1) blood = r;
                     break;
                 }
             }

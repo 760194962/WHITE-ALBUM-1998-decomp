@@ -19,14 +19,14 @@
 // SYMBOL 0x408F80 script_back
 // SYMBOL 0x408F90 day_from
 // SYMBOL 0x40C650 date_add
-// SYMBOL 0x40C740 talks_more
-// SYMBOL 0x40C7B0 at_754_add
-// SYMBOL 0x40C7D0 at_754_sub
+// SYMBOL 0x40C740 exp_add
+// SYMBOL 0x40C7B0 lies_add
+// SYMBOL 0x40C7D0 lies_sub
 // SYMBOL 0x40C7F0 love_add
 // SYMBOL 0x40C830 love_sub
-// SYMBOL 0x40C860 love_add_by
-// SYMBOL 0x40C8D0 love_sub_by
-// SYMBOL 0x40C940 chance_750
+// SYMBOL 0x40C860 love_add_type
+// SYMBOL 0x40C8D0 love_sub_type
+// SYMBOL 0x40C940 karma_chance
 // SYMBOL 0x40CAA0 promise_make
 // SYMBOL 0x40CB80 plan_set
 // SYMBOL 0x4170B0 mes_free
@@ -46,12 +46,12 @@
 // SYMBOL 0x4235E0 state_show
 // SYMBOL 0x4237E0 hp_add_slow
 // SYMBOL 0x4238E0 hp_sub_slow
-// SYMBOL 0x4239D0 at_750_add
-// SYMBOL 0x423A00 at_750_sub
+// SYMBOL 0x4239D0 karma_add
+// SYMBOL 0x423A00 karma_sub
 // SYMBOL 0x425F70 game_keep
 // SYMBOL 0x451274 g_script_from
 // SYMBOL 0x451278 g_script_at
-// SYMBOL 0x467DDC g_467ddc
+// SYMBOL 0x467DDC g_topics_on
 // SYMBOL 0x4684F8 g_scene_left
 // SYMBOL 0x46FE44 g_ends_n
 // SYMBOL 0x46FEA8 g_part
@@ -65,22 +65,22 @@ extern int *g_script_at;
 void date_add(int days);
 void hp_add_slow(int n);
 void hp_sub_slow(int n);
-void at_750_add(int a1);
-void at_750_sub(int a1);
-void talks_more(int kind);
+void karma_add(int a1);
+void karma_sub(int a1);
+void exp_add(int kind);
 void love_add(int a1, int a2);
 void love_sub(int a1, int a2);
-void love_add_by(int a1, int a2, int a3, int a4);
-void love_sub_by(int a1, int a2, int a3, int a4);
-void at_754_add(int a1);
-void at_754_sub(int a1);
+void love_add_type(int a1, int a2, int a3, int a4);
+void love_sub_type(int a1, int a2, int a3, int a4);
+void lies_add(int a1);
+void lies_sub(int a1);
 void talk_item(int a1, int a2);
 void line_item(int a1, int a2);
 void page_item(int a1, int a2);
 void mes_free(int a1);
 int choice_run_log(int a1);
 int pick_run(int a1);
-int chance_750(void);
+int karma_chance(void);
 void talk_close(void);
 void state_show(int a1);
 void view_change(int, int, int, int, int);
@@ -96,7 +96,7 @@ void end_start(int a1);
 int choice_run(int n);
 void week_demo(int *keys);
 int day_from(int kind, int n);
-extern int g_467ddc;
+extern int g_topics_on;
 extern int g_ends_n;
 extern int g_part;
 extern int g_scene_left;
@@ -115,7 +115,7 @@ void script_run(void)
     while (1) {
         if (g_scene_left || g_script_at == 0 || done == 1) break;
         if (*g_script_at == 21) {
-            g_game.at_471438 = (DWORD)((int)g_script_at - (int)g_script_from) >> 2;
+            g_game.script_pos = (DWORD)((int)g_script_at - (int)g_script_from) >> 2;
             game_keep();
         }
         n[9] = NEXT;
@@ -137,18 +137,18 @@ void script_run(void)
             break;
         case 4:
             n[0] = NEXT;
-            at_750_add(n[0]);
+            karma_add(n[0]);
             break;
         case 5:
             n[0] = NEXT;
-            at_750_sub(n[0]);
+            karma_sub(n[0]);
             break;
         case 6:
-            at_750_add((g_game.at_471754 + 3) * g_game.at_471754);
+            karma_add((g_game.lies + 3) * g_game.lies);
             break;
         case 7:
             n[0] = NEXT;
-            talks_more(n[0]);
+            exp_add(n[0]);
             break;
         case 8:
             n[0] = NEXT; n[1] = NEXT;
@@ -160,22 +160,22 @@ void script_run(void)
             break;
         case 10:
             n[0] = NEXT; n[1] = NEXT; n[2] = NEXT; n[3] = NEXT;
-            love_add_by(n[0], n[1], n[2], n[3]);
+            love_add_type(n[0], n[1], n[2], n[3]);
             break;
         case 11:
             n[0] = NEXT; n[1] = NEXT; n[2] = NEXT; n[3] = NEXT;
-            love_sub_by(n[0], n[1], n[2], n[3]);
+            love_sub_type(n[0], n[1], n[2], n[3]);
             break;
         case 12:
             n[0] = NEXT;
-            at_754_add(n[0]);
+            lies_add(n[0]);
             break;
         case 13:
             n[0] = NEXT;
-            at_754_sub(n[0]);
+            lies_sub(n[0]);
             break;
         case 14:
-            g_game.at_471754 = 0;
+            g_game.lies = 0;
             break;
         case 21:
             n[0] = NEXT;
@@ -218,10 +218,10 @@ void script_run(void)
             g_script_at += pick_run(n[0]) * 2;
             break;
         case 55:
-            if (chance_750() == 0) g_script_at += 2;
+            if (karma_chance() == 0) g_script_at += 2;
             break;
         case 56:
-            if (g_game.at_471e28 != -1 && g_game.at_471d88[g_game.at_471e28] == 0) g_script_at += 2;
+            if (g_game.promise_now != -1 && g_game.broken_how[g_game.promise_now] == 0) g_script_at += 2;
             break;
         case 61:
             n[0] = NEXT;
@@ -273,7 +273,7 @@ void script_run(void)
             state_show(1);
             break;
         case 150:
-            g_game.at_471438 = (DWORD)
+            g_game.script_pos = (DWORD)
             ((int)g_script_at - (int)g_script_from) >> 2;
             game_keep();
             break;
@@ -392,34 +392,34 @@ void script_run(void)
             }
             break;
         case 350:
-            g_game.at_47137c = 0;
+            g_game.outcome = 0;
             break;
         case 351:
-            g_game.at_47137c = 1;
+            g_game.outcome = 1;
             break;
         case 352:
-            g_game.at_47137c = 2;
+            g_game.outcome = 2;
             break;
         case 353:
-            g_game.at_47137c = 3;
+            g_game.outcome = 3;
             break;
         case 354:
-            g_game.at_47137c = 4;
+            g_game.outcome = 4;
             break;
         case 355:
-            g_game.at_47137c = 5;
+            g_game.outcome = 5;
             break;
         case 356:
-            g_game.at_47137c = 6;
+            g_game.outcome = 6;
             break;
         case 357:
-            g_game.at_47137c = 7;
+            g_game.outcome = 7;
             break;
         case 358:
-            g_game.at_47137c = 8;
+            g_game.outcome = 8;
             break;
         case 359:
-            g_game.at_47137c = 9;
+            g_game.outcome = 9;
             break;
         case 400:
             n[0] = NEXT;
@@ -431,7 +431,7 @@ void script_run(void)
             break;
         case 402:
             n[0] = NEXT;
-            g_game.people[n[0]].at_10 = 0;
+            g_game.people[n[0]].can_meet = 0;
             break;
         case 410:
             n[0] = NEXT; n[1] = NEXT;
@@ -542,37 +542,37 @@ void script_run(void)
             g_script_at += (BYTE)g_game.people[n[0]].seen[n[1]][n[2]][n[3]] * 2;
             break;
         case 430:
-            g_game.at_471744 = month_part(g_game.at_471748);
+            g_game.type = type_of(g_game.type_value);
             break;
         case 431:
-            g_game.at_471748++;
+            g_game.type_value++;
             break;
         case 432:
-            g_game.at_471748--;
+            g_game.type_value--;
             break;
         case 435:
             n[0] = NEXT;
-            g_game.at_471ce8[n[0]] = 1;
+            g_game.promise_state[n[0]] = 1;
             break;
         case 436:
             n[0] = NEXT;
-            g_game.at_471ce8[n[0]] = 2;
+            g_game.promise_state[n[0]] = 2;
             break;
         case 437:
             n[0] = NEXT;
-            g_game.at_471ce8[n[0]] = 3;
+            g_game.promise_state[n[0]] = 3;
             break;
         case 438:
             n[0] = NEXT;
-            g_game.at_471ce8[n[0]] = 4;
+            g_game.promise_state[n[0]] = 4;
             break;
         case 439:
             n[0] = NEXT;
-            g_game.at_471ce8[n[0]] = 5;
+            g_game.promise_state[n[0]] = 5;
             break;
         case 440:
             n[0] = NEXT; n[1] = NEXT;
-            g_game.at_471ce8[n[0]] = n[1];
+            g_game.promise_state[n[0]] = n[1];
             break;
         case 441:
             n[0] = NEXT; n[1] = NEXT; n[2] = NEXT; n[3] = NEXT; n[4] = NEXT;
@@ -591,10 +591,10 @@ void script_run(void)
             if (promise_make(n[0], n[1], n[2], day_from(3, n[3]), n[4])) g_script_at += 2;
             break;
         case 445:
-            if (g_game.at_471e28 != -1) g_game.at_471ce8[g_game.at_471e28] = 4;
+            if (g_game.promise_now != -1) g_game.promise_state[g_game.promise_now] = 4;
             break;
         case 446:
-            if (g_game.at_471e28 != -1) g_game.at_471ce8[g_game.at_471e28] = 5;
+            if (g_game.promise_now != -1) g_game.promise_state[g_game.promise_now] = 5;
             break;
         case 530:
             n[0] = NEXT; n[1] = NEXT; n[2] = NEXT; n[3] = NEXT;
@@ -614,7 +614,7 @@ void script_run(void)
             break;
         case 534:
             n[0] = NEXT;
-            g_game.plan[g_game.date.today] = g_game.at_471b7c = n[0];
+            g_game.plan[g_game.date.today] = g_game.today_plan = n[0];
             break;
         case 539:
             n[0] = NEXT;
@@ -763,10 +763,10 @@ void script_run(void)
             if (g_game.place != n[0]) g_script_at = g_script_from + n[2];
             break;
         case 510:
-            g_467ddc = 1;
+            g_topics_on = 1;
             break;
         case 511:
-            g_467ddc = 0;
+            g_topics_on = 0;
             break;
         case 520:
             switch (g_game.flag[901]) {
@@ -862,5 +862,5 @@ void script_run(void)
             break;
         }
     }
-    g_game.at_471438 = 0;
+    g_game.script_pos = 0;
 }

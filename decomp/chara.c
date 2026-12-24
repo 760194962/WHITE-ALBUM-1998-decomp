@@ -14,7 +14,7 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 // SYMBOL 0x417E40 talk_close
 // SYMBOL 0x417E70 talk_hide
 // SYMBOL 0x417F30 talk_unhide
-// SYMBOL 0x4237B0 state_kind
+// SYMBOL 0x4237B0 state_doki
 // SYMBOL 0x43D970 g_chara_x
 // SYMBOL 0x43DFB0 g_chara_size
 // SYMBOL 0x43F8B0 g_pal_hour
@@ -32,7 +32,7 @@ void window_free(void);
 void talk_close(void);
 void talk_hide(void);
 void talk_unhide(void);
-void state_kind(int);
+void state_doki(int);
 static int g_cx0;
 static int g_cy0;
 static int g_cx1;
@@ -60,7 +60,7 @@ void chara_clear(void)
 void chara_free(void)
 {
     pict_free_n(&g_chara[0], 2);
-    g_game.at_471394 = -1;
+    g_game.chara = -1;
 }
 
 // FUNCTION 0x406370
@@ -68,22 +68,22 @@ void chara_pal(int n)
 {
     char s[32];
 
-    if (g_game.at_471380 == 2012) {
+    if (g_game.view_id == 2012) {
         n = n / 100 * 10;
-    } else if (g_game.at_471380 == 2007) {
+    } else if (g_game.view_id == 2007) {
         n = n / 100 * 10;
-    } else if (g_game.at_471380 == 2003) {
+    } else if (g_game.view_id == 2003) {
         n = n / 100 * 10;
-    } else if (g_game.at_471380 == 2004) {
+    } else if (g_game.view_id == 2004) {
         n = n / 100 * 10;
-    } else if (g_game.at_471380 == 2009) {
+    } else if (g_game.view_id == 2009) {
         n = n / 100 * 10;
-    } else if (g_game.at_471380 == 2024) {
+    } else if (g_game.view_id == 2024) {
         n = n / 100 * 10;
-    } else if (g_game.at_471380 == 2029) {
+    } else if (g_game.view_id == 2029) {
         n = n / 100 * 10;
     } else {
-        n = g_43f8b0[g_game.at_471388] + n / 100 * 10;
+        n = g_43f8b0[g_game.view_time] + n / 100 * 10;
     }
     str_format(s, "n2chp%03d.c16", n);
     pal_load("wachp.pak", s);
@@ -93,7 +93,7 @@ void chara_pal(int n)
 void chara_place(int a1)
 {
     if (a1 == 2012 || a1 == 2007 || a1 == 2003 || a1 == 2004 || a1 == 2009 || a1 == 2024 || a1 == 2029) {
-        g_game.at_471388 = 0;
+        g_game.view_time = 0;
     }
 }
 
@@ -103,7 +103,7 @@ int chara_season(int n)
     int k;
 
     if (n == -1) return -1;
-    if (g_game.at_471378 == 12 || g_game.at_471378 == 14) {
+    if (g_game.step == 12 || g_game.step == 14) {
         k = n / 100 % 10;
         n %= 1000;
         switch (g_game.plan[g_game.date.today]) {
@@ -130,7 +130,7 @@ void chara_load(int slot, int n)
             else g_chara[slot].x = g_chara_x[0][g_chara_size[0][0]];
             g_chara[slot].mode = 1;
             g_chara[slot].on = 1;
-            g_game.at_471394 = n;
+            g_game.chara = n;
             pal_changed(0);
         }
     }
@@ -158,7 +158,7 @@ void chara_set(int a1)
     int n;
 
     n = chara_season(a1);
-    if (g_chara[0].data == 0 || g_game.at_471394 != n) chara_load(0, n);
+    if (g_chara[0].data == 0 || g_game.chara != n) chara_load(0, n);
 }
 
 // FUNCTION 0x406720
@@ -168,8 +168,8 @@ void chara_change(int n, int ms, int wait)
     DWORD t;
 
     k = chara_season(n);
-    if (g_chara[0].data && g_game.at_471394 / 100 == k / 100) {
-        if (g_game.at_471394 != k) {
+    if (g_chara[0].data && g_game.chara / 100 == k / 100) {
+        if (g_game.chara != k) {
             if (wait) {
                 talk_close();
             }
@@ -379,8 +379,8 @@ void end_start(int a1)
     pal_tint_next(255, 1, 1, 1, 1);
     fade_next(3);
     g_window_shown = 0;
-    g_game.at_471444 = 0;
-    state_kind(0);
+    g_game.status_on = 0;
+    state_doki(0);
     snow_stop(0);
     rain_stop(0);
     blow_stop(0);
@@ -391,5 +391,5 @@ void end_start(int a1)
     pal_fade_start();
     fade_next(0);
     cd_stop(g_hwnd, 1);
-    g_game.at_471420 = -1;
+    g_game.music = -1;
 }

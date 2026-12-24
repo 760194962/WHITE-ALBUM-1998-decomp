@@ -803,7 +803,7 @@ void op_play(void)
     }
     op_until(0x194b0);
     if (g_op_skipped == 0) {
-        g_game.at_471428 = 2;
+        g_game.tint = 2;
         blow_start(0, 240);
     }
     op_fade_in(0, 1500, 0);
@@ -834,7 +834,7 @@ void opening(void)
     fade_to_black(10);
     screen_show_clear(0);
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
-    g_game.at_471428 = 0;
+    g_game.tint = 0;
     g_pal_state = 1;
     pal_refresh();
     cd_play(g_hwnd, 3, 0, 0, 0, 1);

@@ -3,7 +3,7 @@
 #define DAY_H
 
 /* day.c */
-int  month_part(int day);
+int  type_of(int value);
 void seen_set(int a, int bit);
 int  seen_get(int a, int bit);
 int  day_of(int month, int mday);

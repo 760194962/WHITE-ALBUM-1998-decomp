@@ -11,7 +11,7 @@
 // SYMBOL 0x418870 choice_add
 // SYMBOL 0x419150 choice_run_log
 // SYMBOL 0x423470 state_next_day
-// SYMBOL 0x4239D0 at_750_add
+// SYMBOL 0x4239D0 karma_add
 // SYMBOL 0x423A50 state_reload
 // SYMBOL 0x440168 g_love_reward
 // SYMBOL 0x440298 g_promise_who
@@ -26,7 +26,7 @@ void view_change(int, int, int, int, int);
 int choice_add(int, int);
 int choice_run_log(int);
 void state_next_day(void);
-void at_750_add(int);
+void karma_add(int);
 void state_reload(void);
 extern int g_love_reward[];
 extern int g_promise_who[];
@@ -209,7 +209,7 @@ void talks_open(void)
     for (i = 0; i < 8; i++) {
         n = 0;
         for (k = 0; k < 3; k++) {
-            if (g_game.at_47178c[i] < g_talk_steps[i][g_game.at_471744][k]) break;
+            if (g_game.exp[i] < g_talk_steps[i][g_game.type][k]) break;
             n++;
         }
         g_game.talks[i] = n;
@@ -217,9 +217,9 @@ void talks_open(void)
 }
 
 // FUNCTION 0x40C740
-void talks_more(int kind)
+void exp_add(int kind)
 {
-    if (g_game.at_47178c[kind] < 99) g_game.at_47178c[kind]++;
+    if (g_game.exp[kind] < 99) g_game.exp[kind]++;
     talks_open();
 }
 
@@ -228,23 +228,23 @@ void love_reward(int a1, int a2)
 {
     g_game.people[a1].love = g_game.people[a1].love + g_love_reward[a2 + a1 * 8];
     if (a1) {
-        at_750_add(1);
-        if (a2 == 3) at_750_add(1);
+        karma_add(1);
+        if (a2 == 3) karma_add(1);
     }
 }
 
 // FUNCTION 0x40C7B0
-void at_754_add(int a1)
+void lies_add(int a1)
 {
-    g_game.at_471754 += a1;
-    if (g_game.at_471754 > 99) g_game.at_471754 = 99;
+    g_game.lies += a1;
+    if (g_game.lies > 99) g_game.lies = 99;
 }
 
 // FUNCTION 0x40C7D0
-void at_754_sub(int a1)
+void lies_sub(int a1)
 {
-    g_game.at_471754 -= a1;
-    if (g_game.at_471754 < 0) g_game.at_471754 = 0;
+    g_game.lies -= a1;
+    if (g_game.lies < 0) g_game.lies = 0;
 }
 
 // FUNCTION 0x40C7F0
@@ -262,9 +262,9 @@ void love_sub(int a1, int a2)
 }
 
 // FUNCTION 0x40C860
-void love_add_by(int a1, int a2, int a3, int a4)
+void love_add_type(int a1, int a2, int a3, int a4)
 {
-    switch (g_game.at_471744) {
+    switch (g_game.type) {
     case 2:
         g_game.people[a1].love += a4;
         break;
@@ -279,9 +279,9 @@ void love_add_by(int a1, int a2, int a3, int a4)
 }
 
 // FUNCTION 0x40C8D0
-void love_sub_by(int a1, int a2, int a3, int a4)
+void love_sub_type(int a1, int a2, int a3, int a4)
 {
-    switch (g_game.at_471744) {
+    switch (g_game.type) {
     case 2:
         g_game.people[a1].love -= a4;
         break;
@@ -296,12 +296,12 @@ void love_sub_by(int a1, int a2, int a3, int a4)
 }
 
 // FUNCTION 0x40C940
-int chance_750(void)
+int karma_chance(void)
 {
     int n, m;
 
-    if (g_game.at_471754 <= 0) n = g_game.at_471750 - 50;
-    else n = g_game.at_471750;
+    if (g_game.lies <= 0) n = g_game.karma - 50;
+    else n = g_game.karma;
     m = (100 - n) * 10;
     if (m < 200) m = 200;
     return (int)(rand_next(2) % 1000) >= m;
@@ -388,10 +388,10 @@ int promise_make(int who, int n, int kind, int day, int days)
     }
     if (ok) {
         if (old >= 9) {
-            g_game.at_471ce8[old - 9] = 2;
-            g_game.at_471d88[old - 9] = kind;
+            g_game.promise_state[old - 9] = 2;
+            g_game.broken_how[old - 9] = kind;
         }
-        g_game.at_471ce8[n] = 1;
+        g_game.promise_state[n] = 1;
         g_game.days[n] = day;
         g_game.plan[day] = now;
         days_take(who, day, days);
@@ -416,8 +416,8 @@ int plan_set(int a1, int a2, int a3)
     }
     if (m) {
         if (n >= 9) {
-            g_game.at_471ce8[n - 9] = 2;
-            g_game.at_471d88[n - 9] = a2;
+            g_game.promise_state[n - 9] = 2;
+            g_game.broken_how[n - 9] = a2;
         }
         g_game.plan[a3] = a1;
     }
@@ -443,25 +443,25 @@ void days_take(int who, int day, int n)
 // FUNCTION 0x40CCD0
 void stage_open(int a1, int a2, int a3, int a4)
 {
-    if (g_game.at_471380 != a1 && g_game.at_471380) view_change(0, a2, 0, 2, 0);
-    if (g_game.at_471420 != -1 && g_game.at_471420 != a4) {
+    if (g_game.view_id != a1 && g_game.view_id) view_change(0, a2, 0, 2, 0);
+    if (g_game.music != -1 && g_game.music != a4) {
         cd_stop(g_hwnd, 1);
-        g_game.at_471420 = -1;
+        g_game.music = -1;
     }
-    if (g_game.at_471420 != a4 && a4 != -1) {
+    if (g_game.music != a4 && a4 != -1) {
         cd_play(g_hwnd, a4, 0, 0, 1, 1);
-        g_game.at_471420 = a4;
+        g_game.music = a4;
     }
-    if (g_game.at_471380 != a1) view_change(a1, 1, a3, 2, 0);
+    if (g_game.view_id != a1) view_change(a1, 1, a3, 2, 0);
 }
 
 // FUNCTION 0x40CD70
 void stage_close(int a1, int a2, int a3)
 {
-    if (g_game.at_471380 != a1 && g_game.at_471380) view_change(0, a2, 1, 2, 0);
-    if (g_game.at_471420 != -1 && g_game.at_471420 != a3) {
+    if (g_game.view_id != a1 && g_game.view_id) view_change(0, a2, 1, 2, 0);
+    if (g_game.music != -1 && g_game.music != a3) {
         cd_stop(g_hwnd, 1);
-        g_game.at_471420 = -1;
+        g_game.music = -1;
     }
 }
 
@@ -479,7 +479,7 @@ void promises_find(void)
             if (i == g_days_promise_once[k] && g_game.days[i] < g_game.date.today) break;
         }
         if (j == 3 && k == 15) {
-            switch (g_game.at_471ce8[i]) {
+            switch (g_game.promise_state[i]) {
             case 2:
                 g_game.people[g_promise_who[i]].promise = i;
                 break;
@@ -496,10 +496,10 @@ void promise_of_day(int a1)
 {
     int i;
 
-    g_game.at_471e28 = -1;
+    g_game.promise_now = -1;
     for (i = 0; i < 40; i++) {
-        if (g_promise_who[i] == 0 && g_game.at_471ce8[i] == 1 && g_game.days[i] == a1) {
-            g_game.at_471e28 = i;
+        if (g_promise_who[i] == 0 && g_game.promise_state[i] == 1 && g_game.days[i] == a1) {
+            g_game.promise_now = i;
             return;
         }
     }
@@ -687,7 +687,7 @@ void scene_find_5(int a1)
 // FUNCTION 0x40D230
 int promise_today(int a1)
 {
-    if (g_game.at_471ce8[a1] != 1 || g_game.days[a1] != g_game.date.today) return 0;
+    if (g_game.promise_state[a1] != 1 || g_game.days[a1] != g_game.date.today) return 0;
     return 1;
 }
 
@@ -724,13 +724,13 @@ int no_promise_left(void)
 
     if (g_game.date.today == 28) {
         for (i = 0; i < 40; i++) {
-            if (g_game.at_471ce8[i] == 1 && g_game.days[i] == 28) break;
+            if (g_game.promise_state[i] == 1 && g_game.days[i] == 28) break;
         }
         return i == 40;
     }
     if (g_game.date.today == 29) {
         for (i = 0; i < 40; i++) {
-            if (g_game.at_471ce8[i] == 1 && g_game.days[i] == 29) break;
+            if (g_game.promise_state[i] == 1 && g_game.days[i] == 29) break;
         }
         return i == 40;
     }
@@ -925,7 +925,7 @@ void scene_10_18(void)
     if (g_game.scene_kind == -1 && g_game.people[0].promise != -1 && g_game.days[g_game.people[0].promise] <= g_game.date.today && g_game.who == 0) {
         g_game.scene_kind = 10;
         g_game.scene = 18;
-        g_game.at_471e28 = g_game.people[0].promise;
+        g_game.promise_now = g_game.people[0].promise;
     }
 }
 
@@ -935,7 +935,7 @@ void scene_10_19(void)
     if (g_game.scene_kind == -1 && g_game.people[0].promise != -1 && g_game.days[g_game.people[0].promise] <= g_game.date.today) {
         g_game.scene_kind = 10;
         g_game.scene = 19;
-        g_game.at_471e28 = g_game.people[0].promise;
+        g_game.promise_now = g_game.people[0].promise;
     }
 }
 
@@ -946,7 +946,7 @@ void scene_10_20(void)
         if ((int)(rand_next(2) % 1000) < (100 - g_game.date.today) * 10) {
             g_game.scene_kind = 10;
             g_game.scene = 20;
-            g_game.at_471e28 = g_game.people[0].promise;
+            g_game.promise_now = g_game.people[0].promise;
         } else {
             g_game.scene_kind = 10;
             g_game.scene = 27;
@@ -1128,40 +1128,40 @@ void scene_11_11(void)
 // FUNCTION 0x40E7F0
 void scene_11_12(void)
 {
-    if (g_game.scene_kind == -1 && g_game.people[1].promise != -1 && g_game.days[g_game.people[1].promise] > g_game.date.today && g_game.at_471ce8[g_game.people[1].promise] == 2) {
+    if (g_game.scene_kind == -1 && g_game.people[1].promise != -1 && g_game.days[g_game.people[1].promise] > g_game.date.today && g_game.promise_state[g_game.people[1].promise] == 2) {
         g_game.scene_kind = 11;
         g_game.scene = 12;
-        g_game.at_471e28 = g_game.people[1].promise;
+        g_game.promise_now = g_game.people[1].promise;
     }
 }
 
 // FUNCTION 0x40E840
 void scene_11_13(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[113] == 0 && (g_game.at_471ce8[3] == 2 || g_game.at_471ce8[3] == 5) && g_game.days[3] <= g_game.date.today) {
+    if (g_game.scene_kind == -1 && g_game.flag[113] == 0 && (g_game.promise_state[3] == 2 || g_game.promise_state[3] == 5) && g_game.days[3] <= g_game.date.today) {
         g_game.scene_kind = 11;
         g_game.scene = 13;
-        g_game.at_471e28 = 3;
+        g_game.promise_now = 3;
     }
 }
 
 // FUNCTION 0x40E890
 void scene_11_14(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[114] == 0 && (g_game.at_471ce8[4] == 2 || g_game.at_471ce8[4] == 5) && g_game.days[4] <= g_game.date.today) {
+    if (g_game.scene_kind == -1 && g_game.flag[114] == 0 && (g_game.promise_state[4] == 2 || g_game.promise_state[4] == 5) && g_game.days[4] <= g_game.date.today) {
         g_game.scene_kind = 11;
         g_game.scene = 14;
-        g_game.at_471e28 = 4;
+        g_game.promise_now = 4;
     }
 }
 
 // FUNCTION 0x40E8E0
 void scene_11_15(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[115] == 0 && (g_game.at_471ce8[5] == 2 || g_game.at_471ce8[5] == 5) && g_game.days[5] <= g_game.date.today) {
+    if (g_game.scene_kind == -1 && g_game.flag[115] == 0 && (g_game.promise_state[5] == 2 || g_game.promise_state[5] == 5) && g_game.days[5] <= g_game.date.today) {
         g_game.scene_kind = 11;
         g_game.scene = 15;
-        g_game.at_471e28 = 5;
+        g_game.promise_now = 5;
     }
 }
 
@@ -1179,7 +1179,7 @@ void scene_11_17(void)
 {
     if (g_game.scene_kind == -1 && g_game.flag[117] == 0 && g_game.people[1].promise == -1 && love_over_906() && is_free(1, g_game.date.today, 1, 1) && is_free(1, g_game.date.today + 1, 1, 0) && g_game.flag[102] == 1) {
         promise_of_day(g_game.date.today + 1);
-        if (g_game.at_471e28 != -1) {
+        if (g_game.promise_now != -1) {
             g_game.scene_kind = 11;
             g_game.scene = 17;
         }
@@ -1315,8 +1315,8 @@ void scene_12_11(void)
 // FUNCTION 0x40F1C0
 void scene_12_12(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[212] == 0 && g_game.at_471ce8[6] == 2 && g_game.days[6] > g_game.date.today) {
-        g_game.at_471e28 = 6;
+    if (g_game.scene_kind == -1 && g_game.flag[212] == 0 && g_game.promise_state[6] == 2 && g_game.days[6] > g_game.date.today) {
+        g_game.promise_now = 6;
         g_game.scene_kind = 12;
         g_game.scene = 12;
     }
@@ -1328,10 +1328,10 @@ void scene_12_13(void)
     if (g_game.scene_kind == -1) {
         switch (g_game.people[2].promise) {
          default:
-            if (g_game.days[g_game.people[2].promise] > g_game.date.today && g_game.at_471ce8[g_game.people[2].promise] == 2) {
+            if (g_game.days[g_game.people[2].promise] > g_game.date.today && g_game.promise_state[g_game.people[2].promise] == 2) {
                 g_game.scene_kind = 12;
                 g_game.scene = 13;
-                g_game.at_471e28 = g_game.people[2].promise;
+                g_game.promise_now = g_game.people[2].promise;
             }
             break;
         case -1: case 6:
@@ -1361,9 +1361,9 @@ void scene_12_15(void)
 // FUNCTION 0x40F300
 void scene_12_16(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[216] == 0 && g_game.people[2].promise == -1 && love_over_906() && is_free(2, g_game.date.today, 1, 1) && is_free(2, g_game.date.today + 1, 1, 0) && g_game.at_471ce8[13] != 1) {
+    if (g_game.scene_kind == -1 && g_game.flag[216] == 0 && g_game.people[2].promise == -1 && love_over_906() && is_free(2, g_game.date.today, 1, 1) && is_free(2, g_game.date.today + 1, 1, 0) && g_game.promise_state[13] != 1) {
         promise_of_day(g_game.date.today + 1);
-        if (g_game.at_471e28 != -1) {
+        if (g_game.promise_now != -1) {
             g_game.scene_kind = 12;
             g_game.scene = 16;
         }
@@ -1491,7 +1491,7 @@ void scene_13_11(void)
 // FUNCTION 0x40FA50
 void scene_13_12(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[312] == 0 && love_over(3, 3, 0) && g_game.people[3].promise == -1 && is_free(3, g_game.date.today, 1, 1) && date_in(1, 9, 2, 28) && g_game.at_471b84[5] >= 3 && g_game.plan[g_game.date.today] == 4 && (g_game.flag[600] == 12 || g_game.flag[600] == 13 || g_game.flag[600] == 14) && g_game.flag[314] == 0 && g_game.flag[315] == 0) {
+    if (g_game.scene_kind == -1 && g_game.flag[312] == 0 && love_over(3, 3, 0) && g_game.people[3].promise == -1 && is_free(3, g_game.date.today, 1, 1) && date_in(1, 9, 2, 28) && g_game.plan_days[5] >= 3 && g_game.plan[g_game.date.today] == 4 && (g_game.flag[600] == 12 || g_game.flag[600] == 13 || g_game.flag[600] == 14) && g_game.flag[314] == 0 && g_game.flag[315] == 0) {
         g_game.scene_kind = 13;
         g_game.scene = 12;
     }
@@ -1545,10 +1545,10 @@ void scene_13_17(void)
 // FUNCTION 0x40FDA0
 void scene_13_18(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[318] == 0 && g_game.at_471ce8[7] == 2 && g_game.days[7] > g_game.date.today) {
+    if (g_game.scene_kind == -1 && g_game.flag[318] == 0 && g_game.promise_state[7] == 2 && g_game.days[7] > g_game.date.today) {
         g_game.scene_kind = 13;
         g_game.scene = 18;
-        g_game.at_471e28 = 7;
+        g_game.promise_now = 7;
     }
 }
 
@@ -1603,10 +1603,10 @@ void scene_13_24(void)
     if (g_game.scene_kind == -1) {
         switch (g_game.people[3].promise) {
          default:
-            if (g_game.days[g_game.people[3].promise] > g_game.date.today && g_game.at_471ce8[g_game.people[3].promise] == 2) {
+            if (g_game.days[g_game.people[3].promise] > g_game.date.today && g_game.promise_state[g_game.people[3].promise] == 2) {
                 g_game.scene_kind = 13;
                 g_game.scene = 24;
-                g_game.at_471e28 = g_game.people[3].promise;
+                g_game.promise_now = g_game.people[3].promise;
             }
             break;
         case -1: case 7:
@@ -1693,7 +1693,7 @@ void scene_14_08(void)
 // FUNCTION 0x410480
 void scene_14_09(void)
 {
-    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[409] == 0 && love_over(4, 3, 0) && g_game.people[4].promise == -1 && is_free(4, g_game.date.today, 1, 1) && is_free(4, 93, 1, 0) && date_is(2, 1) && g_game.flag[621] && g_game.at_471b84[5] >= 5) {
+    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[409] == 0 && love_over(4, 3, 0) && g_game.people[4].promise == -1 && is_free(4, g_game.date.today, 1, 1) && is_free(4, 93, 1, 0) && date_is(2, 1) && g_game.flag[621] && g_game.plan_days[5] >= 5) {
         g_game.scene_kind = 14;
         g_game.scene = 9;
     }
@@ -1711,10 +1711,10 @@ void scene_14_10(void)
 // FUNCTION 0x4105A0
 void scene_14_11(void)
 {
-    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[411] == 0 && g_game.at_471ce8[31] == 2 && g_game.days[31] > g_game.date.today) {
+    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[411] == 0 && g_game.promise_state[31] == 2 && g_game.days[31] > g_game.date.today) {
         g_game.scene_kind = 14;
         g_game.scene = 11;
-        g_game.at_471e28 = 31;
+        g_game.promise_now = 31;
     }
 }
 
@@ -1766,10 +1766,10 @@ void scene_14_16(void)
 // FUNCTION 0x4108E0
 void scene_14_17(void)
 {
-    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[417] == 0 && g_game.at_471ce8[11] == 2 && g_game.days[11] > g_game.date.today) {
+    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[417] == 0 && g_game.promise_state[11] == 2 && g_game.days[11] > g_game.date.today) {
         g_game.scene_kind = 14;
         g_game.scene = 17;
-        g_game.at_471e28 = 11;
+        g_game.promise_now = 11;
     }
 }
 
@@ -1803,9 +1803,9 @@ void scene_14_20(void)
 // FUNCTION 0x410A30
 void scene_14_21(void)
 {
-    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[421] == 0 && g_game.people[4].promise == -1 && love_over_906() && is_free(4, g_game.date.today, 1, 1) && is_free(4, g_game.date.today, 1, 0) && g_game.at_471b84[5] >= 1) {
+    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[421] == 0 && g_game.people[4].promise == -1 && love_over_906() && is_free(4, g_game.date.today, 1, 1) && is_free(4, g_game.date.today, 1, 0) && g_game.plan_days[5] >= 1) {
         promise_of_day(g_game.date.today);
-        if (g_game.at_471e28 != -1) {
+        if (g_game.promise_now != -1) {
             g_game.scene_kind = 14;
             g_game.scene = 21;
         }
@@ -1815,7 +1815,7 @@ void scene_14_21(void)
 // FUNCTION 0x410AD0
 void scene_14_22(void)
 {
-    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[422] == 0 && g_game.people[4].promise == -1 && is_free(4, g_game.date.today, 1, 1) && is_free(4, 78, 1, 0) && date_is(1, 11) && g_game.at_471b84[5] >= 3) {
+    if (g_game.people[4].on && g_game.scene_kind == -1 && g_game.flag[422] == 0 && g_game.people[4].promise == -1 && is_free(4, g_game.date.today, 1, 1) && is_free(4, 78, 1, 0) && date_is(1, 11) && g_game.plan_days[5] >= 3) {
         g_game.scene_kind = 14;
         g_game.scene = 22;
     }
@@ -1827,10 +1827,10 @@ void scene_14_23(void)
     if (g_game.people[4].on && g_game.scene_kind == -1) {
         switch (g_game.people[4].promise) {
          default:
-            if (g_game.days[g_game.people[4].promise] > g_game.date.today && g_game.at_471ce8[g_game.people[4].promise] == 2) {
+            if (g_game.days[g_game.people[4].promise] > g_game.date.today && g_game.promise_state[g_game.people[4].promise] == 2) {
                 g_game.scene_kind = 14;
                 g_game.scene = 23;
-                g_game.at_471e28 = g_game.people[4].promise;
+                g_game.promise_now = g_game.people[4].promise;
             }
             break;
         case -1: case 11: case 31:
@@ -1949,7 +1949,7 @@ void scene_15_13(void)
 {
     if (g_game.scene_kind == -1 && g_game.flag[513] == 0 && g_game.people[5].promise == -1 && love_over_906() && is_free(5, g_game.date.today, 1, 1) && is_free(5, g_game.date.today + 1, 1, 0)) {
         promise_of_day(g_game.date.today + 1);
-        if (g_game.at_471e28 != -1) {
+        if (g_game.promise_now != -1) {
             g_game.scene_kind = 15;
             g_game.scene = 13;
         }
@@ -1959,20 +1959,20 @@ void scene_15_13(void)
 // FUNCTION 0x411370
 void scene_15_14(void)
 {
-    if (g_game.scene_kind == -1 && g_game.people[5].promise != -1 && g_game.days[g_game.people[5].promise] > g_game.date.today && g_game.at_471ce8[g_game.people[5].promise] == 2) {
+    if (g_game.scene_kind == -1 && g_game.people[5].promise != -1 && g_game.days[g_game.people[5].promise] > g_game.date.today && g_game.promise_state[g_game.people[5].promise] == 2) {
         g_game.scene_kind = 15;
         g_game.scene = 14;
-        g_game.at_471e28 = g_game.people[5].promise;
+        g_game.promise_now = g_game.people[5].promise;
     }
 }
 
 // FUNCTION 0x4113C0
 void scene_15_15(void)
 {
-    if (g_game.scene_kind == -1 && g_game.people[5].promise != -1 && g_game.days[g_game.people[5].promise] <= g_game.date.today && (g_game.at_471ce8[g_game.people[5].promise] == 2 || g_game.at_471ce8[g_game.people[5].promise] == 5)) {
+    if (g_game.scene_kind == -1 && g_game.people[5].promise != -1 && g_game.days[g_game.people[5].promise] <= g_game.date.today && (g_game.promise_state[g_game.people[5].promise] == 2 || g_game.promise_state[g_game.people[5].promise] == 5)) {
             g_game.scene_kind = 15;
             g_game.scene = 15;
-            g_game.at_471e28 = g_game.people[5].promise;
+            g_game.promise_now = g_game.people[5].promise;
     }
 }
 
@@ -2033,10 +2033,10 @@ void scene_16_31(void)
 // FUNCTION 0x4115C0
 void scene_16_32(void)
 {
-    if (g_game.scene_kind == -1 && g_game.flag[632] == 0 && g_game.at_471ce8[26] == 2 && g_game.days[26] > g_game.date.today) {
+    if (g_game.scene_kind == -1 && g_game.flag[632] == 0 && g_game.promise_state[26] == 2 && g_game.days[26] > g_game.date.today) {
         g_game.scene_kind = 16;
         g_game.scene = 32;
-        g_game.at_471e28 = 26;
+        g_game.promise_now = 26;
     }
 }
 

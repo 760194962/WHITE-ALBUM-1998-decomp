@@ -276,7 +276,7 @@ int sys_menu(int in_scene)
     g_panels_on = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
     if (in_scene) {
-        tint_next(g_game.at_471428);
+        tint_next(g_game.tint);
         pal_mask_all(1);
         pal_mask_range(0, 6, 0);
         pal_tint_next(150, 1, 1, 1, 1);
@@ -296,14 +296,14 @@ again:
         g_sys_shown = 0;
         frame_show(-1, 0, 0, 0, 1, 0);
         if (in_scene) {
-            tint_next(g_game.at_471428);
+            tint_next(g_game.tint);
             pal_mask_all(1);
             pal_mask_range(0, 6, 0);
             fade_next(1);
         }
         wait_key();
         if (in_scene) {
-            tint_next(g_game.at_471428);
+            tint_next(g_game.tint);
             pal_mask_all(1);
             pal_mask_range(0, 6, 0);
             pal_tint_next(150, 1, 1, 1, 1);
@@ -356,7 +356,7 @@ check:
     frame_show(-1, 0, 0, 0, 1, 0);
     sys_free();
     if (in_scene) {
-        tint_next(g_game.at_471428);
+        tint_next(g_game.tint);
         pal_mask_all(1);
         pal_mask_range(0, 6, 0);
         fade_next(1);

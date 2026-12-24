@@ -290,8 +290,8 @@ void end_run(int a1)
     pal_mask_all(1);
     pal_tint_next(255, 1, 1, 1, 0);
     fade_next(15);
-    g_game.at_4713c4 = 12;
-    g_game.at_4713c8 = 1;
+    g_game.fade_wipe_kind = 12;
+    g_game.fade_wipe_colour = 1;
     frame_show(-1, 0, 0, 0, 1, 0);
     cast_free();
     staff_free();
@@ -329,7 +329,7 @@ void cast_free(void)
 
     g_cast_moves = 0;
     pict_free_n(g_cast, 10);
-    g_game.at_471394 = -1;
+    g_game.chara = -1;
     for (i = 0; i < 10; i++) {
         if (g_cast_mems[i]) {
             GlobalUnlock(&g_cast_mems[i]);
@@ -356,7 +356,7 @@ void cast_load(int slot, int n)
                 if (n / 100 < 40 && n % 100 < 40) g_cast[slot].x = g_chara_x[n / 100][g_chara_size[n / 100][n % 100]];
                 else g_cast[slot].x = g_chara_x[0][g_chara_size[0][0]];
                 g_cast[slot].mode = 1;
-                g_game.at_471394 = n;
+                g_game.chara = n;
                 str_format(s, "n2ch%04d.grp", n);
                 name_set_ext(s, "c16");
                 pal_load_raw("wach.pak", s, &g_cast_mems[slot]);
@@ -1078,7 +1078,7 @@ void run_start(void)
     fade_next(0);
     pal_fade_start();
     pal_mask_all(1);
-    g_game.at_4713c4 = 0;
+    g_game.fade_wipe_kind = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
     timer_start(&g_run_part_timer);
     fade_next(20);
@@ -1088,7 +1088,7 @@ void run_start(void)
     pal_mask_all(1);
     pal_tint_next(255, 1, 1, 1, 0);
     fade_next(4);
-    g_game.at_4713c4 = 12;
+    g_game.fade_wipe_kind = 12;
     run_free();
     frame_show(-1, 0, 0, 0, 1, 0);
 }

@@ -41,7 +41,7 @@
 // SYMBOL 0x46B1AC g_top
 // SYMBOL 0x46B1B4 g_46b1b4
 // SYMBOL 0x46B1BC g_instance
-// SYMBOL 0x46B1E0 g_46b1e0
+// SYMBOL 0x46B1E0 g_system_data
 // SYMBOL 0x46FE98 g_frame_ms
 // SYMBOL 0x46FE9C g_mouse_win_y
 // SYMBOL 0x46FEA0 g_fast_back
@@ -105,7 +105,7 @@ extern HWND   g_other_window;           /* the game that runs already */
 extern int    g_other_found;
 extern WNDENUMPROC g_find_proc;
 extern int    g_4712e4, g_46b1b4, g_467dac, g_472b90, g_frame_dirty, g_474320, g_46feb8;
-extern BYTE   g_46b1e0[];
+extern BYTE   g_system_data[];
 
 void state_clear(void);
 void parts_init(void);
@@ -216,7 +216,7 @@ void settings_load(void)
 // FUNCTION 0x438230
 void game_leave(void)
 {
-    save_write(99, g_46b1e0);
+    save_write(99, g_system_data);
     parts_exit();
 }
 

@@ -28,7 +28,7 @@
 // SYMBOL 0x46FE98 g_frame_ms
 // SYMBOL 0x46FEA0 g_fast_back
 // SYMBOL 0x46FEA8 g_part
-// SYMBOL 0x46FEE0 g_46fee0
+// SYMBOL 0x46FEE0 g_light_tones
 // SYMBOL 0x46FFE0 g_tones
 // SYMBOL 0x4712FC g_skip_read
 // SYMBOL 0x471348 g_dirty_y0
@@ -101,7 +101,7 @@ typedef struct {
     int keep;           /* 1: one of the program's own, stays loaded */
 } Sound;
 
-extern BYTE g_patterns[104][256], g_dither[], g_46fee0[], g_tones[8][256], g_pal_base[], g_held, g_down, g_up, g_fade_wipe_colour;
+extern BYTE g_patterns[104][256], g_dither[], g_light_tones[], g_tones[8][256], g_pal_base[], g_held, g_down, g_up, g_fade_wipe_colour;
 extern int  g_panels_on, g_fast_palette, g_text_seen, g_view_next[], g_wave_state, g_pal_state, g_frame_whole, g_frame_ms, g_fast_back, g_part;
 extern int  g_skip_read, g_dirty_x0, g_dirty_y0, g_dirty_x1, g_dirty_y1;
 extern int  g_view_wipe_kind, g_view_wipe_n, g_view_wipe_dir, g_view_wipe_4, g_view_wipe_5, g_view_wipe_6;
@@ -776,7 +776,7 @@ void tones_make(int unused)
     light_table_from(g_tones[6], 220, 8, 245);
     light_table_from(g_tones[7], 220, 8, 255);
     if (g_end_on)
-        light_table(g_46fee0, 228, 8);
+        light_table(g_light_tones, 228, 8);
 }
 
 // FUNCTION 0x425B10
