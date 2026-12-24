@@ -570,14 +570,124 @@ async function extractIsoFiles(track1File) {
 }
 
 async function readIsoEntry(entry) {
+  if (entry.bytes) return entry.bytes;
   const out = new Uint8Array(entry.len);
   const secs = Math.ceil(entry.len / 2048);
-  for (let s = 0; s < secs; s++) {
-    const sec = await readSector(entry.file, entry.lba + s, entry.secSize, entry.skip);
-    const remain = Math.min(2048, entry.len - s * 2048);
-    out.set(sec.subarray(0, remain), s * 2048);
+  const STEP = 512;                       /* sectors read at a time */
+  for (let s = 0; s < secs; s += STEP) {
+    const n = Math.min(STEP, secs - s), from = (entry.lba + s) * entry.secSize;
+    const raw = new Uint8Array(await entry.file.slice(from, from + n * entry.secSize).arrayBuffer());
+    for (let i = 0; i < n; i++) {
+      const at = (s + i) * 2048, src = i * entry.secSize + entry.skip, len = Math.min(2048, entry.len - at);
+      if (src + len > raw.length) throw new Error(`镜像不完整：读取 ${entry.name} 时到达文件末尾`);
+      out.set(raw.subarray(src, src + len), at);
+    }
   }
   return out;
+}
+
+/* ===== The disc's own installer package: InstallShield 3 (_SETUP.1), files packed with PKWARE DCL "implode" =====
+ * The disc has neither WhiteAlb.exe nor the .pak files outside of it. */
+const DCL = (() => {
+  /* code lengths, each byte: (how many - 1) << 4 | length */
+  const table = (rep) => {
+    const len = [];
+    for (const b of rep) for (let i = (b >> 4) + 1; i > 0; i--) len.push(b & 15);
+    const count = new Uint16Array(16), offs = new Uint16Array(16), symbol = new Uint16Array(len.length);
+    for (const l of len) count[l]++;
+    for (let i = 1; i < 15; i++) offs[i + 1] = offs[i] + count[i];
+    len.forEach((l, s) => { if (l) symbol[offs[l]++] = s; });
+    return { count, symbol };
+  };
+  return {
+    lit: table([11, 124, 8, 7, 28, 7, 188, 13, 76, 4, 10, 8, 12, 10, 12, 10, 8, 23, 8, 9, 7, 6, 7, 8, 7, 6, 55, 8, 23, 24, 12, 11,
+      7, 9, 11, 12, 6, 7, 22, 5, 7, 24, 6, 11, 9, 6, 7, 22, 7, 11, 38, 7, 9, 8, 25, 11, 8, 11, 9, 12, 8, 12, 5, 38, 5, 38, 5, 11,
+      7, 5, 6, 21, 6, 10, 53, 8, 7, 24, 10, 27, 44, 253, 253, 253, 252, 252, 252, 13, 12, 45, 12, 45, 12, 61, 12, 45, 44, 173]),
+    len: table([2, 35, 36, 53, 38, 23]),
+    dist: table([2, 20, 53, 230, 247, 151, 248]),
+    base: [3, 2, 4, 5, 6, 7, 8, 9, 10, 12, 16, 24, 40, 72, 136, 264],
+    extra: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8],
+  };
+})();
+
+function explodeDcl(src, origSize, name) {
+  const out = new Uint8Array(origSize);
+  let ip = 0, op = 0, bitBuf = 0, bitCnt = 0;
+  const bad = (why) => new Error(`${name} 解压失败：${why}`);
+  const bits = (n) => {
+    while (bitCnt < n) {
+      if (ip >= src.length) throw bad('数据不完整');
+      bitBuf |= src[ip++] << bitCnt; bitCnt += 8;
+    }
+    const v = bitBuf & ((1 << n) - 1);
+    bitBuf >>>= n; bitCnt -= n;
+    return v;
+  };
+  const decode = (h) => {
+    let code = 0, first = 0, index = 0;
+    for (let l = 1; l < 16; l++) {
+      code |= bits(1) ^ 1;                /* the codes are stored inverted */
+      const c = h.count[l];
+      if (code < first + c) return h.symbol[index + code - first];
+      index += c; first = (first + c) << 1; code <<= 1;
+    }
+    throw bad('编码无效');
+  };
+  const lit = bits(8), dict = bits(8);
+  if (lit > 1 || dict < 4 || dict > 6) throw bad('压缩头无效');
+  for (;;) {
+    if (bits(1)) {
+      const s = decode(DCL.len), len = DCL.base[s] + bits(DCL.extra[s]);
+      if (len === 519) break;             /* the end */
+      const low = len === 2 ? 2 : dict;
+      const hi = decode(DCL.dist) << low, dist = hi + bits(low) + 1;
+      if (dist > op || op + len > origSize) throw bad('数据越界');
+      for (let i = 0; i < len; i++, op++) out[op] = out[op - dist];
+    } else {
+      if (op >= origSize) throw bad('数据越界');
+      out[op++] = lit ? decode(DCL.lit) : bits(8);
+    }
+  }
+  if (op !== origSize) throw bad(`大小不符 (${op} / ${origSize}B)`);
+  return out;
+}
+
+function listInstallShield3(pkg) {
+  const dv = new DataView(pkg.buffer, pkg.byteOffset, pkg.byteLength);
+  if (pkg.length < 255 || dv.getUint32(0, true) !== 0x8C655D13) throw new Error('_SETUP.1 不是 InstallShield 3 安装包');
+  const files = dv.getUint16(12, true), dirs = dv.getUint16(49, true);
+  const list = [];
+  let pos = dv.getUint32(41, true);
+  try {
+    for (let i = 0; i < dirs; i++) pos += dv.getUint16(pos + 2, true);
+    for (let i = 0; i < files; i++) {
+      const len = dv.getUint32(pos + 3, true), packed = dv.getUint32(pos + 7, true), at = dv.getUint32(pos + 11, true);
+      const nlen = pkg[pos + 29];
+      const name = String.fromCharCode(...pkg.subarray(pos + 30, pos + 30 + nlen));
+      if (at + packed > pkg.length) throw new RangeError();
+      list.push({ name, len, data: pkg.subarray(at, at + packed) });
+      pos += dv.getUint16(pos + 23, true);
+    }
+  } catch (e) {
+    throw new Error('_SETUP.1 不完整或已损坏');
+  }
+  return list;
+}
+
+/* puts WhiteAlb.exe and the .pak files of the installer package among the files of the disc */
+async function openSetupPackage(isoMap) {
+  const setup = isoMap.get('_SETUP.1');
+  if (!setup) return;
+  log(`正在拆开光盘的安装包 _SETUP.1 (${setup.len}B)…`);
+  const wanted = listInstallShield3(await readIsoEntry(setup)).filter(f => /^whitealb\.exe$|\.pak$/i.test(f.name));
+  for (const f of wanted) {
+    statusText.textContent = `正在解压 ${f.name}…`;
+    await new Promise(r => setTimeout(r));  /* lets the page draw */
+    const bytes = explodeDcl(f.data, f.len, f.name);
+    if (/\.pak$/i.test(f.name)) validateWaPakHeader(bytes, f.name);
+    isoMap.set(f.name.toUpperCase(), { name: f.name, len: f.len, bytes });
+  }
+  log(`安装包解压完成：${wanted.length} 个文件`, 'ok');
 }
 
 /* ===== PE .rsrc RT_ICON -> 256x256 JPEG via <canvas> ===== */
@@ -922,13 +1032,14 @@ async function handleSelectedFiles(fileList) {
       log(`检测到光盘镜像：${cue.name}，正在读取 Track 1 (${track1.name})…`);
       const isoMap = await extractIsoFiles(track1);
       parsedInput.isoMap = isoMap;
+      if (!isoMap.has('WHITEALB.EXE')) await openSetupPackage(isoMap);
       const exeEntry = isoMap.get('WHITEALB.EXE');
-      if (!exeEntry) throw new Error('Track 1 中未找到 WHITEALB.EXE');
+      if (!exeEntry) throw new Error('Track 1 中未找到 WhiteAlb.exe，也没有含它的安装包 _SETUP.1');
       parsedInput.exeBytes = await readIsoEntry(exeEntry);
       parsedInput.exeName = 'WhiteAlb.exe';
       const pakCount = Array.from(isoMap.keys()).filter(k => k.endsWith('.PAK')).length;
       const ver = detectExeVersion(parsedInput.exeBytes);
-      log(`ISO9660 中发现 WHITEALB.EXE (Ver.${ver}, ${parsedInput.exeBytes.length}B) 及 ${pakCount} 个 .pak 文件`, 'ok');
+      log(`光盘中发现 WhiteAlb.exe (Ver.${ver}, ${parsedInput.exeBytes.length}B) 及 ${pakCount} 个 .pak 文件`, 'ok');
     } else if (paks.length > 0) {
       parsedInput.mode = 'folder';
       parsedInput.looseFiles = paks;
