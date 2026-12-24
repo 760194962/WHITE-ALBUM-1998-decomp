@@ -104,6 +104,9 @@ typedef struct {
 extern BYTE g_patterns[104][256], g_dither[], g_light_tones[], g_tones[8][256], g_pal_base[], g_held, g_down, g_up, g_fade_wipe_colour;
 extern int  g_panels_on, g_fast_palette, g_text_seen, g_view_next[], g_wave_state, g_pal_state, g_frame_whole, g_frame_ms, g_fast_back, g_part;
 extern int  g_skip_read, g_dirty_x0, g_dirty_y0, g_dirty_x1, g_dirty_y1;
+#ifdef WA_PORT
+extern int  g_menu_quiet;           /* src/port/overlay.c */
+#endif
 extern int  g_view_wipe_kind, g_view_wipe_n, g_view_wipe_dir, g_view_wipe_4, g_view_wipe_5, g_view_wipe_6;
 extern int  g_fade_wipe_kind, g_fade_wipe_n, g_fade_wipe_dir, g_fade_wipe_4, g_fade_wipe_5, g_fade_wipe_6;
 extern int  g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_tint_now;
@@ -746,6 +749,10 @@ void sound_load_own(int n, int forever)
 // FUNCTION 0x425980
 void sound_play(int n, int rank)
 {
+#ifdef WA_PORT      /* the first item of a menu lights up by itself, without the sound of a key */
+    if (n == 3 && g_menu_quiet)
+        return;
+#endif
     if (n < 100 && g_sounds[n].slot != -1)
         f_437d20(g_sounds[n].slot, rank, 0);
 }

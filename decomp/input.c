@@ -49,6 +49,9 @@ extern int   g_screen_w, g_screen_h;
 #define KEY(k)     (g_keys[k] & 0x80)
 
 int line_clip(int *, int *, int *, int *);
+#ifdef WA_PORT
+void menu_light_first(BYTE *up);    /* src/port/overlay.c */
+#endif
 
 // FUNCTION 0x432960
 void input_read(void)
@@ -258,6 +261,9 @@ void input_take(BYTE *held, BYTE *down, BYTE *up)
         if (g_input_step[i] == 2)
             g_input_step[i] = 0;
     ReleaseSemaphore(g_input_lock, 1, NULL);
+#ifdef WA_PORT
+    menu_light_first(up);
+#endif
 }
 
 // FUNCTION 0x432FF0

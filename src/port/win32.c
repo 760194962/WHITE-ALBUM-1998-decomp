@@ -866,12 +866,10 @@ int w32_StretchDIBits(HDC dc, int x, int y, int w, int h, int sx, int sy, int sw
 
 /* ---- time ---- */
 DWORD w32_GetTickCount(void) {
-    static uint32_t skew;
-    skew += ov_logo_skip(g_keys);
     /* Windows' clock moves 64 times a second, not every ms: effects that divide the ms gone
        by a step and drop the rest (0x41dbf0, 0x41da60) stand still on shorter ones */
     uint32_t t = SDL_GetTicks() * rc_fast();
-    return (uint32_t)((uint64_t)t * 64u / 1000u * 1000u / 64u) + skew;
+    return (uint32_t)((uint64_t)t * 64u / 1000u * 1000u / 64u);
 }
 void w32_Sleep(DWORD ms) { SDL_Delay(ms / rc_fast()); pump(); }
 void w32_GetLocalTime(LPSYSTEMTIME s) {

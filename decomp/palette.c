@@ -18,6 +18,9 @@ typedef PALETTEENTRY Colour;
 extern HPALETTE g_hpal;
 extern int      g_pal_animate;      /* the display itself has a palette */
 extern int      g_pal_state;        /* 0 black, 1 the picture, 2 white */
+#ifdef WA_PORT
+int logo_skipped(void);             /* src/port/overlay.c: a key cut the mark of the maker short */
+#endif
 extern int      g_no_wait;
 extern int      g_syscolour_n[20];
 extern COLORREF g_syscolour[20];
@@ -362,6 +365,10 @@ void pal_fade_run(int step, DWORD ms)
                 break;
             win_idle();
         }
+#ifdef WA_PORT
+        if (logo_skipped())
+            return;
+#endif
         past = now - last;
         last = now;
     }

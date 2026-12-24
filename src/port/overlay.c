@@ -444,6 +444,29 @@ int ov_event(const SDL_Event *e) {
     }
 }
 
+/* ---- a menu opens with an item lit ----
+ * At each look of the game at its keys (input_take). In a menu that has nothing lit, unless
+ * something is pointing (as lvns3), the game is told of a Down: its own code then lights the first
+ * item that can be chosen, before the menu is drawn for the first time, and sound_play leaves out
+ * the sound. In yes / no it is the No, so that OK twice confirms nothing, but the Yes for loading. */
+int g_menu_quiet, g_sure_loads;
+void menu_light_first(uint8_t *up) {
+    static int menu = -1, tried;
+    static uint32_t t;
+    g_menu_quiet = 0;
+    find_menu();
+    if (s_menu != menu) { menu = s_menu; tried = 0; }
+    if (s_menu < 0 || k_menus[s_menu].kind == M_NONE || s_mouse_used || s_stick_used || *k_menus[s_menu].sel != -1 || *up) return;
+    if (k_menus[s_menu].kind == M_YESNO) {
+        *k_menus[s_menu].sel = !(k_menus[s_menu].loop == (void *)sure_wait && g_sure_loads);
+        return;
+    }
+    uint32_t now = SDL_GetTicks();
+    if (tried && now - t < 250) return;     /* nothing there to light: not at every look */
+    t = now; tried = 1;
+    *up = 4; g_menu_quiet = 1;
+}
+
 /* ---- at the game's keyboard poll ---- */
 /* The debug menu has long lists: a direction held on the pad goes on by itself, as a key does. */
 static void pad_repeat(void) {
@@ -455,6 +478,25 @@ static void pad_repeat(void) {
     for (int i = 0; i < 4 && s_ctl; i++) if (SDL_GameControllerGetButton(s_ctl, b[i])) h = i;
     if (h != held) { held = h; next = now + 400; }
     else if (h >= 0 && (int32_t)(now - next) >= 0) { next = now + 60; debug_input(h); }
+}
+
+/* The Leaf logo has no way out in the original. In the port, OK, cancel, a mouse button or
+ * hold-to-skip going down while it runs ends it at once: logo() and its fades look here. That
+ * press does no more than this: it is kept from the game until its release, as the opening
+ * that follows ends on a release. */
+static int s_logo_cut, s_logo_eat;
+int  logo_skipped(void) { return s_logo_cut; }
+void logo_skip_over(void) { s_logo_cut = 0; }
+static void logo_poll(uint8_t keys[256]) {
+    static const uint8_t k[] = { 0x0d, 0x1b, 0x08, 'Z', 'X', 1, 2 };
+    static int up;                          /* nothing was held since the logo began */
+    int down = s_skip_held;
+    for (int i = 0; i < (int)sizeof k; i++) down |= keys[k[i]] & 0x80;
+    if (!running(logo)) up = 0;
+    else if (!down) up = 1;
+    else if (up) { s_logo_cut = s_logo_eat = 1; up = 0; }
+    if (!down) s_logo_eat = 0;
+    if (s_logo_eat) for (int i = 0; i < (int)sizeof k; i++) keys[k[i]] = 0;
 }
 
 void ov_poll(uint8_t keys[256]) {
@@ -480,6 +522,7 @@ void ov_poll(uint8_t keys[256]) {
     busy = 0;
     dbg_poll();                             /* may not come back: the game starts over */
     if (ov_is_open()) { memset(keys, 0, 256); return; }
+    logo_poll(keys);
     busy = 1;
 
     uint32_t tnow = SDL_GetTicks();
@@ -494,20 +537,7 @@ void ov_poll(uint8_t keys[256]) {
     }
     last_t = tnow;
 
-    /* Light an item of a menu that has none lit, unless something is pointing (as lvns3): the first
-       that can be chosen, by the game's own Down; in yes / no the No, so that OK twice confirms nothing.
-       The game moves on the key's release: one poll sees it down, the next sees it up. */
     find_menu();
-    static int lit_menu = -1, lit_down, lit_tried;
-    static uint32_t lit_t;
-    if (lit_down) { rc_vk(0x28, 0); lit_down = 0; }
-    if (s_menu != lit_menu) { lit_menu = s_menu; lit_tried = 0; }
-    else if (s_menu >= 0 && k_menus[s_menu].kind != M_NONE && !s_mouse_used && !s_stick_used
-        && *k_menus[s_menu].sel == -1 && (!lit_tried || tnow - lit_t >= 250)) {
-        lit_t = tnow; lit_tried = 1;
-        if (k_menus[s_menu].kind == M_YESNO) *k_menus[s_menu].sel = 1;
-        else { rc_vk(0x28, 1); lit_down = 1; }
-    }
     int in_msg = s_menu < 0 && !s_fading && running(talk_text_log);   /* not in a menu opened over the text */
     if (in_msg) s_story = 1;
     else if (s_menu >= 0 && k_menus[s_menu].loop == (void *)title_choose && s_story) s_story = s_auto = 0;
@@ -705,12 +735,3 @@ void ov_draw(uint32_t *p) {
     if (s_status[0]) text(p, 40, 380, s_status, 0xffffcc44u);
 }
 
-/* The Leaf logo has no way out in the original. Once OK, cancel, a mouse
- * button or hold-to-skip goes down while it runs, the game's clock runs ahead so
- * that its waits end at once. Returns the milliseconds to add. */
-uint32_t ov_logo_skip(const uint8_t keys[256]) {
-    static int skipping;
-    if (!running(logo)) return skipping = 0;
-    if (!ov_is_open() && (s_skip_held || ((keys[0x0d] | keys[0x1b] | keys[1] | keys[2]) & 0x80))) skipping = 1;
-    return skipping ? 1000u : 0u;
-}

@@ -83,6 +83,9 @@ static int g_sure_drawn;
 static Pict g_reset_pict;
 static int g_reset_shown;
 extern int g_frame_whole;
+#ifdef WA_PORT
+extern int g_sure_loads;            /* src/port/overlay.c */
+#endif
 extern int g_slot_answer;
 extern int g_slot_chosen;
 extern BYTE g_down;
@@ -677,6 +680,9 @@ int sure_run(int a1, int a2, ADDR a3)
 {
     int n;
 
+#ifdef WA_PORT      /* loading loses nothing: there the yes is lit first */
+    g_sure_loads = a1 == 0;
+#endif
     sure_clear();
     sure_make(a1, a2, a3);
     g_sure_shown = 1;
