@@ -80,7 +80,7 @@ OK, cancel, a mouse button or hold to skip also cuts the Leaf logo short.
 
 ## Decompilation
 
-`decomp/` holds the exe's functions rewritten as readable C, as far as that has got.
+`decomp/` holds all of the exe's functions rewritten as readable C. Visual C++ 5.0 builds the same exe from it, byte for byte.
 The port does not use it. See [decomp/README.md](decomp/README.md).
 
 ## Documentation

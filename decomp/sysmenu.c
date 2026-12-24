@@ -285,73 +285,74 @@ int sys_menu(int in_scene)
     sys_clear();
     sys_make();
     g_sys_at = -1;
-again:
-    sys_light();
-    g_sys_shown = 1;
-    frame_show(-1, 0, 0, 0, 1, 0);
-    input_reset(0);
-    done = 0;
-    switch (sys_wait(1)) {
-    case 0:                             /* the picture alone, until a key */
-        g_sys_shown = 0;
+    do {
+        sys_light();
+        g_sys_shown = 1;
         frame_show(-1, 0, 0, 0, 1, 0);
-        if (in_scene) {
-            tint_next(g_game.tint);
-            pal_mask_all(1);
-            pal_mask_range(0, 6, 0);
-            fade_next(1);
-        }
-        wait_key();
-        if (in_scene) {
-            tint_next(g_game.tint);
-            pal_mask_all(1);
-            pal_mask_range(0, 6, 0);
-            pal_tint_next(150, 1, 1, 1, 1);
-            fade_next(1);
-        }
-        goto check;
-    case 1:                             /* skip what was read */
-        g_skip_read = 1;
-    case -1:
-        done = 1;
-        break;
-    case 2:
-        g_sys_shown = 0;
-        slots_run(1, 0);
-        break;
-    case 3:
-        g_sys_shown = 0;
-        if (slots_run(2, 0) != -1) {
-            g_scene_left = 1;
-            return 1;
-        }
-        goto again;
-    case 4:
-        g_sys_shown = 0;
-        switch (cg_keep(1)) {
-        case 0:
-            notice((int)g_cg_kept_new);
-            break;
-        case 1:
-            notice((int)g_cg_kept_before);
+        input_reset(0);
+        done = 0;
+        switch (sys_wait(1)) {
+        case 0:                             /* the picture alone, until a key */
+            g_sys_shown = 0;
+            frame_show(-1, 0, 0, 0, 1, 0);
+            if (in_scene) {
+                tint_next(g_game.tint);
+                pal_mask_all(1);
+                pal_mask_range(0, 6, 0);
+                fade_next(1);
+            }
+            wait_key();
+            if (in_scene) {
+                tint_next(g_game.tint);
+                pal_mask_all(1);
+                pal_mask_range(0, 6, 0);
+                pal_tint_next(150, 1, 1, 1, 1);
+                fade_next(1);
+            }
+            continue;
+        case 1:                             /* skip what was read */
+            g_skip_read = 1;
+            done = 1;
+            continue;
+        case -1:
             break;
         case 2:
-            notice((int)g_cg_kept_full);
-            break;
+            g_sys_shown = 0;
+            slots_run(1, 0);
+            continue;
+        case 3:
+            g_sys_shown = 0;
+            if (slots_run(2, 0) != -1) {
+                g_scene_left = 1;
+                return 1;
+            }
+            continue;
+        case 4:
+            g_sys_shown = 0;
+            switch (cg_keep(1)) {
+            case 0:
+                notice((int)g_cg_kept_new);
+                break;
+            case 1:
+                notice((int)g_cg_kept_before);
+                break;
+            case 2:
+                notice((int)g_cg_kept_full);
+                break;
+            }
+            continue;
+        case 5:
+            g_sys_shown = 0;
+            if (really((int)g_sys_to_title)) {
+                g_scene_left = 1;
+                return 1;
+            }
+            continue;
+        default:                        /* always true, but the test shows in the order of the code */
+            if (!done) continue;
         }
-        break;
-    case 5:
-        g_sys_shown = 0;
-        if (really((int)g_sys_to_title)) {
-            g_scene_left = 1;
-            return 1;
-        }
-        goto again;
-    }
-next:                                   /* not used, but without it the code comes out otherwise */
-check:
-    if (!done)
-        goto again;
+        done = 1;
+    } while (!done);
     g_sys_shown = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
     sys_free();

@@ -86,15 +86,14 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 `build.py` links the whole exe again with the `LINK.EXE` of that compiler and compares the files.
 Code, C library, import table, sections and addresses come out of the link. What has no source yet
-is read from the original at build time: the resources, functions without C, the build time, and the order and numbers of the import slots, which hang on other
+is read from the original at build time: the resources, the build time, and the order and numbers of the import slots, which hang on other
 versions of the import libraries. Its report lists that.
 
 ## State
 
-- `match.py`: 986 of 987 functions byte for byte the same (223092 bytes). Not yet:
-  `sys_menu` (two jumps go straight to where the original goes by way of a test).
-- `build.py`: 3 of 318976 bytes differ, all in that function. Of the rest, the 3032 bytes of
-  resources are the original's own. The 61872 bytes of tables and
+- `match.py`: all 987 functions are byte for byte the same (223748 bytes).
+- `build.py`: the exe comes out identical, all 318976 bytes. Read from the original for that are still
+  the 3032 bytes of resources, the build time, and the order of the import slots. The 61872 bytes of tables and
   texts come from `data.c` and the strings in the other files.
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
@@ -109,6 +108,9 @@ versions of the import libraries. Its report lists that.
 - `lz_unpack`, `mem_copy`, `mem_zero` and the fill in `screen_clear` are inline assembly.
 - The state of a game is one struct (`game.h`), and so is what is kept for all games. With separate
   globals the compiler joins or splits loops and moves stores otherwise.
+- In a `do ... while (!done)` around a `switch`, `continue` leads to the test at the end and `break` to what
+  stands before it. When the last `case` ends with `continue` and `default` with something else, the
+  compiler puts the `case`s behind the end of the function (`sys_menu`).
 - Many branches end with the same statements, written out in each of them (`text_run`, `text_draw`). Written
   once after the `if`, the machine code is as long but the registers differ.
 - What only one file uses is `static` there (it lies in the part of the memory where the linker
