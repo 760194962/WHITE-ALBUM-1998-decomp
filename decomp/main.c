@@ -8,28 +8,28 @@
 
 // SYMBOL 0x438BE0 nothing
 // SYMBOL 0x401020 logo
-// SYMBOL 0x459730 g_459730
-// SYMBOL 0x459734 g_459734
-// SYMBOL 0x467E0C g_467e0c
-// SYMBOL 0x4684EC g_4684ec
-// SYMBOL 0x4684F8 g_4684f8
+// SYMBOL 0x459730 g_game_went_on
+// SYMBOL 0x459734 g_play_first
+// SYMBOL 0x467E0C g_right_button_on
+// SYMBOL 0x4684EC g_window_was
+// SYMBOL 0x4684F8 g_scene_left
 // SYMBOL 0x46FEA8 g_part
-// SYMBOL 0x472ADC g_472adc
-// SYMBOL 0x474394 g_474394
-// SYMBOL 0x475600 g_475600
+// SYMBOL 0x472ADC g_slot_answer
+// SYMBOL 0x474394 g_slot_chosen
+// SYMBOL 0x475600 g_end_on
 
 void nothing(void);
 void logo(void);
 void game_loop(void);
-static int g_459730;
-extern int g_459734;
-extern int g_467e0c;
-extern int g_4684ec;
-extern int g_4684f8;
+static int g_game_went_on;
+extern int g_play_first;
+extern int g_right_button_on;
+extern int g_window_was;
+extern int g_scene_left;
 extern int g_part;
-extern int g_472adc;
-extern int g_474394;
-extern int g_475600;
+extern int g_slot_answer;
+extern int g_slot_chosen;
+extern int g_end_on;
 void game_keep(void);
 void game_new(int full);
 void menu_show(void);
@@ -75,11 +75,11 @@ void game_go_on(void);
 // SYMBOL 0x429740 rain_start
 // SYMBOL 0x42A020 blow_start
 // SYMBOL 0x467DA4 g_hwnd
-// SYMBOL 0x467DB0 g_467db0
-// SYMBOL 0x467DB4 g_467db4
+// SYMBOL 0x467DB0 g_page_shown
+// SYMBOL 0x467DB4 g_line_shown
 // SYMBOL 0x467DDC g_467ddc
 // SYMBOL 0x471360 g_game
-extern int g_467db4, g_467db0, g_467ddc;
+extern int g_line_shown, g_page_shown, g_467ddc;
 void state_slide(int on, int now);
 void window_free(void);
 void state_reload(void);
@@ -153,7 +153,7 @@ void parts_init(void)
     blow_init();
     blow_load();
     g_game.at_471428 = 0;
-    g_475600 = 0;
+    g_end_on = 0;
 }
 
 // FUNCTION 0x423B40
@@ -194,7 +194,7 @@ void parts_exit(void)
     pick_free();
     answer_free();
     script_free(-1);
-    g_475600 = 0;
+    g_end_on = 0;
 }
 
 // FUNCTION 0x423C30
@@ -202,7 +202,7 @@ void main_run(void)
 {
     int n, done;
 
-    g_474394 = -1;
+    g_slot_chosen = -1;
     system_load();
     g_part = 4;
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
@@ -216,13 +216,13 @@ void main_run(void)
         parts_exit();
         parts_init();
         done = 0;
-        g_467e0c = 1;
-        g_4684ec = 0;
+        g_right_button_on = 1;
+        g_window_was = 0;
         game_new(1);
         while (done == 0) {
-            if (g_474394 != -1) {
-                n = g_474394;
-                g_474394 = -1;
+            if (g_slot_chosen != -1) {
+                n = g_slot_chosen;
+                g_slot_chosen = -1;
                 if (n == -2) {
                     cd_play(g_hwnd, 21, 0, 0, 1, 1);
                     if (player_run()) {
@@ -253,7 +253,7 @@ void main_run(void)
                             cd_stop(g_hwnd, 1);
                         }
                     } else if (n != -1) {
-                        if (g_472adc == 1) {
+                        if (g_slot_answer == 1) {
                             game_new(1);
                             cd_play(g_hwnd, 21, 0, 0, 1, 1);
                             if (player_run()) {
@@ -305,7 +305,7 @@ void main_run(void)
         if (done == 1) {
             pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
             pal_load_num("wasys1.pak", "n2pal%03d.c16", 1, 0);
-            if (g_4684f8 == 0) game_loop();
+            if (g_scene_left == 0) game_loop();
             save_write(99, &g_system);
         }
         fade_to_black(10);
@@ -316,17 +316,17 @@ void main_run(void)
 // FUNCTION 0x423F30
 void game_begin(void)
 {
-    g_459734 = 1;
+    g_play_first = 1;
     g_game.at_471420 = 21;
-    g_459730 = 0;
+    g_game_went_on = 0;
 }
 
 // FUNCTION 0x423F50
 void game_go_on(void)
 {
     game_keep();
-    g_459734 = 1;
-    g_459730 = 1;
+    g_play_first = 1;
+    g_game_went_on = 1;
 }
 
 /* What a day's plan costs, or gives, in health. */
@@ -403,7 +403,7 @@ void game_loop(void)
     int i;
 
     over = 0;
-    g_4684f8 = 0;
+    g_scene_left = 0;
     shown = g_game.at_471444;
     dark = g_game.at_471394;
     weather = g_game.weather;
@@ -413,7 +413,7 @@ void game_loop(void)
     state_slide(0, 1);
     window_free();
     state_reload();
-    if (g_game.at_471420 != -1 && g_459730 == 1) {
+    if (g_game.at_471420 != -1 && g_game_went_on == 1) {
         cd_play(g_hwnd, g_game.at_471420, 0, 0, 1, 1);
     }
     view_change(g_game.at_471380, 1, 0, 2, who);
@@ -432,11 +432,11 @@ void game_loop(void)
     chara_set(dark);
     view_change(bg, 0, 2, 2, who);
     state_slide(shown, 0);
-    g_467db4 = 1;
-    g_467db0 = 1;
-    g_475600 = 0;
+    g_line_shown = 1;
+    g_page_shown = 1;
+    g_end_on = 0;
     while (1) {
-        if (g_4684f8 || over) {
+        if (g_scene_left || over) {
             break;
         }
         switch (g_game.at_471378) {
@@ -674,7 +674,7 @@ void game_loop(void)
             g_game.at_47137c = 6;
             game_play(g_game.scene_kind, g_game.scene, g_game.at_47143c);
             if (g_game.at_47137c != 8) {
-                if (g_4684f8 == 0 && !(g_game.scene_kind == 16 && g_game.scene == 22 || g_game.scene_kind == 16 && g_game.scene == 40 || g_game.scene_kind == 16 && g_game.scene == 48)) {
+                if (g_scene_left == 0 && !(g_game.scene_kind == 16 && g_game.scene == 22 || g_game.scene_kind == 16 && g_game.scene == 40 || g_game.scene_kind == 16 && g_game.scene == 48)) {
                     r = day_state();
                     if (r) {
                         stage_close(2003, 2, 6);

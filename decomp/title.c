@@ -7,18 +7,18 @@
 // SYMBOL 0x459C08 g_title_data
 // SYMBOL 0x459C18 g_title_items
 // SYMBOL 0x459CA4 g_title_at
-// SYMBOL 0x459CA8 g_459ca8
-// SYMBOL 0x459CC4 g_459cc4
-// SYMBOL 0x459CD8 g_459cd8
-// SYMBOL 0x459D10 g_459d10
-// SYMBOL 0x459D4C g_459d4c
-// SYMBOL 0x459D50 g_459d50
-// SYMBOL 0x459D70 g_459d70
+// SYMBOL 0x459CA8 g_title_a_pic
+// SYMBOL 0x459CC4 g_title_a_shown
+// SYMBOL 0x459CD8 g_title_b_lit
+// SYMBOL 0x459D10 g_title_b_plain
+// SYMBOL 0x459D4C g_title_b_shown
+// SYMBOL 0x459D50 g_title_b_title_pic
+// SYMBOL 0x459D70 g_title_b_line
 // SYMBOL 0x467DA9 g_held
 // SYMBOL 0x467DAA g_down
 // SYMBOL 0x467DAB g_up
 // SYMBOL 0x4682A0 g_pal_state
-// SYMBOL 0x4684F4 g_4684f4
+// SYMBOL 0x4684F4 g_frame_whole
 // SYMBOL 0x4684FC g_font_new
 // SYMBOL 0x468908 g_mouse_y
 // SYMBOL 0x468910 g_mouse_x
@@ -31,17 +31,17 @@ typedef struct {        /* a line of the menu (0x1c bytes) */
 } TitleItem;
 
 extern BYTE g_held, g_down, g_up;
-extern int  g_pal_state, g_4684f4, g_font_new, g_mouse_x, g_mouse_y;
+extern int  g_pal_state, g_frame_whole, g_font_new, g_mouse_x, g_mouse_y;
 extern int  g_part;     /* of the game: 6 the title */
 
 Data      g_title_data[2];
 TitleItem g_title_items[5];
 int       g_title_at;       /* the line that is lit, -1: none */
-Layer     g_459ca8[1];
-int       g_459cc4;
-Layer     g_459cd8[2], g_459d10[2];
-int       g_459d4c;
-Layer     g_459d50[1], g_459d70;
+Layer     g_title_a_pic[1];
+int       g_title_a_shown;
+Layer     g_title_b_lit[2], g_title_b_plain[2];
+int       g_title_b_shown;
+Layer     g_title_b_title_pic[1], g_title_b_line;
 
 void sound_play(int a, int b);
 void item_draw(Data *d, UINT n, int x, int y, int mode, int pattern, int under);
@@ -186,7 +186,7 @@ int title_choose(int cancel)
         }
         if (at != last) {
             last = at;
-            g_4684f4 = 1;
+            g_frame_whole = 1;
         }
         if (g_font_new == 1) {
             font_size(-1);
@@ -238,51 +238,51 @@ void title_draw(void)
 // FUNCTION 0x428C20
 void title_a_init(void)
 {
-    layer_init_n(g_459ca8, 1);
-    g_459cc4 = 0;
+    layer_init_n(g_title_a_pic, 1);
+    g_title_a_shown = 0;
 }
 
 // FUNCTION 0x428C40
 void title_a_free(void)
 {
-    layer_free_n(g_459ca8, 1);
-    g_459cc4 = 0;
+    layer_free_n(g_title_a_pic, 1);
+    g_title_a_shown = 0;
 }
 
 // FUNCTION 0x428C60
 void title_a_draw(void)
 {
-    if (g_459cc4)
-        layer_show_n(g_459ca8, 1);
+    if (g_title_a_shown)
+        layer_show_n(g_title_a_pic, 1);
 }
 
 // FUNCTION 0x428C80
 void title_b_init(void)
 {
-    layer_init(&g_459d70);
-    layer_init_n(g_459d50, 1);
-    layer_init_n(g_459d10, 2);
-    layer_init_n(g_459cd8, 2);
-    g_459d4c = 0;
+    layer_init(&g_title_b_line);
+    layer_init_n(g_title_b_title_pic, 1);
+    layer_init_n(g_title_b_plain, 2);
+    layer_init_n(g_title_b_lit, 2);
+    g_title_b_shown = 0;
 }
 
 // FUNCTION 0x428CD0
 void title_b_free(void)
 {
-    layer_free(&g_459d70);
-    layer_free_n(g_459d50, 1);
-    layer_free_n(g_459d10, 2);
-    layer_free_n(g_459cd8, 2);
-    g_459d4c = 0;
+    layer_free(&g_title_b_line);
+    layer_free_n(g_title_b_title_pic, 1);
+    layer_free_n(g_title_b_plain, 2);
+    layer_free_n(g_title_b_lit, 2);
+    g_title_b_shown = 0;
 }
 
 // FUNCTION 0x428D20
 void title_b_draw(void)
 {
-    if (g_459d4c) {
-        layer_show(&g_459d70);
-        layer_show_n(g_459d50, 1);
-        layer_show_n(g_459d10, 2);
-        layer_show_n(g_459cd8, 2);
+    if (g_title_b_shown) {
+        layer_show(&g_title_b_line);
+        layer_show_n(g_title_b_title_pic, 1);
+        layer_show_n(g_title_b_plain, 2);
+        layer_show_n(g_title_b_lit, 2);
     }
 }

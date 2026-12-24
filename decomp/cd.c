@@ -7,17 +7,17 @@
 // SYMBOL 0x443E14 g_cd_title
 // SYMBOL 0x462398 g_cd_track
 // SYMBOL 0x46239C g_46239c
-// SYMBOL 0x4623A0 g_4623a0
+// SYMBOL 0x4623A0 g_cd_loops
 // SYMBOL 0x4623A4 g_cd_again
 // SYMBOL 0x4623A8 g_cd_was_out
 // SYMBOL 0x4623AC g_cd_lens_mem
 // SYMBOL 0x4623B0 g_cd_lens
 // SYMBOL 0x4623B4 g_vol_kept
-// SYMBOL 0x467DD8 g_467dd8
+// SYMBOL 0x467DD8 g_cd_ready
 // SYMBOL 0x46822C g_cd_lock
 // SYMBOL 0x46FEB0 g_cd_playing
 // SYMBOL 0x46FEBC g_cd_tracks
-// SYMBOL 0x4712FC g_4712fc
+// SYMBOL 0x4712FC g_skip_read
 // SYMBOL 0x472AE0 g_cd_open
 // SYMBOL 0x472B84 g_cd_fades
 // SYMBOL 0x475180 g_vol
@@ -39,17 +39,17 @@ typedef struct {
 extern MCIDEVICEID g_cd_dev;        /* -1: not open */
 extern int         g_cd_numbers[];  /* track of the disc for each tune */
 extern char        g_cd_text[], g_cd_title[];
-LOCAL int         g_cd_track, g_cd_again, g_4623a0;
+LOCAL int         g_cd_track, g_cd_again, g_cd_loops;
 LOCAL DWORD       g_46239c;
 LOCAL int         g_cd_was_out;    /* the drive was open */
 LOCAL HGLOBAL     g_cd_lens_mem;
 LOCAL CdTime     *g_cd_lens;       /* of each track */
 LOCAL int         g_vol_kept;
-extern int         g_467dd8;
+extern int         g_cd_ready;
 extern HANDLE      g_cd_lock;
 extern int         g_cd_playing;    /* 0 no, 1 yes, 2 paused */
 extern int         g_cd_tracks;
-extern int         g_4712fc;
+extern int         g_skip_read;
 extern int         g_cd_open;
 extern int         g_cd_fades;
 extern DWORD       g_vol[32], g_kept_vol[32];
@@ -68,7 +68,7 @@ int cd_init(HWND w)
     if (g_cd_dev != -1)
         return -1;
     g_cd_open = 1;
-    g_467dd8 = 1;
+    g_cd_ready = 1;
     g_cd_fades = 1;
     g_cd_playing = 0;
     g_cd_tracks = 0;
@@ -219,7 +219,7 @@ int cd_play(HWND w, int tune, int min, int sec, int again, int a6)
     n = g_cd_numbers[tune];
     g_cd_again = again;
     g_cd_track = n;
-    g_4623a0 = a6;
+    g_cd_loops = a6;
     g_cd_playing = 1;
     if (!g_cd_open)
         return 0;
@@ -265,7 +265,7 @@ int cd_watch(HWND w)
                 g_cd_playing = 0;
                 return 2;
             }
-            if (g_4623a0 == 0)
+            if (g_cd_loops == 0)
                 return 3;
             cd_play(w, g_cd_track, 0, 0, 1, 1);
             return 0;
@@ -281,7 +281,7 @@ int cd_stop(HWND w, int fade)
     MCI_SET_PARMS p;
     int           faded, r;
 
-    if (fade && g_cd_fades && g_cd_playing && !g_4712fc)
+    if (fade && g_cd_fades && g_cd_playing && !g_skip_read)
         faded = 1;
     else
         faded = 0;
@@ -445,7 +445,7 @@ void cd_vol_back(void)
 void cd_on(void)
 {
     cd_vol_back();
-    g_467dd8 = 1;
+    g_cd_ready = 1;
 }
 
 // FUNCTION 0x42B610
@@ -453,6 +453,6 @@ int cd_off(HWND w)
 {
     cd_vol_keep();
     cd_vol_set(0);
-    g_467dd8 = 0;
+    g_cd_ready = 0;
     return 0;
 }

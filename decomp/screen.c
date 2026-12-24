@@ -5,7 +5,7 @@
 
 // SYMBOL 0x464ED4 g_frame_last
 // SYMBOL 0x467DA4 g_hwnd
-// SYMBOL 0x468274 g_468274
+// SYMBOL 0x468274 g_bar_on
 // SYMBOL 0x4682A4 g_win_w
 // SYMBOL 0x4682A8 g_win_h
 // SYMBOL 0x46B1AC g_top
@@ -50,7 +50,7 @@ extern ScreenInfo  g_bmi_data;
 extern ScreenInfo *g_bmi;
 extern DWORD       g_frame_last, g_frame_ms;
 extern int         g_win_w, g_win_h;
-extern int         g_full_screen, g_468274;
+extern int         g_full_screen, g_bar_on;
 extern int         g_top;           /* first line shown on a lower full screen */
 extern int         g_stretch;
 extern int         g_shift_x, g_shift_y;
@@ -179,7 +179,7 @@ void screen_blit(void)
         InvalidateRect(g_hwnd, NULL, FALSE);
         return;
     }
-    if (g_full_screen && g_468274) {
+    if (g_full_screen && g_bar_on) {
         g_dirty_y0 -= g_top;
         g_dirty_y1 -= g_top;
     }
@@ -206,7 +206,7 @@ void screen_paint(void)
     x = g_shift_x * g_win_w / g_screen_w;
     y = g_shift_y * g_win_h / g_screen_h;
     top = 0;
-    if (g_full_screen && g_468274 && g_top > 0)
+    if (g_full_screen && g_bar_on && g_top > 0)
         top = g_top;
     if (g_stretch)
         StretchDIBits(dc, x, y, g_win_w, g_win_h, 0, 0, g_screen_w, g_screen_h, g_screen, (BITMAPINFO *)g_bmi, DIB_PAL_COLORS, SRCCOPY);

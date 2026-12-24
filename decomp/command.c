@@ -52,8 +52,8 @@
 // SYMBOL 0x451274 g_script_from
 // SYMBOL 0x451278 g_script_at
 // SYMBOL 0x467DDC g_467ddc
-// SYMBOL 0x4684F8 g_4684f8
-// SYMBOL 0x46FE44 g_46fe44
+// SYMBOL 0x4684F8 g_scene_left
+// SYMBOL 0x46FE44 g_ends_n
 // SYMBOL 0x46FEA8 g_part
 
 void mes_load(int, int);
@@ -97,9 +97,9 @@ int choice_run(int n);
 void week_demo(int *keys);
 int day_from(int kind, int n);
 extern int g_467ddc;
-extern int g_46fe44;
+extern int g_ends_n;
 extern int g_part;
-extern int g_4684f8;
+extern int g_scene_left;
 int script_push(void);
 void script_pop(void);
 void script_go(int a1, int a2, int a3, int a4, int a5);
@@ -113,7 +113,7 @@ void script_run(void)
     int n[10], i;
 
     while (1) {
-        if (g_4684f8 || g_script_at == 0 || done == 1) break;
+        if (g_scene_left || g_script_at == 0 || done == 1) break;
         if (*g_script_at == 21) {
             g_game.at_471438 = (DWORD)((int)g_script_at - (int)g_script_from) >> 2;
             game_keep();
@@ -782,7 +782,7 @@ void script_run(void)
             break;
         case 521:
             n[0] = NEXT;
-            if (g_46fe44 == 0) g_script_at = g_script_from + n[0];
+            if (g_ends_n == 0) g_script_at = g_script_from + n[0];
             break;
         case 900:
             opening();
@@ -803,7 +803,7 @@ void script_run(void)
             g_part = 4;
             pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
             pal_load_num("wasys1.pak", "n2pal%03d.c16", 1, 0);
-            g_4684f8 = 1;
+            g_scene_left = 1;
             break;
         case 1001:
             n[0] = NEXT;

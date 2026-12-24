@@ -14,7 +14,7 @@
 // SYMBOL 0x467DBC g_pal_lock
 // SYMBOL 0x467DD0 g_cursor_on
 // SYMBOL 0x467DD4 g_show_cmd
-// SYMBOL 0x467DD8 g_467dd8
+// SYMBOL 0x467DD8 g_cd_ready
 // SYMBOL 0x467DE0 g_fast_palette
 // SYMBOL 0x467DEC g_desk_w
 // SYMBOL 0x467DF4 g_win_style
@@ -23,14 +23,14 @@
 // SYMBOL 0x467E18 g_wave_have
 // SYMBOL 0x468228 g_other_window
 // SYMBOL 0x46822C g_cd_lock
-// SYMBOL 0x468274 g_468274
+// SYMBOL 0x468274 g_bar_on
 // SYMBOL 0x468278 g_fast_chara
 // SYMBOL 0x468288 g_pak_res
 // SYMBOL 0x468294 g_wave_state
 // SYMBOL 0x4682AC g_client_h
 // SYMBOL 0x4684E8 g_client_w
 // SYMBOL 0x4684F0 g_wave_allowed
-// SYMBOL 0x4684F4 g_4684f4
+// SYMBOL 0x4684F4 g_frame_whole
 // SYMBOL 0x4684FC g_font_new
 // SYMBOL 0x468908 g_mouse_y
 // SYMBOL 0x46890C g_fast_message
@@ -60,7 +60,7 @@
 // SYMBOL 0x472B80 g_full_screen
 // SYMBOL 0x472B84 g_cd_fades
 // SYMBOL 0x472B88 g_wave_lock
-// SYMBOL 0x472B8C g_472b8c
+// SYMBOL 0x472B8C g_frame_dirty
 // SYMBOL 0x472B90 g_472b90
 // SYMBOL 0x472B94 g_caption_h
 // SYMBOL 0x47431C g_pal_animate
@@ -93,18 +93,18 @@ extern int    g_desk_w, g_desk_h;       /* at the start */
 extern int    g_frame_w, g_frame_h, g_caption_h, g_top;
 extern int    g_full_screen, g_stretch, g_shift_x, g_shift_y;
 extern int    g_win_style, g_menu_id;
-extern int    g_468274;                 /* the menu is shown */
-extern int    g_4684f4;                 /* the window has changed its size */
+extern int    g_bar_on;                 /* the menu is shown */
+extern int    g_frame_whole;                 /* the window has changed its size */
 extern int    g_cursor_on, g_no_wait, g_pal_animate;
 extern DWORD  g_frame_ms, g_idle_last;
 extern int    g_mouse_x, g_mouse_y, g_mouse_win_x, g_mouse_win_y;
-extern int    g_wave_allowed, g_wave_have, g_wave_state, g_467dd8, g_cd_fades;
+extern int    g_wave_allowed, g_wave_have, g_wave_state, g_cd_ready, g_cd_fades;
 extern int    g_no_weather, g_fast_palette, g_fast_back, g_fast_chara, g_fast_message;
 extern int    g_font_new;
 extern HWND   g_other_window;           /* the game that runs already */
 extern int    g_other_found;
 extern WNDENUMPROC g_find_proc;
-extern int    g_4712e4, g_46b1b4, g_467dac, g_472b90, g_472b8c, g_474320, g_46feb8;
+extern int    g_4712e4, g_46b1b4, g_467dac, g_472b90, g_frame_dirty, g_474320, g_46feb8;
 extern BYTE   g_46b1e0[];
 
 void state_clear(void);
@@ -158,7 +158,7 @@ void wave_init(void);
 void game_run(void)
 {
     g_4712e4 = 8;
-    g_4684f4 = 0;
+    g_frame_whole = 0;
     g_46b1b4 = 0;
     main_run();
     g_4712e4 = 9;
@@ -234,7 +234,7 @@ void window_create(HWND w, WPARAM wp, LPARAM lp)
     g_stretch = 0;
     g_full_screen = 0;
     WINNLSEnableIME(NULL, FALSE);
-    g_468274 = 1;
+    g_bar_on = 1;
     g_input_lock = CreateSemaphore(NULL, 1, 1, "key_semaho");
     g_pal_lock = CreateSemaphore(NULL, 1, 1, "palette_semaho");
     g_wave_lock = CreateSemaphore(NULL, 1, 1, "pcm_semaho");
@@ -379,7 +379,7 @@ LRESULT CALLBACK window_proc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
             g_win_w = LOWORD(lp);
         if (HIWORD(lp))
             g_win_h = HIWORD(lp);
-        g_4684f4 = 1;
+        g_frame_whole = 1;
         break;
     case WM_DESTROY:
         window_destroy(wp, lp);
@@ -457,11 +457,11 @@ void menu_show(void)
     if (m)
         DestroyMenu(m);
     SetMenu(g_hwnd, LoadMenu(g_instance, (LPCSTR)g_menu_id));
-    g_468274 = 1;
+    g_bar_on = 1;
     m = GetMenu(g_hwnd);
     if (!g_wave_allowed)
         ModifyMenu(m, ID_PCM, MF_UNCHECKED, ID_PCM, TXT_PCM);
-    if (!g_467dd8)
+    if (!g_cd_ready)
         ModifyMenu(m, ID_CD, MF_UNCHECKED, ID_CD, TXT_CD);
     if (!g_wave_have || !g_cd_fades)
         ModifyMenu(m, ID_FADES, MF_UNCHECKED, ID_FADES, TXT_FADES);
@@ -486,7 +486,7 @@ void menu_hide(void)
     if (m)
         DestroyMenu(m);
     SetMenu(g_hwnd, NULL);
-    g_468274 = 0;
+    g_bar_on = 0;
 }
 
 /* Puts the window where the picture stands in the middle of the desktop, title above it */
@@ -518,20 +518,20 @@ void menu_follow(void)
 {
     if (g_full_screen && g_menu_id) {
         if (g_mouse_y < 16) {
-            if (!g_468274) {
+            if (!g_bar_on) {
                 menu_show();
                 win_place(1);
-                g_4684f4 = 1;
+                g_frame_whole = 1;
                 if (!g_cursor_on)
                     while (1)
                         if (ShowCursor(TRUE) > 0)
                             break;
             }
         } else {
-            if (g_468274 == 1) {
+            if (g_bar_on == 1) {
                 menu_hide();
                 win_place(0);
-                g_4684f4 = 1;
+                g_frame_whole = 1;
                 if (!g_cursor_on)
                     while (1)
                         if (ShowCursor(FALSE) < 0)
@@ -560,7 +560,7 @@ void window_command(WPARAM wp, LPARAM lp)
         break;
     case ID_FONT:
         font_ask();
-        g_4684f4 = 1;
+        g_frame_whole = 1;
         font_get(font);
         reg_set_str(REG_KEY, "font_name", font);
         break;
@@ -632,7 +632,7 @@ void window_command(WPARAM wp, LPARAM lp)
             ModifyMenu(m, ID_WEATHER, MF_CHECKED, ID_WEATHER, TXT_WEATHER);
             reg_set_int(REG_KEY, "weather", 1);
             g_no_weather = 1;
-            g_472b8c = 1;
+            g_frame_dirty = 1;
         }
         break;
 #define SWITCH(id, text, name, flag) \

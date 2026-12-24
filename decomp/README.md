@@ -60,6 +60,11 @@ turns into the same bytes as in the exe.
 All 987 functions of the game are here. The end of the exe, 0x4395B0 to 0x43B2C0,
 is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
 
+The names are ours; the exe has none. The screens are built alike, and so are the names of their variables:
+`_shown` it is on the screen, `_at` the item pointed at, `_now` the item lit, `_drawn` the item lit when last drawn,
+`_mx`, `_my` where the mouse was, `_lit` and `_plain` the two pictures of each item, `_row` and `_col` the place
+of the keys. What is still called by its address (`g_471384`) has a purpose we do not know or is never read.
+
 ## Checking
 
 The tools need Python and a 32-bit Visual C++ (not included), and your own game.

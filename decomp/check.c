@@ -30,13 +30,13 @@ int g_lz_bits[8]; BYTE g_lz_ring[2048];
 OFSTRUCT g_pak_of; HFILE g_pak_file; HGLOBAL g_pak_dir_mem; PakEntry *g_pak_dir;
 DWORD g_pak_count, g_pak_dir_size; HGLOBAL g_pak_res; HWND g_hwnd; char g_msg[256];
 
-int g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_467de4, g_468230, g_view_next[1], g_part, g_scroll_y;
-int g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc;
-int g_4755f4, g_4755f8, g_475600, g_weather, g_weather_rate; BYTE g_4713c8, g_held, g_down, g_up, g_46fee0[256], g_dither[256], g_tones[8][256];
+int g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_panels_on, g_text_seen, g_view_next[1], g_part, g_scroll_y;
+int g_view_wipe_kind, g_view_wipe_n, g_view_wipe_dir, g_view_wipe_4, g_view_wipe_5, g_view_wipe_6, g_fade_wipe_kind, g_fade_wipe_n, g_fade_wipe_dir, g_fade_wipe_4, g_fade_wipe_5, g_fade_wipe_6;
+int g_end_can_skip, g_end_skip, g_end_on, g_weather, g_weather_rate; BYTE g_fade_wipe_colour, g_held, g_down, g_up, g_46fee0[256], g_dither[256], g_tones[8][256];
 
 /* The game's state, and what state.c and day.c read beside it */
 Game g_game, g_game_kept; System g_system;
-int g_4684ec, g_4684f8, g_4747a8, g_talks_left, g_who_out[8], g_place_out[8][12];
+int g_window_was, g_scene_left, g_talk_mode, g_talks_left, g_who_out[8], g_place_out[8][12];
 char g_first_day[8][120], g_first_open[8][12], g_place_open[4][8][12], *g_first_names[4]; BYTE g_first_on[8];
 int g_days_11[31], g_days_12[33], g_days_1[33], g_days_2[33];      /* asked for days 1 to 31 */
 int g_place_weight[8][12], g_who_weight[8], g_bit[8], g_talk_n[8][8][3];
@@ -170,19 +170,19 @@ void room_draw(void)         /* drawing of one part of the game: write down the 
 BOOL WINAPI WINNLSEnableIME(HWND w, BOOL on) { return FALSE; }
 char *g_title = ""; HINSTANCE g_instance; LPSTR g_cmd_line; int g_show_cmd, g_started; HANDLE g_input_lock, g_pal_lock;
 int g_client_w, g_client_h, g_desktop_w, g_desktop_h, g_desk_w, g_desk_h, g_frame_w, g_frame_h, g_caption_h, g_win_style, g_menu_id;
-int g_4684f4, g_mouse_x, g_mouse_y, g_mouse_win_x, g_mouse_win_y, g_no_weather, g_fast_palette, g_fast_back, g_fast_chara;
-int g_fast_message, g_font_new, g_other_found, g_4712e4, g_46b1b4, g_467dac, g_472b90, g_472b8c, g_474320, g_46feb8;
+int g_frame_whole, g_mouse_x, g_mouse_y, g_mouse_win_x, g_mouse_win_y, g_no_weather, g_fast_palette, g_fast_back, g_fast_chara;
+int g_fast_message, g_font_new, g_other_found, g_4712e4, g_46b1b4, g_467dac, g_472b90, g_frame_dirty, g_474320, g_46feb8;
 HWND g_other_window; WNDENUMPROC g_find_proc; BYTE g_46b1e0[1];
 char g_keys[256]; BYTE g_input, g_input_down, g_input_up; int g_input_off[8], g_input_step[8], g_input_pad; RECT g_pad_areas[8];
 int g_left_held, g_left_x, g_left_y, g_left_win_x, g_left_win_y, g_right_held, g_right_x, g_right_y, g_right_win_x, g_right_win_y;
 BYTE *g_light_pal; int g_light[256], g_light_sorted[256], g_light_order[256], g_hue_kind[256], g_hue_code8[256], g_hue_code4[256], g_hue_code2[256];
 BYTE g_sine[91]; int g_full_screen, g_cursor_on, g_dirty_x0, g_cd_open, g_cd_playing; DWORD g_frame_ms, g_idle_last;
-DWORD g_frame_last; int g_win_w, g_win_h, g_468274, g_top, g_stretch, g_shift_x, g_shift_y, g_dirty_y0, g_dirty_x1, g_dirty_y1;
-MCIDEVICEID g_cd_dev; int g_cd_numbers[100]; char g_cd_text[1], g_cd_title[1]; int g_cd_track, g_cd_again, g_4623a0; DWORD g_46239c;
-int g_cd_was_out, g_vol_kept, g_467dd8, g_cd_tracks, g_cd_fades; HGLOBAL g_cd_lens_mem; void *g_cd_lens; HANDLE g_cd_lock;
+DWORD g_frame_last; int g_win_w, g_win_h, g_bar_on, g_top, g_stretch, g_shift_x, g_shift_y, g_dirty_y0, g_dirty_x1, g_dirty_y1;
+MCIDEVICEID g_cd_dev; int g_cd_numbers[100]; char g_cd_text[1], g_cd_title[1]; int g_cd_track, g_cd_again, g_cd_loops; DWORD g_46239c;
+int g_cd_was_out, g_vol_kept, g_cd_ready, g_cd_tracks, g_cd_fades; HGLOBAL g_cd_lens_mem; void *g_cd_lens; HANDLE g_cd_lock;
 DWORD g_kept_vol[32]; int g_kept_right[32], g_kept_left[32], g_kept_dev[32], g_kept_n;
 BYTE g_waves[4000], g_wave[40]; HWAVEOUT g_wave_out; HANDLE g_wave_lock;
-int g_wave_sent, g_wave_rank, g_wave_have, g_wave_state, g_wave_allowed, g_wave_opened, g_4712fc;
+int g_wave_sent, g_wave_rank, g_wave_have, g_wave_state, g_wave_allowed, g_wave_opened, g_skip_read;
 DWORD g_vol[32]; int g_vol_right[32], g_vol_left[32], g_vol_dev[32], g_vol_n;
 BYTE g_patterns[104][256];
 BYTE g_clear_colour; HGLOBAL g_screen_mem; BYTE *g_screen, *g_back; HGLOBAL g_back_mem; int g_screen_w, g_screen_h;
@@ -191,11 +191,11 @@ HPALETTE g_hpal; int g_pal_animate, g_pal_state, g_no_wait; int g_syscolour_n[20
 
 char g_font_name[32], *g_font_list; int g_font_n, g_font_on, g_font_size, g_font_descent; HGDIOBJ g_font_old;
 HGLOBAL g_log_mem, g_log_index_mem; BYTE *g_log, *g_log_p; int *g_log_index; UINT g_log_n; int g_log_max, g_log_room;
-int g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y, g_log_named, g_467dfc, g_471338;
+int g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y, g_log_named, g_talk_named, g_talk_name_who;
 MAT2 g_letter_matrix; BYTE g_letter_bits[5000], g_letter[5000]; GLYPHMETRICS g_letter_metrics;
 
-int g_464bb4, g_468904, g_471380, g_471384, g_471388, g_471420, g_471424, g_471428, g_hp, g_471754, g_47175c, g_today;
-DWORD g_464bac, g_464bb0; int g_tag_view_hours[12]; int g_day_month[120], g_day_wday[120], g_day_mday[120], g_day_from, g_days[50];
+int g_tag_left, g_window_shown, g_view_id, g_471384, g_471388, g_471420, g_471424, g_tint_now, g_hp, g_471754, g_47175c, g_today;
+DWORD g_tag_now, g_tag_from; int g_tag_view_hours[12]; int g_day_month[120], g_day_wday[120], g_day_mday[120], g_day_from, g_days[50];
 char *g_wday_name[7], g_names[2][14]; int g_person[8 * 70];
 
 /* The original */
@@ -644,8 +644,8 @@ static void check_frame(void)
 {
     static int calls[sizeof g_calls / sizeof *g_calls];
     static int *both[][2] = {
-        { &g_effect_a, (int *)0x4713f8 }, { &g_effect_b, (int *)0x4713fc }, { &g_4755f8, (int *)0x4755f8 }, { &g_no_wait, (int *)0x47432c },
-        { &g_fast_back, (int *)0x46fea0 }, { &g_part, (int *)0x46fea8 }, { &g_4684f4, (int *)0x4684f4 }, { &g_472b8c, (int *)0x472b8c }
+        { &g_effect_a, (int *)0x4713f8 }, { &g_effect_b, (int *)0x4713fc }, { &g_end_skip, (int *)0x4755f8 }, { &g_no_wait, (int *)0x47432c },
+        { &g_fast_back, (int *)0x46fea0 }, { &g_part, (int *)0x46fea8 }, { &g_frame_whole, (int *)0x4684f4 }, { &g_frame_dirty, (int *)0x472b8c }
     };
     void (*f[2][2])(int, int, int, int, int, int);
     char what[200];
@@ -664,7 +664,7 @@ static void check_frame(void)
         v[4] = rnd(3) ? (int)rnd(306) - 1 : -1;
         g_effect_b = IMG32(0x4713fc) = rnd(3) ? rnd(3000) : 0;
         g_fast_back = IMG32(0x46fea0) = rnd(20) == 0;
-        g_4755f8 = IMG32(0x4755f8) = rnd(40) == 0;
+        g_end_skip = IMG32(0x4755f8) = rnd(40) == 0;
         g_tick_step = 1 + rnd(rnd(2) ? 5 : 30);
         start = g_ticks = rnd(5) ? 1000 + rnd(100000) : rnd(20);
         sprintf(what, "%d %d %d %d %d %d, step %d", v[0], v[1], v[2], v[3], v[4], v[5], g_tick_step);
@@ -892,7 +892,7 @@ static void check_font(void)
         if (rnd(8) == 0) colour = rnd(256);
         if (rnd(8) == 0) shade = rnd(256);
         if (rnd(20) == 0) size = rnd(60);
-        g_467dfc = IMG32(0x467dfc) = rnd(2); g_471338 = IMG32(0x471338) = rnd(200);
+        g_talk_named = IMG32(0x467dfc) = rnd(2); g_talk_name_who = IMG32(0x471338) = rnd(200);
         switch (rnd(12)) {
         case 0: log_page(); o_log_page(); break;
         case 1:
@@ -1010,11 +1010,11 @@ static void check_font(void)
 
 /* ---- marks in the text, and the text window running through them */
 static int *g_both[][2] = {      /* set and changed by the marks */
-    { &g_464bb4, (int *)0x464bb4 }, { &g_468904, (int *)0x468904 }, { &g_471380, (int *)0x471380 }, { &g_471384, (int *)0x471384 },
-    { &g_471388, (int *)0x471388 }, { &g_471420, (int *)0x471420 }, { &g_471424, (int *)0x471424 }, { &g_471428, (int *)0x471428 },
+    { &g_tag_left, (int *)0x464bb4 }, { &g_window_shown, (int *)0x468904 }, { &g_view_id, (int *)0x471380 }, { &g_471384, (int *)0x471384 },
+    { &g_471388, (int *)0x471388 }, { &g_471420, (int *)0x471420 }, { &g_471424, (int *)0x471424 }, { &g_tint_now, (int *)0x471428 },
     { &g_hp, (int *)0x47174c }, { &g_471754, (int *)0x471754 }, { &g_47175c, (int *)0x47175c }, { &g_today, (int *)0x47198c },
     { &g_day_from, (int *)0x471b80 }, { &g_cd_playing, (int *)0x46feb0 }, { &g_cd_track, (int *)0x462398 }, { &g_cd_again, (int *)0x4623a4 },
-    { (int *)&g_464bac, (int *)0x464bac }, { (int *)&g_464bb0, (int *)0x464bb0 }
+    { (int *)&g_tag_now, (int *)0x464bac }, { (int *)&g_tag_from, (int *)0x464bb0 }
 };
 #define BOTH (sizeof g_both / sizeof g_both[0])
 
@@ -1046,7 +1046,7 @@ static void both_globals(void)
     if (rnd(2)) g_hp = IMG32(0x47174c) = (int)rnd(120) - 5;
     g_47175c = IMG32(0x47175c) = rnd(12);
     g_today = IMG32(0x47198c) = rnd(60); g_day_from = IMG32(0x471b80) = rnd(60);
-    g_464bb0 = *(DWORD *)0x464bb0 = g_ticks - rnd(200);
+    g_tag_from = *(DWORD *)0x464bb0 = g_ticks - rnd(200);
     for (i = 0; i < 50; i++) g_days[i] = ((int *)0x471c48)[i] = rnd(120);
     for (i = 0; i < 8; i++) g_person[i * 70] = ((int *)0x472234)[i * 70] = rnd(3);
 }

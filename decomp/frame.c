@@ -10,7 +10,7 @@
 #include "frame.h"
 
 // SYMBOL 0x444820 g_patterns
-// SYMBOL 0x459734 g_459734
+// SYMBOL 0x459734 g_play_first
 // SYMBOL 0x459738 g_skipping
 // SYMBOL 0x459740 g_sounds
 // SYMBOL 0x467DA4 g_hwnd
@@ -18,49 +18,49 @@
 // SYMBOL 0x467DAA g_down
 // SYMBOL 0x467DAB g_up
 // SYMBOL 0x467DE0 g_fast_palette
-// SYMBOL 0x467DE4 g_467de4
-// SYMBOL 0x468230 g_468230
+// SYMBOL 0x467DE4 g_panels_on
+// SYMBOL 0x468230 g_text_seen
 // SYMBOL 0x468240 g_view_next
 // SYMBOL 0x468294 g_wave_state
 // SYMBOL 0x4682A0 g_pal_state
-// SYMBOL 0x4684F4 g_4684f4
+// SYMBOL 0x4684F4 g_frame_whole
 // SYMBOL 0x4689A0 g_dither
 // SYMBOL 0x46FE98 g_frame_ms
 // SYMBOL 0x46FEA0 g_fast_back
 // SYMBOL 0x46FEA8 g_part
 // SYMBOL 0x46FEE0 g_46fee0
 // SYMBOL 0x46FFE0 g_tones
-// SYMBOL 0x4712FC g_4712fc
+// SYMBOL 0x4712FC g_skip_read
 // SYMBOL 0x471348 g_dirty_y0
 // SYMBOL 0x47134C g_dirty_y1
 // SYMBOL 0x471350 g_dirty_x0
-// SYMBOL 0x471398 g_471398
-// SYMBOL 0x47139C g_47139c
-// SYMBOL 0x4713A0 g_4713a0
-// SYMBOL 0x4713A4 g_4713a4
-// SYMBOL 0x4713A8 g_4713a8
-// SYMBOL 0x4713AC g_4713ac
-// SYMBOL 0x4713C4 g_4713c4
-// SYMBOL 0x4713C8 g_4713c8
-// SYMBOL 0x4713CC g_4713cc
-// SYMBOL 0x4713D0 g_4713d0
-// SYMBOL 0x4713D4 g_4713d4
-// SYMBOL 0x4713D8 g_4713d8
-// SYMBOL 0x4713DC g_4713dc
+// SYMBOL 0x471398 g_view_wipe_kind
+// SYMBOL 0x47139C g_view_wipe_n
+// SYMBOL 0x4713A0 g_view_wipe_dir
+// SYMBOL 0x4713A4 g_view_wipe_4
+// SYMBOL 0x4713A8 g_view_wipe_5
+// SYMBOL 0x4713AC g_view_wipe_6
+// SYMBOL 0x4713C4 g_fade_wipe_kind
+// SYMBOL 0x4713C8 g_fade_wipe_colour
+// SYMBOL 0x4713CC g_fade_wipe_n
+// SYMBOL 0x4713D0 g_fade_wipe_dir
+// SYMBOL 0x4713D4 g_fade_wipe_4
+// SYMBOL 0x4713D8 g_fade_wipe_5
+// SYMBOL 0x4713DC g_fade_wipe_6
 // SYMBOL 0x4713F4 g_effect
 // SYMBOL 0x4713F8 g_effect_a
 // SYMBOL 0x4713FC g_effect_b
 // SYMBOL 0x471400 g_effect_c
 // SYMBOL 0x471404 g_effect_d
 // SYMBOL 0x471408 g_effect_e
-// SYMBOL 0x471428 g_471428
+// SYMBOL 0x471428 g_tint_now
 // SYMBOL 0x472AD4 g_dirty_x1
-// SYMBOL 0x472B8C g_472b8c
+// SYMBOL 0x472B8C g_frame_dirty
 // SYMBOL 0x47432C g_no_wait
 // SYMBOL 0x4743A0 g_pal_base
-// SYMBOL 0x4755F4 g_4755f4
-// SYMBOL 0x4755F8 g_4755f8
-// SYMBOL 0x475600 g_475600
+// SYMBOL 0x4755F4 g_end_can_skip
+// SYMBOL 0x4755F8 g_end_skip
+// SYMBOL 0x475600 g_end_on
 // SYMBOL 0x401A90 gal_draw
 // SYMBOL 0x405FC0 view_draw
 // SYMBOL 0x406320 card_draw
@@ -101,16 +101,16 @@ typedef struct {
     int keep;           /* 1: one of the program's own, stays loaded */
 } Sound;
 
-extern BYTE g_patterns[104][256], g_dither[], g_46fee0[], g_tones[8][256], g_pal_base[], g_held, g_down, g_up, g_4713c8;
-extern int  g_467de4, g_fast_palette, g_468230, g_view_next[], g_wave_state, g_pal_state, g_4684f4, g_frame_ms, g_fast_back, g_part;
-extern int  g_4712fc, g_dirty_x0, g_dirty_y0, g_dirty_x1, g_dirty_y1;
-extern int  g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac;
-extern int  g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc;
-extern int  g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_471428;
-extern int  g_472b8c, g_no_wait;
-extern int  g_4755f4, g_4755f8, g_475600;       /* the last: the player may cut waits short, */
+extern BYTE g_patterns[104][256], g_dither[], g_46fee0[], g_tones[8][256], g_pal_base[], g_held, g_down, g_up, g_fade_wipe_colour;
+extern int  g_panels_on, g_fast_palette, g_text_seen, g_view_next[], g_wave_state, g_pal_state, g_frame_whole, g_frame_ms, g_fast_back, g_part;
+extern int  g_skip_read, g_dirty_x0, g_dirty_y0, g_dirty_x1, g_dirty_y1;
+extern int  g_view_wipe_kind, g_view_wipe_n, g_view_wipe_dir, g_view_wipe_4, g_view_wipe_5, g_view_wipe_6;
+extern int  g_fade_wipe_kind, g_fade_wipe_n, g_fade_wipe_dir, g_fade_wipe_4, g_fade_wipe_5, g_fade_wipe_6;
+extern int  g_effect, g_effect_a, g_effect_b, g_effect_c, g_effect_d, g_effect_e, g_tint_now;
+extern int  g_frame_dirty, g_no_wait;
+extern int  g_end_can_skip, g_end_skip, g_end_on;       /* the last: the player may cut waits short, */
                                                 /* the one before: did so; the first: allowed here */
-int   g_459734;
+int   g_play_first;
 int   g_skipping;
 Sound g_sounds[100];
 
@@ -154,14 +154,14 @@ void game_play(int a, int b, int c)
 {
     if (a != -1 && b != -1) {
         script_load(0, a);
-        script_at(0, b, g_459734);
+        script_at(0, b, g_play_first);
         mes_load(0, c);
         game_keep();
         log_alloc(300000, 4000);
         f_409000();
         log_free();
-        g_459734 = 0;
-        g_471428 = 0;
+        g_play_first = 0;
+        g_tint_now = 0;
     }
 }
 
@@ -173,7 +173,7 @@ void frame_draw(void)
         break;
     case 4:
         view_draw();
-        wipe_pict(g_view_next, g_471398, g_47139c, g_4713a0, g_4713a4, g_4713a8, g_4713ac);
+        wipe_pict(g_view_next, g_view_wipe_kind, g_view_wipe_n, g_view_wipe_dir, g_view_wipe_4, g_view_wipe_5, g_view_wipe_6);
         snow_draw(0);
         rain_draw(0);
         blow_draw(0);
@@ -189,7 +189,7 @@ void frame_draw(void)
         pages_draw();
         choice_draw();
         pick_draw();
-        wipe_color(g_4713c8, g_4713c4, g_4713cc, g_4713d0, g_4713d4, g_4713d8, g_4713dc);
+        wipe_color(g_fade_wipe_colour, g_fade_wipe_kind, g_fade_wipe_n, g_fade_wipe_dir, g_fade_wipe_4, g_fade_wipe_5, g_fade_wipe_6);
         topic_draw();
         week_draw();
         state_draw();
@@ -232,9 +232,9 @@ void frame_draw(void)
 // FUNCTION 0x424C20
 void frame_show(int x0, int y0, int x1, int y1, int draw, int ms)
 {
-    if (g_468230 && g_4712fc) {
+    if (g_text_seen && g_skip_read) {
         if (!g_skipping)
-            g_472b8c = 1;
+            g_frame_dirty = 1;
         g_skipping = 1;
         g_no_wait = 1;
     } else {
@@ -246,19 +246,19 @@ void frame_show(int x0, int y0, int x1, int y1, int draw, int ms)
         rain_run();
         blow_run();
     }
-    if (g_472b8c) {
+    if (g_frame_dirty) {
         x0 = -1;
-        g_4684f4 = 1;
-        g_472b8c = 0;
+        g_frame_whole = 1;
+        g_frame_dirty = 0;
     }
     if (draw)
-        g_4684f4 = 1;
+        g_frame_whole = 1;
     if (g_part == 4) {
-        state_redraw(x0, y0, x1, y1, g_4684f4);
-        week_redraw(x0, y0, x1, y1, g_4684f4);
+        state_redraw(x0, y0, x1, y1, g_frame_whole);
+        week_redraw(x0, y0, x1, y1, g_frame_whole);
     }
     end_step(&x0, &y0, &x1, &y1);
-    if (g_4684f4) {
+    if (g_frame_whole) {
         if (ms != -1)
             g_frame_ms = ms;
         if (x0 == -1)
@@ -271,7 +271,7 @@ void frame_show(int x0, int y0, int x1, int y1, int draw, int ms)
         g_dirty_x1 = x1;
         g_dirty_y1 = y1;
         screen_blit();
-        g_4684f4 = 0;
+        g_frame_whole = 0;
         clip_reset();
     }
     win_idle();
@@ -301,22 +301,22 @@ void wait_ms(int ms, int key)
 {
     int k, start;
 
-    if (!g_4755f8 && ms) {
+    if (!g_end_skip && ms) {
         if (ms != -1) {
             timer_start((DWORD *)&start);
             input_reset(0);
             k = 0;
             while (1) {
-                if (g_4755f8)
+                if (g_end_skip)
                     break;
                 if (g_no_wait)
                     break;
                 input_take(&g_held, &g_down, &g_up);
                 frame_show(0, 0, 0, 0, 0, 0);
                 win_idle();
-                if (g_475600 && g_4755f4) {
+                if (g_end_on && g_end_can_skip) {
                     if ((g_up & 0x20) && k) {
-                        g_4755f8 = 1;
+                        g_end_skip = 1;
                         break;
                     }
                     k = 1;
@@ -331,7 +331,7 @@ void wait_ms(int ms, int key)
             input_reset(0);
             k = 0;
             while (1) {
-                if (g_4755f8)
+                if (g_end_skip)
                     break;
                 if (g_no_wait)
                     break;
@@ -339,8 +339,8 @@ void wait_ms(int ms, int key)
                 frame_show(0, 0, 0, 0, 0, 0);
                 win_idle();
                 if ((g_up & 0x20) && k) {
-                    if (g_475600 && g_4755f4)
-                        g_4755f8 = 1;
+                    if (g_end_on && g_end_can_skip)
+                        g_end_skip = 1;
                     break;
                 }
                 k = 1;
@@ -355,7 +355,7 @@ void wait_bare(void)
 {
     int k;
 
-    g_467de4 = 0;
+    g_panels_on = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
     input_reset(0);
     k = 0;
@@ -367,7 +367,7 @@ void wait_bare(void)
             break;
         k = 1;
     }
-    g_467de4 = 1;
+    g_panels_on = 1;
     frame_show(-1, 0, 0, 0, 1, 0);
 }
 
@@ -376,7 +376,7 @@ void wait_key(void)
 {
     int k;
 
-    if (!g_4755f8) {
+    if (!g_end_skip) {
         input_reset(0);
         k = 0;
         while (1) {
@@ -396,7 +396,7 @@ void wait_wave(int key)
 {
     int k;
 
-    if (!g_4755f8) {
+    if (!g_end_skip) {
         if (!key) {
             input_reset(0);
             k = 0;
@@ -436,7 +436,7 @@ void fade_next(int ms)
     int now, last, level, rest, k;
     HDC dc;
 
-    if (!g_4755f8) {
+    if (!g_end_skip) {
         rest = 0;
         input_reset(0);
         dc = GetDC(g_hwnd);
@@ -450,9 +450,9 @@ void fade_next(int ms)
                     goto all;
                 if (g_fast_palette)
                     goto all;
-                if (g_475600 && g_4755f4) {
+                if (g_end_on && g_end_can_skip) {
                     if ((g_up & 0x20) && k) {
-                        g_4755f8 = 1;
+                        g_end_skip = 1;
                         break;
                     }
                     k = 1;
@@ -487,7 +487,7 @@ void effect_run(int fade_ms, int from, int to, int ms, int fade_at, int down)
     HDC dc;
 
     fade = 0;
-    if (!g_4755f8) {
+    if (!g_end_skip) {
         rest = 0;
         done = 0;
         g_effect_a = from;
@@ -565,7 +565,7 @@ void effect_run_wave(int fade_ms, int from, int to, int ms, int fade_at, int dow
     HDC dc;
 
     fade = 0;
-    if (!g_4755f8) {
+    if (!g_end_skip) {
         rest = 0;
         done = 0;
         g_effect_a = from;
@@ -775,7 +775,7 @@ void tones_make(int unused)
     light_table_from(g_tones[5], 220, 8, 235);
     light_table_from(g_tones[6], 220, 8, 245);
     light_table_from(g_tones[7], 220, 8, 255);
-    if (g_475600)
+    if (g_end_on)
         light_table(g_46fee0, 228, 8);
 }
 
@@ -787,7 +787,7 @@ void pal_changed(int now)
     if (!now && (g_part == 4 || g_part == 10)) {
         g_pal_state = 1;
         pal_restore();
-        tint_set(g_471428, 0, 1);
+        tint_set(g_tint_now, 0, 1);
         dc = GetDC(g_hwnd);
         pal_select(dc);
         ReleaseDC(g_hwnd, dc);

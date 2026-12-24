@@ -39,7 +39,7 @@
 // SYMBOL 0x471354 g_no_weather
 // SYMBOL 0x47138C g_weather
 // SYMBOL 0x471390 g_weather_rate
-// SYMBOL 0x472B8C g_472b8c
+// SYMBOL 0x472B8C g_frame_dirty
 // SYMBOL 0x47432C g_no_wait
 
 typedef struct {        /* a flake of snow (0x34 bytes) */
@@ -77,7 +77,7 @@ typedef struct {        /* a flake in the wind (0x40 bytes) */
 } Blow;
 
 extern BYTE g_patterns[104][256], g_tones[8][256];
-extern int  g_scroll_y, g_no_weather, g_weather, g_weather_rate, g_472b8c, g_no_wait;
+extern int  g_scroll_y, g_no_weather, g_weather, g_weather_rate, g_frame_dirty, g_no_wait;
 LOCAL int  g_rain_rate_to, g_rain_on;
 
 int  g_snow_dy;
@@ -183,7 +183,7 @@ void snow_stop(int slowly)
     switch (slowly) {
     case 0:
         g_snow_on = 0;
-        g_472b8c = 1;
+        g_frame_dirty = 1;
         break;
     case 1:
         snow_rate(3001);
@@ -301,7 +301,7 @@ void snow_run(void)
 
     if (g_snow_on) {
         if (!g_no_wait)
-            g_472b8c = 1;
+            g_frame_dirty = 1;
         any = 0;
         timer_start((DWORD *)&now);
         for (i = 0; i < 200; i++) {
@@ -463,7 +463,7 @@ void rain_stop(int slowly)
     switch (slowly) {
     case 0:
         g_rain_on = 0;
-        g_472b8c = 1;
+        g_frame_dirty = 1;
         break;
     case 1:
         rain_rate(301);
@@ -543,7 +543,7 @@ void rain_run(void)
 
     if (g_rain_on) {
         if (!g_no_wait)
-            g_472b8c = 1;
+            g_frame_dirty = 1;
         any = 0;
         timer_start((DWORD *)&now);
         for (i = 0; i < 200; i++) {
@@ -732,7 +732,7 @@ void blow_stop(int slowly)
     switch (slowly) {
     case 0:
         g_blow_on = 0;
-        g_472b8c = 1;
+        g_frame_dirty = 1;
         break;
     case 1:
         blow_rate(3001);
@@ -850,7 +850,7 @@ void blow_run(void)
 
     if (g_blow_on) {
         if (!g_no_wait)
-            g_472b8c = 1;
+            g_frame_dirty = 1;
         any = 0;
         timer_start((DWORD *)&now);
         for (i = 0; i < 150; i++) {

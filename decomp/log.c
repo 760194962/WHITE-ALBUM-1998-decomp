@@ -10,11 +10,11 @@
 // SYMBOL 0x464BA4 g_log_shade
 // SYMBOL 0x464BA8 g_log_colour
 // SYMBOL 0x467DC8 g_log_p
-// SYMBOL 0x467DFC g_467dfc
+// SYMBOL 0x467DFC g_talk_named
 // SYMBOL 0x467E14 g_log_max
 // SYMBOL 0x468298 g_log_index_mem
 // SYMBOL 0x46829C g_log_mem
-// SYMBOL 0x471338 g_471338
+// SYMBOL 0x471338 g_talk_name_who
 // SYMBOL 0x4712F8 g_log_n
 // SYMBOL 0x472AE8 g_log_room
 // SYMBOL 0x474314 g_log_index
@@ -28,7 +28,7 @@ extern UINT    g_log_n;
 extern int     g_log_max, g_log_room;
 LOCAL int     g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y;    /* as written last */
 LOCAL int     g_log_named;
-extern int     g_467dfc, g_471338;
+extern int     g_talk_named, g_talk_name_who;
 extern int     g_font_size;
 
 #define PUT(c) *g_log_p = c; g_log_p++
@@ -86,8 +86,8 @@ void log_letter(int size, int colour, int shade, int x, int y)
         PUT('a');
         PUT('m');
         PUT('e');
-        if (g_467dfc)
-            log_number(g_471338);
+        if (g_talk_named)
+            log_number(g_talk_name_who);
         g_log_named = 1;
     }
     if (g_log_size != size) {

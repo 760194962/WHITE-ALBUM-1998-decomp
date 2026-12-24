@@ -8,14 +8,14 @@
 // SYMBOL 0x4435C8 g_first_open
 // SYMBOL 0x443628 g_first_on
 // SYMBOL 0x44BD38 g_first_names
-// SYMBOL 0x467DE4 g_467de4
-// SYMBOL 0x468230 g_468230
-// SYMBOL 0x4684EC g_4684ec
-// SYMBOL 0x4684F8 g_4684f8
+// SYMBOL 0x467DE4 g_panels_on
+// SYMBOL 0x468230 g_text_seen
+// SYMBOL 0x4684EC g_window_was
+// SYMBOL 0x4684F8 g_scene_left
 // SYMBOL 0x46B1E0 g_system
-// SYMBOL 0x4712FC g_4712fc
+// SYMBOL 0x4712FC g_skip_read
 // SYMBOL 0x471360 g_game
-// SYMBOL 0x4747A8 g_4747a8
+// SYMBOL 0x4747A8 g_talk_mode
 // SYMBOL 0x4395B0 _chkstk
 // SYMBOL 0x472BA0 g_game_kept
 // SYMBOL 0x401BC0 cg_reset
@@ -25,7 +25,7 @@
 extern char  g_first_day[8][120], g_first_open[8][12];
 extern BYTE  g_first_on[8];
 extern char *g_first_names[4];
-extern int   g_467de4, g_468230, g_4684ec, g_4684f8, g_4712fc, g_4747a8;
+extern int   g_panels_on, g_text_seen, g_window_was, g_scene_left, g_skip_read, g_talk_mode;
 
 void cg_reset(void);
 void date_set(int a);
@@ -36,12 +36,12 @@ void game_new(int full)
 {
     int i, k;
 
-    g_4684f8 = 0;
-    g_4747a8 = 0;
-    g_4684ec = 0;
-    g_468230 = 0;
-    g_4712fc = 0;
-    g_467de4 = 1;
+    g_scene_left = 0;
+    g_talk_mode = 0;
+    g_window_was = 0;
+    g_text_seen = 0;
+    g_skip_read = 0;
+    g_panels_on = 1;
     g_game.at_471378 = 3;
     g_game.at_47137c = 0;
     g_game.at_471380 = 0;

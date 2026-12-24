@@ -11,9 +11,9 @@
 // SYMBOL 0x440150 g_show_7_all
 // SYMBOL 0x440164 g_show_2_to
 // SYMBOL 0x44B0C0 g_talk_steps
-// SYMBOL 0x4512E0 g_4512e0
-// SYMBOL 0x4512E4 g_4512e4
-// SYMBOL 0x468900 g_468900
+// SYMBOL 0x4512E0 g_show_2_from
+// SYMBOL 0x4512E4 g_show_2_back
+// SYMBOL 0x468900 g_window_kind
 
 extern int g_shake_n[];
 extern int g_shake_x[];
@@ -21,9 +21,9 @@ extern int g_shake_y[];
 extern int g_show_7_n[];
 extern int g_show_7_all[];
 extern int g_show_2_to[];
-static int g_4512e0[1];
-static int g_4512e4[1];
-extern int g_468900;
+static int g_show_2_from[1];
+static int g_show_2_back[1];
+extern int g_window_kind;
 extern int g_fast_palette;
 extern int g_no_wait;
 extern int g_shift_x;
@@ -62,8 +62,8 @@ void screen_shake(int n)
 // FUNCTION 0x40B9A0
 void tint_start(void)
 {
-    if (g_468900) {
-        if (g_468900 <= 0 || g_468900 > 2) {
+    if (g_window_kind) {
+        if (g_window_kind <= 0 || g_window_kind > 2) {
             pal_fade_start();
             pal_mask_all(1);
             return;
@@ -442,8 +442,8 @@ void show_2_once(int unused)
     g_game.at_4713fc = 320;
     g_game.at_471400 = 240;
     for (i = 0; i < 1; i++) {
-        effect_run(0, g_4512e0[i], g_show_2_to[i], 1, -1, 0);
-        effect_run(0, g_show_2_to[i], g_4512e4[i], 2, -1, 1);
+        effect_run(0, g_show_2_from[i], g_show_2_to[i], 1, -1, 0);
+        effect_run(0, g_show_2_to[i], g_show_2_back[i], 2, -1, 1);
     }
     g_game.effect = 0;
     frame_show(-1, 0, 0, 0, 1, 0);

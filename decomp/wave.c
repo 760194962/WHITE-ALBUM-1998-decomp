@@ -9,7 +9,7 @@
 // SYMBOL 0x467E18 g_wave_have
 // SYMBOL 0x468294 g_wave_state
 // SYMBOL 0x4684F0 g_wave_allowed
-// SYMBOL 0x4712FC g_4712fc
+// SYMBOL 0x4712FC g_skip_read
 // SYMBOL 0x472B88 g_wave_lock
 // SYMBOL 0x4747A0 g_wave_opened
 // SYMBOL 0x475180 g_vol
@@ -33,7 +33,7 @@ LOCAL int      g_wave_rank;
 extern int      g_wave_have;
 extern int      g_wave_state;       /* 1 playing, 2 stopping, 3 done */
 extern int      g_wave_allowed;
-extern int      g_4712fc;
+extern int      g_skip_read;
 extern HANDLE   g_wave_lock;
 extern int      g_wave_opened;
 extern DWORD    g_vol[32];
@@ -289,7 +289,7 @@ void wave_shut(int fade)
 {
     int faded;
 
-    if (fade && g_wave_have && !g_4712fc)
+    if (fade && g_wave_have && !g_skip_read)
         faded = 1;
     else
         faded = 0;

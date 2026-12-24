@@ -13,31 +13,31 @@
 // SYMBOL 0x417E70 talk_hide
 // SYMBOL 0x417F30 talk_unhide
 // SYMBOL 0x423130 state_colour
-// SYMBOL 0x44F1A0 g_44f1a0
-// SYMBOL 0x44F208 g_44f208
+// SYMBOL 0x44F1A0 g_card_picts
+// SYMBOL 0x44F208 g_card_shown
 // SYMBOL 0x468240 g_view_next
-// SYMBOL 0x4684F4 g_4684f4
-// SYMBOL 0x4712FC g_4712fc
+// SYMBOL 0x4684F4 g_frame_whole
+// SYMBOL 0x4712FC g_skip_read
 // SYMBOL 0x471300 g_view
-// SYMBOL 0x47133C g_47133c
-// SYMBOL 0x4755F4 g_4755f4
-// SYMBOL 0x4755F8 g_4755f8
-// SYMBOL 0x475600 g_475600
+// SYMBOL 0x47133C g_view_x
+// SYMBOL 0x4755F4 g_end_can_skip
+// SYMBOL 0x4755F8 g_end_skip
+// SYMBOL 0x475600 g_end_on
 
 void window_load(int);
 void talk_hide(void);
 void talk_unhide(void);
 void state_colour(void);
-static Pict g_44f1a0[2];
-static int g_44f208;
+static Pict g_card_picts[2];
+static int g_card_shown;
 extern Pict g_view_next;
-extern int g_4684f4;
-extern int g_4712fc;
+extern int g_frame_whole;
+extern int g_skip_read;
 extern Pict g_view;
-extern int g_47133c;
-extern int g_4755f4;
-extern int g_4755f8;
-extern int g_475600;
+extern int g_view_x;
+extern int g_end_can_skip;
+extern int g_end_skip;
+extern int g_end_on;
 extern BYTE g_down;
 extern int g_fast_back;
 extern BYTE g_held;
@@ -56,8 +56,8 @@ void input_take(BYTE *held, BYTE *down, BYTE *up);
 // SYMBOL 0x40C380 show_4
 // SYMBOL 0x40C420 show_6
 // SYMBOL 0x40C4B0 show_7
-// SYMBOL 0x467DE4 g_467de4
-extern int g_467de4;
+// SYMBOL 0x467DE4 g_panels_on
+extern int g_panels_on;
 void chara_free(void);
 void tint_set(int a1, int a2, int a3);
 void show_1(int a1, int a2);
@@ -74,7 +74,7 @@ void view_clear(void)
 {
     pict_clear(&g_view);
     pict_clear(&g_view_next);
-    g_47133c = 0;
+    g_view_x = 0;
     g_scroll_y = 0;
 }
 
@@ -159,7 +159,7 @@ void count_to(int *p, int ms, int step, int to)
         t = 0;
         frame_show(-1, 0, 0, 0, 1, 0);
         while (1) {
-            if (g_4755f8 || g_no_wait || g_fast_back) break;
+            if (g_end_skip || g_no_wait || g_fast_back) break;
             if (timer_wait(ms, t) == 0) {
                 if (down == 0) {
                     *p += step;
@@ -169,7 +169,7 @@ void count_to(int *p, int ms, int step, int to)
                     if (*p <= to) break;
                 }
                 timer_start(&t);
-                g_4684f4 = 1;
+                g_frame_whole = 1;
             }
             frame_show(-1, 0, 0, 0, 0, 0);
         }
@@ -182,7 +182,7 @@ void view_change(int n, int out, int in, int tint, int kind)
     int light;
     int sepia;
 
-    if (g_4755f8) {
+    if (g_end_skip) {
         return;
     }
     if (out) {
@@ -193,7 +193,7 @@ void view_change(int n, int out, int in, int tint, int kind)
         out = 0;
     }
     sepia = 1;
-    if (g_game.at_471444 == 0 || g_467de4 == 0) {
+    if (g_game.at_471444 == 0 || g_panels_on == 0) {
         sepia = 0;
     }
     if (g_game.at_471384 == 0 && g_game.at_471380 == 1) {
@@ -404,7 +404,7 @@ void view_change(int n, int out, int in, int tint, int kind)
     default:
         break;
     }
-    if (g_4755f8) {
+    if (g_end_skip) {
         return;
     }
     if (out) {
@@ -447,7 +447,7 @@ void view_change(int n, int out, int in, int tint, int kind)
         snow_stop(0);
         rain_stop(0);
         blow_stop(0);
-        g_47133c = 0;
+        g_view_x = 0;
         g_scroll_y = 0;
     }
     if (in) {
@@ -732,7 +732,7 @@ void view_change(int n, int out, int in, int tint, int kind)
         break;
     }
 done:
-    if (g_4755f8) {
+    if (g_end_skip) {
         return;
     }
     if (in) {
@@ -752,7 +752,7 @@ void view_over(int n, int how, int kind)
     HDC dc;
     DWORD t;
 
-    if (g_4755f8 == 0) {
+    if (g_end_skip == 0) {
         talk_hide();
         if (how == 32) {
             pal_fade_start();
@@ -896,7 +896,7 @@ void view_over(int n, int how, int kind)
                     g_game.at_47139c--;
                     if (g_game.at_47139c == 0) break;
                     timer_start(&t);
-                    g_4684f4 = 1;
+                    g_frame_whole = 1;
                     dc = GetDC(g_hwnd);
                     pal_fade(dc, sum);
                     ReleaseDC(g_hwnd, dc);
@@ -936,11 +936,11 @@ void view_over(int n, int how, int kind)
             count_to(&g_game.at_47139c, 30, 1, 0);
             break;
         }
-        if (g_4755f8 == 0) {
+        if (g_end_skip == 0) {
             g_game.at_471398 = 0;
             frame_show(-1, 0, 0, 0, 1, 0);
             g_game.at_471398 = -1;
-            g_47133c = 0;
+            g_view_x = 0;
             g_scroll_y = 0;
             pict_free(&g_view);
             mem_copy(&g_view, &g_view_next, 52);
@@ -960,40 +960,40 @@ void view_scroll(int x, int y, int ms)
     int x0, y0, armed;
     int start, now;
 
-    if (g_4755f8) return;
+    if (g_end_skip) return;
     if (ms == 0) {
-        g_47133c = x;
+        g_view_x = x;
         g_scroll_y = y;
         return;
     }
     talk_hide();
     timer_start(&start);
-    x0 = g_47133c;
+    x0 = g_view_x;
     y0 = g_scroll_y;
     input_reset(0);
     armed = 0;
     while (1) {
-        if (g_4755f8) return;
+        if (g_end_skip) return;
         if (g_no_wait) {
-            g_47133c = x;
+            g_view_x = x;
             g_scroll_y = y;
             break;
         }
         timer_start(&now);
         if (now < start) start = 0;
-        if (line_point(x0, y0, x, y, &g_47133c, &g_scroll_y, (now - start) / ms)) break;
+        if (line_point(x0, y0, x, y, &g_view_x, &g_scroll_y, (now - start) / ms)) break;
         frame_show(-1, 0, 0, 0, 1, 0);
         input_take(&g_held, &g_down, &g_up);
         win_idle();
-        if (g_475600 && g_4755f4) {
+        if (g_end_on && g_end_can_skip) {
             if ((g_up & 32) && armed) {
-                g_4755f8 = 1;
+                g_end_skip = 1;
                 break;
             }
             armed = 1;
         }
     }
-    if (g_4755f8) return;
+    if (g_end_skip) return;
     frame_show(-1, 0, 0, 0, 1, 0);
     talk_unhide();
 }
@@ -1004,34 +1004,34 @@ void view_draw(void)
     int w, h, x, y;
 
     if (g_view.data) {
-        g_view.x = g_47133c;
+        g_view.x = g_view_x;
         g_view.y = g_scroll_y;
         pict_show(&g_view);
         w = g_view.data[0];
         h = g_view.data[1];
-        if (g_47133c > 0) {
+        if (g_view_x > 0) {
             if (g_scroll_y > 0) {
-                box_fill(0, 0, g_47133c - 1, 479, 2);
-                box_fill(g_47133c, 0, 639, g_scroll_y - 1, 2);
+                box_fill(0, 0, g_view_x - 1, 479, 2);
+                box_fill(g_view_x, 0, 639, g_scroll_y - 1, 2);
             } else if (g_scroll_y < 0) {
-                box_fill(0, 0, g_47133c - 1, 479, 2);
+                box_fill(0, 0, g_view_x - 1, 479, 2);
                 y = h + g_scroll_y;
-                if (h < 480) box_fill(g_47133c, y, 639, 479, 2);
+                if (h < 480) box_fill(g_view_x, y, 639, 479, 2);
             } else {
-                box_fill(0, 0, g_47133c - 1, 479, 2);
+                box_fill(0, 0, g_view_x - 1, 479, 2);
             }
-        } else if (g_47133c < 0) {
+        } else if (g_view_x < 0) {
             if (g_scroll_y > 0) {
-                x = w + g_47133c;
+                x = w + g_view_x;
                 if (w < 640) box_fill(x, 0, 639, 479, 2);
-                box_fill(0, 0, g_47133c + 639, g_scroll_y - 1, 2);
+                box_fill(0, 0, g_view_x + 639, g_scroll_y - 1, 2);
             } else if (g_scroll_y < 0) {
-                x = w + g_47133c;
+                x = w + g_view_x;
                 if (w < 640) box_fill(x, 0, 639, 479, 2);
                 y = h + g_scroll_y;
-                if (h < 480) box_fill(0, y, g_47133c + 639, 479, 2);
+                if (h < 480) box_fill(0, y, g_view_x + 639, 479, 2);
             } else {
-                x = w + g_47133c;
+                x = w + g_view_x;
                 if (w < 640) box_fill(x, 0, 639, 479, 2);
             }
         } else {
@@ -1039,7 +1039,7 @@ void view_draw(void)
                 box_fill(0, 0, 639, g_scroll_y - 1, 2);
             } else if (g_scroll_y < 0) {
                 y = h + g_scroll_y;
-                if (h < 480) box_fill(0, y, g_47133c + 639, 479, 2);
+                if (h < 480) box_fill(0, y, g_view_x + 639, 479, 2);
             }
         }
     } else {
@@ -1050,15 +1050,15 @@ void view_draw(void)
 // FUNCTION 0x4061C0
 void card_clear(void)
 {
-    pict_clear_n(&g_44f1a0[0], 2);
-    g_44f208 = 0;
+    pict_clear_n(&g_card_picts[0], 2);
+    g_card_shown = 0;
 }
 
 // FUNCTION 0x4061E0
 void card_free(void)
 {
-    pict_free_n(&g_44f1a0[0], 2);
-    g_44f208 = 0;
+    pict_free_n(&g_card_picts[0], 2);
+    g_card_shown = 0;
 }
 
 // FUNCTION 0x406200
@@ -1066,16 +1066,16 @@ void card_show(int a1, int a2)
 {
     card_clear();
     view_change(9999, 3, 0, 1, 0);
-    pict_load_n(&g_44f1a0[1], "waca.pak", "n2ca%03d.grp", a2, 1);
-    g_44f1a0[1].x = 60;
-    g_44f1a0[0].x = 60;
-    g_44f1a0[1].on = 1;
-    g_44f1a0[1].y = 55;
-    g_44f1a0[0].y = 55;
+    pict_load_n(&g_card_picts[1], "waca.pak", "n2ca%03d.grp", a2, 1);
+    g_card_picts[1].x = 60;
+    g_card_picts[0].x = 60;
+    g_card_picts[1].on = 1;
+    g_card_picts[1].y = 55;
+    g_card_picts[0].y = 55;
     pal_refresh();
-    g_44f208 = 1;
+    g_card_shown = 1;
     view_change(9999, 0, 39, 1, 0);
-    if (g_4712fc == 0) wait_ms(1000, 1);
+    if (g_skip_read == 0) wait_ms(1000, 1);
     view_change(9999, 39, 0, 1, 0);
     card_free();
     frame_show(-1, 0, 0, 0, 1, 0);
@@ -1088,5 +1088,5 @@ void card_show(int a1, int a2)
 // FUNCTION 0x406320
 void card_draw(void)
 {
-    if (g_44f208) pict_show_n(&g_44f1a0[0], 2);
+    if (g_card_shown) pict_show_n(&g_card_picts[0], 2);
 }

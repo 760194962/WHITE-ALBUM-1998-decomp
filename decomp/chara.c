@@ -24,7 +24,7 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 // SYMBOL 0x44F210 g_cy0
 // SYMBOL 0x44F214 g_cx1
 // SYMBOL 0x44F218 g_cy1
-// SYMBOL 0x468904 g_468904
+// SYMBOL 0x468904 g_window_shown
 // SYMBOL 0x468920 g_chara
 
 extern int g_43f8b0[];
@@ -37,7 +37,7 @@ static int g_cx0;
 static int g_cy0;
 static int g_cx1;
 static int g_cy1;
-extern int g_468904;
+extern int g_window_shown;
 extern Pict g_chara[2];
 extern int g_fast_chara;
 extern int g_no_wait;
@@ -378,7 +378,7 @@ void end_start(int a1)
     pal_mask_all(1);
     pal_tint_next(255, 1, 1, 1, 1);
     fade_next(3);
-    g_468904 = 0;
+    g_window_shown = 0;
     g_game.at_471444 = 0;
     state_kind(0);
     snow_stop(0);

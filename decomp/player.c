@@ -45,70 +45,70 @@
 // SYMBOL 0x440F50 g_birth_signs_y
 // SYMBOL 0x440F80 g_birth_grid_words
 // SYMBOL 0x440F90 g_birth_grid_signs
-// SYMBOL 0x451B50 g_451b50
-// SYMBOL 0x451B54 g_451b54
-// SYMBOL 0x451B58 g_451b58
-// SYMBOL 0x451B60 g_451b60
-// SYMBOL 0x451B98 g_451b98
-// SYMBOL 0x451BD0 g_451bd0
-// SYMBOL 0x451BD4 g_451bd4
-// SYMBOL 0x451BD8 g_451bd8
-// SYMBOL 0x451CB0 g_451cb0
-// SYMBOL 0x451CD0 g_451cd0
-// SYMBOL 0x451CEC g_451cec
-// SYMBOL 0x451CF0 g_451cf0
-// SYMBOL 0x451D24 g_451d24
-// SYMBOL 0x451D38 g_451d38
-// SYMBOL 0x451EC0 g_451ec0
-// SYMBOL 0x452058 g_452058
-// SYMBOL 0x452074 g_452074
-// SYMBOL 0x452120 g_452120
-// SYMBOL 0x4524C0 g_4524c0
-// SYMBOL 0x452868 g_452868
-// SYMBOL 0x45288C g_45288c
-// SYMBOL 0x452898 g_452898
-// SYMBOL 0x45289C g_45289c
-// SYMBOL 0x4528A0 g_4528a0
-// SYMBOL 0x4528A4 g_4528a4
-// SYMBOL 0x4528A8 g_4528a8
-// SYMBOL 0x452950 g_452950
-// SYMBOL 0x4529F8 g_4529f8
-// SYMBOL 0x4529FC g_4529fc
-// SYMBOL 0x452A00 g_452a00
-// SYMBOL 0x452A04 g_452a04
-// SYMBOL 0x452A08 g_452a08
-// SYMBOL 0x452A10 g_452a10
-// SYMBOL 0x452A2C g_452a2c
-// SYMBOL 0x452A30 g_452a30
-// SYMBOL 0x452A34 g_452a34
-// SYMBOL 0x452A38 g_452a38
-// SYMBOL 0x452A3C g_452a3c
-// SYMBOL 0x452A40 g_452a40
-// SYMBOL 0x452A48 g_452a48
-// SYMBOL 0x452B28 g_452b28
-// SYMBOL 0x452C08 g_452c08
-// SYMBOL 0x452C0C g_452c0c
-// SYMBOL 0x452C10 g_452c10
-// SYMBOL 0x452C18 g_452c18
-// SYMBOL 0x452C50 g_452c50
-// SYMBOL 0x452C58 g_452c58
-// SYMBOL 0x452C60 g_452c60
-// SYMBOL 0x452C68 g_452c68
-// SYMBOL 0x452C6C g_452c6c
-// SYMBOL 0x452C70 g_452c70
-// SYMBOL 0x452C74 g_452c74
-// SYMBOL 0x452C78 g_452c78
-// SYMBOL 0x452CB0 g_452cb0
-// SYMBOL 0x452CB8 g_452cb8
-// SYMBOL 0x452CF0 g_452cf0
-// SYMBOL 0x452E40 g_452e40
-// SYMBOL 0x452F90 g_452f90
-// SYMBOL 0x4530E0 g_4530e0
-// SYMBOL 0x453230 g_453230
-// SYMBOL 0x453234 g_453234
-// SYMBOL 0x453238 g_453238
-// SYMBOL 0x453240 g_453240
-// SYMBOL 0x45325C g_45325c
+// SYMBOL 0x451B50 g_yesno_at
+// SYMBOL 0x451B54 g_yesno_mx
+// SYMBOL 0x451B58 g_yesno_my
+// SYMBOL 0x451B60 g_yesno_lit
+// SYMBOL 0x451B98 g_yesno_plain
+// SYMBOL 0x451BD0 g_yesno_shown
+// SYMBOL 0x451BD4 g_yesno_now
+// SYMBOL 0x451BD8 g_yesno_box
+// SYMBOL 0x451CB0 g_yesno_title_pic
+// SYMBOL 0x451CD0 g_yesno_line
+// SYMBOL 0x451CEC g_yesno_drawn
+// SYMBOL 0x451CF0 g_player_pict
+// SYMBOL 0x451D24 g_player_shown
+// SYMBOL 0x451D38 g_grid14_lit
+// SYMBOL 0x451EC0 g_grid14_plain
+// SYMBOL 0x452058 g_grid14_title_pic
+// SYMBOL 0x452074 g_grid14_shown
+// SYMBOL 0x452120 g_grid33_lit
+// SYMBOL 0x4524C0 g_grid33_plain
+// SYMBOL 0x452868 g_grid33_title_pic
+// SYMBOL 0x45288C g_grid33_shown
+// SYMBOL 0x452898 g_blood_row
+// SYMBOL 0x45289C g_blood_at
+// SYMBOL 0x4528A0 g_blood_mx
+// SYMBOL 0x4528A4 g_blood_my
+// SYMBOL 0x4528A8 g_blood_lit
+// SYMBOL 0x452950 g_blood_plain
+// SYMBOL 0x4529F8 g_blood_shown
+// SYMBOL 0x4529FC g_blood_col_types
+// SYMBOL 0x452A00 g_blood_col_words
+// SYMBOL 0x452A04 g_blood_now
+// SYMBOL 0x452A08 g_blood_answer
+// SYMBOL 0x452A10 g_blood_title_pic
+// SYMBOL 0x452A2C g_blood_drawn
+// SYMBOL 0x452A30 g_sum_row
+// SYMBOL 0x452A34 g_sum_at
+// SYMBOL 0x452A38 g_sum_shown
+// SYMBOL 0x452A3C g_sum_mx
+// SYMBOL 0x452A40 g_sum_my
+// SYMBOL 0x452A48 g_sum_lit
+// SYMBOL 0x452B28 g_sum_plain
+// SYMBOL 0x452C08 g_sum_col_lines
+// SYMBOL 0x452C0C g_sum_col_words
+// SYMBOL 0x452C10 g_sum_now
+// SYMBOL 0x452C18 g_sum_titles_pics
+// SYMBOL 0x452C50 g_sum_drawn
+// SYMBOL 0x452C58 g_birth_rows
+// SYMBOL 0x452C60 g_birth_cols
+// SYMBOL 0x452C68 g_birth_at
+// SYMBOL 0x452C6C g_birth_mx
+// SYMBOL 0x452C70 g_birth_my
+// SYMBOL 0x452C74 g_birth_part_drawn
+// SYMBOL 0x452C78 g_birth_words_lit
+// SYMBOL 0x452CB0 g_birth_part
+// SYMBOL 0x452CB8 g_birth_words_plain
+// SYMBOL 0x452CF0 g_birth_spans_lit
+// SYMBOL 0x452E40 g_birth_spans_plain
+// SYMBOL 0x452F90 g_birth_signs_lit
+// SYMBOL 0x4530E0 g_birth_signs_plain
+// SYMBOL 0x453230 g_birth_now
+// SYMBOL 0x453234 g_birth_answer
+// SYMBOL 0x453238 g_birth_shown
+// SYMBOL 0x453240 g_birth_title_pic
+// SYMBOL 0x45325C g_birth_drawn
 
 void sum_keys(void);
 int birth_run(void);
@@ -134,59 +134,59 @@ extern int g_birth_words_x[];
 extern int g_birth_words_y[];
 extern int g_birth_signs_x[];
 extern int g_birth_signs_y[];
-static int g_451b50;
-static int g_451b54;
-static int g_451b58;
-static Layer g_451b60[2];
-static Layer g_451b98[2];
-static int g_451bd0;
-static int g_451bd4;
-static TextBox g_451bd8;
-static Layer g_451cb0[1];
-static Layer g_451cd0;
-static int g_451cec;
-static Pict g_451cf0;
-static int g_451d24;
-static Layer g_451d38[14];
-static Layer g_451ec0[14];
-static Layer g_452058;
-static int g_452074;
-static Layer g_452120[33];
-static Layer g_4524c0[33];
-static Layer g_452868;
-static int g_45288c;
-static int g_452898;
-static int g_45289c;
-static int g_4528a0;
-static int g_4528a4;
-static Layer g_4528a8[6];
-static Layer g_452950[6];
-static int g_4529f8;
-static int g_4529fc;
-static int g_452a00;
-static int g_452a04;
-static int g_452a08;
-static Layer g_452a10[1];
-static int g_452a2c;
-static int g_452a34;
-static int g_452a38;
-static int g_452a3c;
-static int g_452a40;
-static int g_452c0c, g_452c08, g_452a30;
+static int g_yesno_at;
+static int g_yesno_mx;
+static int g_yesno_my;
+static Layer g_yesno_lit[2];
+static Layer g_yesno_plain[2];
+static int g_yesno_shown;
+static int g_yesno_now;
+static TextBox g_yesno_box;
+static Layer g_yesno_title_pic[1];
+static Layer g_yesno_line;
+static int g_yesno_drawn;
+static Pict g_player_pict;
+static int g_player_shown;
+static Layer g_grid14_lit[14];
+static Layer g_grid14_plain[14];
+static Layer g_grid14_title_pic;
+static int g_grid14_shown;
+static Layer g_grid33_lit[33];
+static Layer g_grid33_plain[33];
+static Layer g_grid33_title_pic;
+static int g_grid33_shown;
+static int g_blood_row;
+static int g_blood_at;
+static int g_blood_mx;
+static int g_blood_my;
+static Layer g_blood_lit[6];
+static Layer g_blood_plain[6];
+static int g_blood_shown;
+static int g_blood_col_types;
+static int g_blood_col_words;
+static int g_blood_now;
+static int g_blood_answer;
+static Layer g_blood_title_pic[1];
+static int g_blood_drawn;
+static int g_sum_at;
+static int g_sum_shown;
+static int g_sum_mx;
+static int g_sum_my;
+static int g_sum_col_words, g_sum_col_lines, g_sum_row;
 extern int g_sum_grid[][1], g_sum_grid_x[], g_sum_grid_y[];
-static int g_452c10;
-static int g_452c50;
-static int g_452c58[2];
-static int g_452c60[2];
-extern int g_452c68;
-static int g_452c6c;
-static int g_452c70;
-static int g_452c74;
-static int g_452cb0;
-static int g_453230;
-static int g_453234;
-static int g_453238;
-static int g_45325c;
+static int g_sum_now;
+static int g_sum_drawn;
+static int g_birth_rows[2];
+static int g_birth_cols[2];
+extern int g_birth_at;
+static int g_birth_mx;
+static int g_birth_my;
+static int g_birth_part_drawn;
+static int g_birth_part;
+static int g_birth_now;
+static int g_birth_answer;
+static int g_birth_shown;
+static int g_birth_drawn;
 extern BYTE g_down;
 extern char *g_first_names[];
 extern BYTE g_held;
@@ -196,10 +196,10 @@ extern int g_part;
 extern BYTE g_up;
 void input_take(BYTE *held, BYTE *down, BYTE *up);
 extern int g_blood_grid[][4];
-static Layer g_452c18[2], g_452b28[8], g_452a48[8];
+static Layer g_sum_titles_pics[2], g_sum_plain[8], g_sum_lit[8];
 extern char *g_sum_titles[2], *g_sum_words[8], *g_sign_names[12], *g_birth_title[1], *g_birth_words[2], *g_birth_spans[12];
 extern int g_sum_titles_y[2], g_sum_blood[4], g_sum_x[8], g_sum_y[8];
-static Layer g_453240[1], g_452cb8[2], g_452c78[2], g_4530e0[12], g_452f90[12], g_452e40[12], g_452cf0[12];
+static Layer g_birth_title_pic[1], g_birth_words_plain[2], g_birth_words_lit[2], g_birth_signs_plain[12], g_birth_signs_lit[12], g_birth_spans_plain[12], g_birth_spans_lit[12];
 extern char *g_first_names[4];
 extern int g_birth_grid_signs[6][2];
 extern int g_birth_grid_words[1][2];
@@ -224,28 +224,28 @@ void birth_draw(void);
 // SYMBOL 0x440F88 g_birth_words_col
 // SYMBOL 0x440FC0 g_birth_signs_col
 // SYMBOL 0x440FF0 g_birth_signs_row
-// SYMBOL 0x453260 g_453260
-extern int g_birth_words_col[], g_birth_signs_col[], g_birth_signs_row[], g_453260[];
+// SYMBOL 0x453260 g_birth_words_row
+extern int g_birth_words_col[], g_birth_signs_col[], g_birth_signs_row[], g_birth_words_row[];
 
 
 // FUNCTION 0x4130E0
 void yesno_clear(void)
 {
-    layer_init(&g_451cd0);
-    layer_init_n(&g_451cb0, 1);
-    layer_init_n(&g_451b98[0], 2);
-    layer_init_n(&g_451b60[0], 2);
-    g_451bd0 = 0;
+    layer_init(&g_yesno_line);
+    layer_init_n(&g_yesno_title_pic, 1);
+    layer_init_n(&g_yesno_plain[0], 2);
+    layer_init_n(&g_yesno_lit[0], 2);
+    g_yesno_shown = 0;
 }
 
 // FUNCTION 0x413130
 void yesno_free(void)
 {
-    layer_free(&g_451cd0);
-    layer_free_n(&g_451cb0, 1);
-    layer_free_n(&g_451b98[0], 2);
-    layer_free_n(&g_451b60[0], 2);
-    g_451bd0 = 0;
+    layer_free(&g_yesno_line);
+    layer_free_n(&g_yesno_title_pic, 1);
+    layer_free_n(&g_yesno_plain[0], 2);
+    layer_free_n(&g_yesno_lit[0], 2);
+    g_yesno_shown = 0;
 }
 
 // FUNCTION 0x413180
@@ -253,54 +253,54 @@ void yesno_make(int a1)
 {
     int i, k, n, m;
 
-    layer_alloc(520, 308, &g_451cd0);
-    g_451cd0.on = 1;
-    g_451cd0.x = 60;
-    g_451cd0.y = 80;
-    box_reset(&g_451bd8, 24, 0, 1, 2, 4, 2, 19, 10);
-    box_set(&g_451bd8, a1, 0, 0, &g_451cd0, 0, 1);
-    talk_text(&g_451bd8);
+    layer_alloc(520, 308, &g_yesno_line);
+    g_yesno_line.on = 1;
+    g_yesno_line.x = 60;
+    g_yesno_line.y = 80;
+    box_reset(&g_yesno_box, 24, 0, 1, 2, 4, 2, 19, 10);
+    box_set(&g_yesno_box, a1, 0, 0, &g_yesno_line, 0, 1);
+    talk_text(&g_yesno_box);
     for (i = 0; i < 1; i++) {
         n = str_size(g_yesno_title[i]);
-        layer_alloc((n >> 1) * 24, 24, &g_451cb0[i]);
-        g_451cb0[i].on = 1;
-        g_451cb0[i].x = ((-(n >> 1) * 24 + 640) >> 1);
-        g_451cb0[i].y = g_yesno_title_y[i];
-        text_draw(g_yesno_title[i], 0, 0, 1, 2, 24, &g_451cb0[i], 1);
+        layer_alloc((n >> 1) * 24, 24, &g_yesno_title_pic[i]);
+        g_yesno_title_pic[i].on = 1;
+        g_yesno_title_pic[i].x = ((-(n >> 1) * 24 + 640) >> 1);
+        g_yesno_title_pic[i].y = g_yesno_title_y[i];
+        text_draw(g_yesno_title[i], 0, 0, 1, 2, 24, &g_yesno_title_pic[i], 1);
     }
     for (k = 0; k < 2; k++) {
         m = str_size(g_yesno_words[k]);
-        layer_alloc((m >> 1) * 24, 24, &g_451b98[k]);
-        layer_alloc((m >> 1) * 24, 24, &g_451b60[k]);
-        g_451b98[k].on = 1;
-        g_451b60[k].x = ((-(m >> 1) * 24 + 640) >> 1);
-        g_451b98[k].x = g_451b60[k].x;
-        g_451b60[k].y = g_yesno_words_y[k];
-        g_451b98[k].y = g_451b60[k].y;
-        text_draw(g_yesno_words[k], 0, 0, 1, 2, 24, &g_451b98[k], 1);
-        text_draw(g_yesno_words[k], 0, 0, 3, 2, 24, &g_451b60[k], 1);
+        layer_alloc((m >> 1) * 24, 24, &g_yesno_plain[k]);
+        layer_alloc((m >> 1) * 24, 24, &g_yesno_lit[k]);
+        g_yesno_plain[k].on = 1;
+        g_yesno_lit[k].x = ((-(m >> 1) * 24 + 640) >> 1);
+        g_yesno_plain[k].x = g_yesno_lit[k].x;
+        g_yesno_lit[k].y = g_yesno_words_y[k];
+        g_yesno_plain[k].y = g_yesno_lit[k].y;
+        text_draw(g_yesno_words[k], 0, 0, 1, 2, 24, &g_yesno_plain[k], 1);
+        text_draw(g_yesno_words[k], 0, 0, 3, 2, 24, &g_yesno_lit[k], 1);
     }
 }
 
 // FUNCTION 0x413330
 void yesno_draw(void)
 {
-    if (g_451bd0) {
-        layer_show(&g_451cd0);
-        layer_show_n(&g_451cb0, 1);
-        layer_show_n(&g_451b98[0], 2);
-        layer_show_n(&g_451b60[0], 2);
+    if (g_yesno_shown) {
+        layer_show(&g_yesno_line);
+        layer_show_n(&g_yesno_title_pic, 1);
+        layer_show_n(&g_yesno_plain[0], 2);
+        layer_show_n(&g_yesno_lit[0], 2);
     }
 }
 
 // FUNCTION 0x413380
 void yesno_redraw(void)
 {
-    if (g_451cec != -1) {
-        frame_show(g_451b98[g_451cec].x - 2, g_451b98[g_451cec].y - 2, g_451b98[g_451cec].w + g_451b98[g_451cec].x + 2, g_451b98[g_451cec].h + g_451b98[g_451cec].y + 2, 1, 0);
+    if (g_yesno_drawn != -1) {
+        frame_show(g_yesno_plain[g_yesno_drawn].x - 2, g_yesno_plain[g_yesno_drawn].y - 2, g_yesno_plain[g_yesno_drawn].w + g_yesno_plain[g_yesno_drawn].x + 2, g_yesno_plain[g_yesno_drawn].h + g_yesno_plain[g_yesno_drawn].y + 2, 1, 0);
     }
-    if (g_451b50 != -1) {
-        frame_show(g_451b98[g_451b50].x - 2, g_451b98[g_451b50].y - 2, g_451b98[g_451b50].w + g_451b98[g_451b50].x + 2, g_451b98[g_451b50].h + g_451b98[g_451b50].y + 2, 1, 0);
+    if (g_yesno_at != -1) {
+        frame_show(g_yesno_plain[g_yesno_at].x - 2, g_yesno_plain[g_yesno_at].y - 2, g_yesno_plain[g_yesno_at].w + g_yesno_plain[g_yesno_at].x + 2, g_yesno_plain[g_yesno_at].h + g_yesno_plain[g_yesno_at].y + 2, 1, 0);
     }
 }
 
@@ -309,19 +309,19 @@ void yesno_light(int a1)
 {
     int i;
 
-    if (g_451cec != g_451b50) {
+    if (g_yesno_drawn != g_yesno_at) {
         for (i = 0; i < 2; i++) {
-            if (i == g_451b50) {
-                g_451b98[i].on = 0;
-                g_451b60[i].on = 1;
+            if (i == g_yesno_at) {
+                g_yesno_plain[i].on = 0;
+                g_yesno_lit[i].on = 1;
             } else {
-                g_451b98[i].on = 1;
-                g_451b60[i].on = 0;
+                g_yesno_plain[i].on = 1;
+                g_yesno_lit[i].on = 0;
             }
         }
-        g_451bd4 = g_451b50;
+        g_yesno_now = g_yesno_at;
         if (a1) yesno_redraw();
-        g_451cec = g_451b50;
+        g_yesno_drawn = g_yesno_at;
     }
 }
 
@@ -332,12 +332,12 @@ void yesno_mouse(void)
 
     n = g_mouse_x;
     m = g_mouse_y;
-    if (n != g_451b54 || m != g_451b58) {
-        g_451b54 = n;
-        g_451b58 = m;
-        for (i = 0, g_451b50 = -1; i < 2; i++) {
-            if (n >= g_451b98[i].x - 2 && n <= g_451b98[i].w + g_451b98[i].x + 2 && m >= g_451b98[i].y - 2 && m <= g_451b98[i].h + g_451b98[i].y + 2) {
-                g_451b50 = i;
+    if (n != g_yesno_mx || m != g_yesno_my) {
+        g_yesno_mx = n;
+        g_yesno_my = m;
+        for (i = 0, g_yesno_at = -1; i < 2; i++) {
+            if (n >= g_yesno_plain[i].x - 2 && n <= g_yesno_plain[i].w + g_yesno_plain[i].x + 2 && m >= g_yesno_plain[i].y - 2 && m <= g_yesno_plain[i].h + g_yesno_plain[i].y + 2) {
+                g_yesno_at = i;
                 return;
             }
         }
@@ -350,20 +350,20 @@ void yesno_keys(void)
 {
     if ((g_up & 1)) {
         sound_play(3, 0);
-        if (g_451b50 == -1) {
-            g_451b50 = 0;
+        if (g_yesno_at == -1) {
+            g_yesno_at = 0;
         } else {
-            g_451b50--;
-            if (g_451b50 < 0) g_451b50 = 1;
+            g_yesno_at--;
+            if (g_yesno_at < 0) g_yesno_at = 1;
         }
     }
     if ((g_up & 4)) {
         sound_play(3, 0);
-        if (g_451b50 != -1) {
-            g_451b50++;
-            if (g_451b50 > 1) g_451b50 = 0;
+        if (g_yesno_at != -1) {
+            g_yesno_at++;
+            if (g_yesno_at > 1) g_yesno_at = 0;
         } else {
-            g_451b50 = 0;
+            g_yesno_at = 0;
         }
     }
 }
@@ -371,8 +371,8 @@ void yesno_keys(void)
 // FUNCTION 0x413590
 int yesno_wait(void)
 {
-    g_451b50 = -1;
-    g_451cec = -1;
+    g_yesno_at = -1;
+    g_yesno_drawn = -1;
     while (1) {
         win_idle();
         input_take(&g_held, &g_down, &g_up);
@@ -380,10 +380,10 @@ int yesno_wait(void)
         yesno_keys();
         yesno_light(1);
         if ((g_up & 32)) {
-            if (g_451b50 != -1) {
+            if (g_yesno_at != -1) {
                 sound_play(0, 0);
-                if (g_451b50 == 0) return 1;
-                if (g_451b50 == 1) return 0;
+                if (g_yesno_at == 0) return 1;
+                if (g_yesno_at == 1) return 0;
                 frame_show(-1, 0, 0, 0, 0, 0);
                 continue;
             }
@@ -406,11 +406,11 @@ int yesno_run(int a1)
 
     yesno_clear();
     yesno_make(a1);
-    g_451bd0 = 1;
-    g_451bd4 = -1;
+    g_yesno_shown = 1;
+    g_yesno_now = -1;
     frame_show(-1, 0, 0, 0, 1, 0);
     n = yesno_wait();
-    g_451bd0 = 0;
+    g_yesno_shown = 0;
     yesno_free();
     return n;
 }
@@ -424,8 +424,8 @@ void player_clear(void)
     sum_clear();
     birth_clear();
     kana_clear();
-    pict_clear(&g_451cf0);
-    g_451d24 = 0;
+    pict_clear(&g_player_pict);
+    g_player_shown = 0;
 }
 
 // FUNCTION 0x4136D0
@@ -437,15 +437,15 @@ void player_free(void)
     sum_free();
     birth_free();
     kana_free();
-    pict_free(&g_451cf0);
-    g_451d24 = 0;
+    pict_free(&g_player_pict);
+    g_player_shown = 0;
 }
 
 // FUNCTION 0x413710
 void player_make(void)
 {
-    pict_load_n(&g_451cf0, "wasys2.pak", "n2s2g%03d.grp", 0, 1);
-    g_451cf0.on = 1;
+    pict_load_n(&g_player_pict, "wasys2.pak", "n2s2g%03d.grp", 0, 1);
+    g_player_pict.on = 1;
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 1, 0);
     pal_changed(0);
@@ -455,8 +455,8 @@ void player_make(void)
 // FUNCTION 0x413770
 void player_draw(void)
 {
-    if (g_451d24) {
-        pict_show(&g_451cf0);
+    if (g_player_shown) {
+        pict_show(&g_player_pict);
         grid14_draw();
         grid33_draw();
         blood_draw();
@@ -491,7 +491,7 @@ int player_run(void)
     player_make();
     part = g_part;
     g_part = 7;
-    g_451d24 = 1;
+    g_player_shown = 1;
     month = 0;
     day = 0;
     for (i = 0; i < 4; i++) str_copy(g_game.names[i], g_first_names[i]);
@@ -557,7 +557,7 @@ int player_run(void)
         }
         if (done) break;
     }
-    g_451d24 = 0;
+    g_player_shown = 0;
     g_part = part;
     frame_show(-1, 0, 0, 0, 1, 0);
     player_free();
@@ -567,75 +567,75 @@ int player_run(void)
 // FUNCTION 0x413A60
 void grid14_clear(void)
 {
-    layer_init_n(&g_452058, 1);
-    layer_init_n(&g_451ec0[0], 14);
-    layer_init_n(&g_451d38[0], 14);
-    g_452074 = 0;
+    layer_init_n(&g_grid14_title_pic, 1);
+    layer_init_n(&g_grid14_plain[0], 14);
+    layer_init_n(&g_grid14_lit[0], 14);
+    g_grid14_shown = 0;
 }
 
 // FUNCTION 0x413AA0
 void grid14_free(void)
 {
-    layer_free_n(&g_452058, 1);
-    layer_free_n(&g_451ec0[0], 14);
-    layer_free_n(&g_451d38[0], 14);
-    g_452074 = 0;
+    layer_free_n(&g_grid14_title_pic, 1);
+    layer_free_n(&g_grid14_plain[0], 14);
+    layer_free_n(&g_grid14_lit[0], 14);
+    g_grid14_shown = 0;
 }
 
 // FUNCTION 0x413AE0
 void grid14_draw(void)
 {
-    if (g_452074) {
-        layer_show_n(&g_452058, 1);
-        layer_show_n(&g_451ec0[0], 14);
-        layer_show_n(&g_451d38[0], 14);
+    if (g_grid14_shown) {
+        layer_show_n(&g_grid14_title_pic, 1);
+        layer_show_n(&g_grid14_plain[0], 14);
+        layer_show_n(&g_grid14_lit[0], 14);
     }
 }
 
 // FUNCTION 0x413B20
 void grid33_clear(void)
 {
-    layer_init_n(&g_452868, 1);
-    layer_init_n(&g_4524c0[0], 33);
-    layer_init_n(&g_452120[0], 33);
-    g_45288c = 0;
+    layer_init_n(&g_grid33_title_pic, 1);
+    layer_init_n(&g_grid33_plain[0], 33);
+    layer_init_n(&g_grid33_lit[0], 33);
+    g_grid33_shown = 0;
 }
 
 // FUNCTION 0x413B60
 void grid33_free(void)
 {
-    layer_free_n(&g_452868, 1);
-    layer_free_n(&g_4524c0[0], 33);
-    layer_free_n(&g_452120[0], 33);
-    g_45288c = 0;
+    layer_free_n(&g_grid33_title_pic, 1);
+    layer_free_n(&g_grid33_plain[0], 33);
+    layer_free_n(&g_grid33_lit[0], 33);
+    g_grid33_shown = 0;
 }
 
 // FUNCTION 0x413BA0
 void grid33_draw(void)
 {
-    if (g_45288c) {
-        layer_show_n(&g_452868, 1);
-        layer_show_n(&g_4524c0[0], 33);
-        layer_show_n(&g_452120[0], 33);
+    if (g_grid33_shown) {
+        layer_show_n(&g_grid33_title_pic, 1);
+        layer_show_n(&g_grid33_plain[0], 33);
+        layer_show_n(&g_grid33_lit[0], 33);
     }
 }
 
 // FUNCTION 0x413BE0
 void blood_clear(void)
 {
-    layer_init_n(&g_452a10, 1);
-    layer_init_n(&g_452950[0], 6);
-    layer_init_n(&g_4528a8[0], 6);
-    g_4529f8 = 0;
+    layer_init_n(&g_blood_title_pic, 1);
+    layer_init_n(&g_blood_plain[0], 6);
+    layer_init_n(&g_blood_lit[0], 6);
+    g_blood_shown = 0;
 }
 
 // FUNCTION 0x413C20
 void blood_free(void)
 {
-    layer_free_n(&g_452a10, 1);
-    layer_free_n(&g_452950[0], 6);
-    layer_free_n(&g_4528a8[0], 6);
-    g_4529f8 = 0;
+    layer_free_n(&g_blood_title_pic, 1);
+    layer_free_n(&g_blood_plain[0], 6);
+    layer_free_n(&g_blood_lit[0], 6);
+    g_blood_shown = 0;
 }
 
 // FUNCTION 0x413C60
@@ -646,44 +646,44 @@ void blood_make(void)
 
     for (i = 0; i < 1; i++) {
         w = (str_size(g_blood_title[i]) >> 1) * 24;
-        layer_alloc(w, 24, &g_452a10[i]);
-        g_452a10[i].on = 1;
-        g_452a10[i].x = ((640 - w) >> 1);
-        g_452a10[i].y = g_blood_title_y[i];
-        text_draw(g_blood_title[i], 0, 0, 1, 2, 24, &g_452a10[i], 1);
+        layer_alloc(w, 24, &g_blood_title_pic[i]);
+        g_blood_title_pic[i].on = 1;
+        g_blood_title_pic[i].x = ((640 - w) >> 1);
+        g_blood_title_pic[i].y = g_blood_title_y[i];
+        text_draw(g_blood_title[i], 0, 0, 1, 2, 24, &g_blood_title_pic[i], 1);
     }
     for (k = 0; k < 6; k++) {
         w = (str_size(g_blood_words[k]) >> 1) * 24;
-        layer_alloc(w, 24, &g_452950[k]);
-        layer_alloc(w, 24, &g_4528a8[k]);
-        g_452950[k].on = 1;
-        g_4528a8[k].x = g_blood_x[k];
-        g_452950[k].x = g_4528a8[k].x;
-        g_4528a8[k].y = g_blood_y[k];
-        g_452950[k].y = g_4528a8[k].y;
-        text_draw(g_blood_words[k], 0, 0, 1, 2, 24, &g_452950[k], 1);
-        text_draw(g_blood_words[k], 0, 0, 3, 2, 24, &g_4528a8[k], 1);
+        layer_alloc(w, 24, &g_blood_plain[k]);
+        layer_alloc(w, 24, &g_blood_lit[k]);
+        g_blood_plain[k].on = 1;
+        g_blood_lit[k].x = g_blood_x[k];
+        g_blood_plain[k].x = g_blood_lit[k].x;
+        g_blood_lit[k].y = g_blood_y[k];
+        g_blood_plain[k].y = g_blood_lit[k].y;
+        text_draw(g_blood_words[k], 0, 0, 1, 2, 24, &g_blood_plain[k], 1);
+        text_draw(g_blood_words[k], 0, 0, 3, 2, 24, &g_blood_lit[k], 1);
     }
 }
 
 // FUNCTION 0x413D90
 void blood_draw(void)
 {
-    if (g_4529f8) {
-        layer_show_n(&g_452a10, 1);
-        layer_show_n(&g_452950[0], 6);
-        layer_show_n(&g_4528a8[0], 6);
+    if (g_blood_shown) {
+        layer_show_n(&g_blood_title_pic, 1);
+        layer_show_n(&g_blood_plain[0], 6);
+        layer_show_n(&g_blood_lit[0], 6);
     }
 }
 
 // FUNCTION 0x413DD0
 void blood_redraw(void)
 {
-    if (g_452a2c != -1) {
-        frame_show(g_452950[g_452a2c].x - 2, g_452950[g_452a2c].y - 2, g_452950[g_452a2c].w + g_452950[g_452a2c].x + 2, g_452950[g_452a2c].h + g_452950[g_452a2c].y + 2, 1, 0);
+    if (g_blood_drawn != -1) {
+        frame_show(g_blood_plain[g_blood_drawn].x - 2, g_blood_plain[g_blood_drawn].y - 2, g_blood_plain[g_blood_drawn].w + g_blood_plain[g_blood_drawn].x + 2, g_blood_plain[g_blood_drawn].h + g_blood_plain[g_blood_drawn].y + 2, 1, 0);
     }
-    if (g_45289c != -1) {
-        frame_show(g_452950[g_45289c].x - 2, g_452950[g_45289c].y - 2, g_452950[g_45289c].w + g_452950[g_45289c].x + 2, g_452950[g_45289c].h + g_452950[g_45289c].y + 2, 1, 0);
+    if (g_blood_at != -1) {
+        frame_show(g_blood_plain[g_blood_at].x - 2, g_blood_plain[g_blood_at].y - 2, g_blood_plain[g_blood_at].w + g_blood_plain[g_blood_at].x + 2, g_blood_plain[g_blood_at].h + g_blood_plain[g_blood_at].y + 2, 1, 0);
     }
 }
 
@@ -692,19 +692,19 @@ void blood_light(int a1)
 {
     int i;
 
-    if (g_452a2c != g_45289c) {
+    if (g_blood_drawn != g_blood_at) {
         for (i = 0; i < 6; i++) {
-            if (i == g_45289c) {
-                g_452950[i].on = 0;
-                g_4528a8[i].on = 1;
+            if (i == g_blood_at) {
+                g_blood_plain[i].on = 0;
+                g_blood_lit[i].on = 1;
             } else {
-                g_452950[i].on = 1;
-                g_4528a8[i].on = 0;
+                g_blood_plain[i].on = 1;
+                g_blood_lit[i].on = 0;
             }
         }
-        g_452a04 = g_45289c;
+        g_blood_now = g_blood_at;
         if (a1) blood_redraw();
-        g_452a2c = g_45289c;
+        g_blood_drawn = g_blood_at;
     }
 }
 
@@ -715,12 +715,12 @@ void blood_mouse(void)
 
     n = g_mouse_x;
     m = g_mouse_y;
-    if (n != g_4528a0 || m != g_4528a4) {
-        g_4528a0 = n;
-        g_4528a4 = m;
-        for (i = 0, g_45289c = -1; i < 6; i++) {
-            if (n >= g_452950[i].x - 2 && n <= g_452950[i].w + g_452950[i].x + 2 && m >= g_452950[i].y - 2 && m <= g_452950[i].h + g_452950[i].y + 2) {
-                g_45289c = i;
+    if (n != g_blood_mx || m != g_blood_my) {
+        g_blood_mx = n;
+        g_blood_my = m;
+        for (i = 0, g_blood_at = -1; i < 6; i++) {
+            if (n >= g_blood_plain[i].x - 2 && n <= g_blood_plain[i].w + g_blood_plain[i].x + 2 && m >= g_blood_plain[i].y - 2 && m <= g_blood_plain[i].h + g_blood_plain[i].y + 2) {
+                g_blood_at = i;
                 return;
             }
         }
@@ -735,26 +735,26 @@ void blood_keys(void)
 
     if (g_up & 1) {
         sound_play(3, 0);
-        if (g_45289c == -1) {
-            g_4529fc = 0;
-            g_452a00 = 0;
-            g_452898 = 0;
-            g_45289c = g_blood_grid[0][0];
+        if (g_blood_at == -1) {
+            g_blood_col_types = 0;
+            g_blood_col_words = 0;
+            g_blood_row = 0;
+            g_blood_at = g_blood_grid[0][0];
         } else {
-            g_452898 = g_blood_grid_y[g_45289c];
-            if (g_452898 == 1) g_452a00 = g_blood_grid_x[g_45289c];
-            else g_4529fc = g_blood_grid_x[g_45289c];
+            g_blood_row = g_blood_grid_y[g_blood_at];
+            if (g_blood_row == 1) g_blood_col_words = g_blood_grid_x[g_blood_at];
+            else g_blood_col_types = g_blood_grid_x[g_blood_at];
             while (1) {
-                g_452898--;
-                if (g_452898 < 0) g_452898 = 1;
-                if (g_452898 == 1) {
-                    if (g_blood_grid[1][g_452a00] != -1) {
-                        g_45289c = g_blood_grid[1][g_452a00];
+                g_blood_row--;
+                if (g_blood_row < 0) g_blood_row = 1;
+                if (g_blood_row == 1) {
+                    if (g_blood_grid[1][g_blood_col_words] != -1) {
+                        g_blood_at = g_blood_grid[1][g_blood_col_words];
                         break;
                     }
                 } else {
-                    if (g_blood_grid[g_452898][g_4529fc] != -1) {
-                        g_45289c = g_blood_grid[g_452898][g_4529fc];
+                    if (g_blood_grid[g_blood_row][g_blood_col_types] != -1) {
+                        g_blood_at = g_blood_grid[g_blood_row][g_blood_col_types];
                         break;
                     }
                 }
@@ -763,26 +763,26 @@ void blood_keys(void)
     }
     if (g_up & 4) {
         sound_play(3, 0);
-        if (g_45289c == -1) {
-            g_4529fc = 0;
-            g_452a00 = 0;
-            g_452898 = 0;
-            g_45289c = g_blood_grid[0][0];
+        if (g_blood_at == -1) {
+            g_blood_col_types = 0;
+            g_blood_col_words = 0;
+            g_blood_row = 0;
+            g_blood_at = g_blood_grid[0][0];
         } else {
-            g_452898 = g_blood_grid_y[g_45289c];
-            if (g_452898 == 1) g_452a00 = g_blood_grid_x[g_45289c];
-            else g_4529fc = g_blood_grid_x[g_45289c];
+            g_blood_row = g_blood_grid_y[g_blood_at];
+            if (g_blood_row == 1) g_blood_col_words = g_blood_grid_x[g_blood_at];
+            else g_blood_col_types = g_blood_grid_x[g_blood_at];
             while (1) {
-                g_452898++;
-                if (g_452898 > 1) g_452898 = 0;
-                if (g_452898 == 1) {
-                    if (g_blood_grid[1][g_452a00] != -1) {
-                        g_45289c = g_blood_grid[1][g_452a00];
+                g_blood_row++;
+                if (g_blood_row > 1) g_blood_row = 0;
+                if (g_blood_row == 1) {
+                    if (g_blood_grid[1][g_blood_col_words] != -1) {
+                        g_blood_at = g_blood_grid[1][g_blood_col_words];
                         break;
                     }
                 } else {
-                    if (g_blood_grid[g_452898][g_4529fc] != -1) {
-                        g_45289c = g_blood_grid[g_452898][g_4529fc];
+                    if (g_blood_grid[g_blood_row][g_blood_col_types] != -1) {
+                        g_blood_at = g_blood_grid[g_blood_row][g_blood_col_types];
                         break;
                     }
                 }
@@ -791,55 +791,55 @@ void blood_keys(void)
     }
     if (g_up & 8) {
         sound_play(3, 0);
-        if (g_45289c == -1) {
-            g_4529fc = 0;
-            g_452a00 = 0;
-            g_452898 = 0;
-            g_45289c = g_blood_grid[0][0];
+        if (g_blood_at == -1) {
+            g_blood_col_types = 0;
+            g_blood_col_words = 0;
+            g_blood_row = 0;
+            g_blood_at = g_blood_grid[0][0];
         } else {
-            g_452898 = g_blood_grid_y[g_45289c];
-            x = g_blood_grid_x[g_45289c];
-            if (g_452898 == 1) {
+            g_blood_row = g_blood_grid_y[g_blood_at];
+            x = g_blood_grid_x[g_blood_at];
+            if (g_blood_row == 1) {
                 do {
                     x--;
                     if (x < 0) x = 1;
                 } while (g_blood_grid[1][x] == -1);
-                g_452a00 = x;
-                g_45289c = g_blood_grid[1][x];
+                g_blood_col_words = x;
+                g_blood_at = g_blood_grid[1][x];
             } else {
                 do {
                     x--;
                     if (x < 0) x = 3;
-                } while (g_blood_grid[g_452898][x] == -1);
-                g_4529fc = x;
-                g_45289c = g_blood_grid[g_452898][x];
+                } while (g_blood_grid[g_blood_row][x] == -1);
+                g_blood_col_types = x;
+                g_blood_at = g_blood_grid[g_blood_row][x];
             }
         }
     }
     if (g_up & 2) {
         sound_play(3, 0);
-        if (g_45289c == -1) {
-            g_4529fc = 0;
-            g_452a00 = 0;
-            g_452898 = 0;
-            g_45289c = g_blood_grid[0][0];
+        if (g_blood_at == -1) {
+            g_blood_col_types = 0;
+            g_blood_col_words = 0;
+            g_blood_row = 0;
+            g_blood_at = g_blood_grid[0][0];
         } else {
-            g_452898 = g_blood_grid_y[g_45289c];
-            x = g_blood_grid_x[g_45289c];
-            if (g_452898 == 1) {
+            g_blood_row = g_blood_grid_y[g_blood_at];
+            x = g_blood_grid_x[g_blood_at];
+            if (g_blood_row == 1) {
                 do {
                     x++;
                     if (x > 1) x = 0;
                 } while (g_blood_grid[1][x] == -1);
-                g_452a00 = x;
-                g_45289c = g_blood_grid[1][x];
+                g_blood_col_words = x;
+                g_blood_at = g_blood_grid[1][x];
             } else {
                 do {
                     x++;
                     if (x > 3) x = 0;
-                } while (g_blood_grid[g_452898][x] == -1);
-                g_4529fc = x;
-                g_45289c = g_blood_grid[g_452898][x];
+                } while (g_blood_grid[g_blood_row][x] == -1);
+                g_blood_col_types = x;
+                g_blood_at = g_blood_grid[g_blood_row][x];
             }
         }
     }
@@ -848,21 +848,21 @@ void blood_keys(void)
 // FUNCTION 0x414240
 int blood_wait(void)
 {
-    g_45289c = -1;
-    g_452a2c = -1;
+    g_blood_at = -1;
+    g_blood_drawn = -1;
     while (1) {
         win_idle();
         input_take(&g_held, &g_down, &g_up);
         blood_mouse();
         blood_keys();
         blood_light(1);
-        if ((g_up & 32) && g_45289c != -1) break;
+        if ((g_up & 32) && g_blood_at != -1) break;
     }
     sound_play(0, 0);
-    if (g_45289c == 1) g_452a08 = -1;
-    else if (g_45289c == 0) g_452a08 = 0;
-    else g_452a08 = g_45289c - 2;
-    return g_452a08;
+    if (g_blood_at == 1) g_blood_answer = -1;
+    else if (g_blood_at == 0) g_blood_answer = 0;
+    else g_blood_answer = g_blood_at - 2;
+    return g_blood_answer;
 }
 
 // FUNCTION 0x4142D0
@@ -872,14 +872,14 @@ int blood_run(void)
 
     blood_clear();
     blood_make();
-    g_4529f8 = 1;
-    g_452a04 = -1;
-    g_4529fc = 0;
-    g_452a00 = 0;
-    g_452898 = 0;
+    g_blood_shown = 1;
+    g_blood_now = -1;
+    g_blood_col_types = 0;
+    g_blood_col_words = 0;
+    g_blood_row = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
     n = blood_wait();
-    g_4529f8 = 0;
+    g_blood_shown = 0;
     blood_free();
     return n;
 }
@@ -887,19 +887,19 @@ int blood_run(void)
 // FUNCTION 0x414330
 void sum_clear(void)
 {
-    layer_init_n(&g_452c18[0], 2);
-    layer_init_n(&g_452b28[0], 8);
-    layer_init_n(&g_452a48[0], 8);
-    g_452a38 = 0;
+    layer_init_n(&g_sum_titles_pics[0], 2);
+    layer_init_n(&g_sum_plain[0], 8);
+    layer_init_n(&g_sum_lit[0], 8);
+    g_sum_shown = 0;
 }
 
 // FUNCTION 0x414370
 void sum_free(void)
 {
-    layer_free_n(&g_452c18[0], 2);
-    layer_free_n(&g_452b28[0], 8);
-    layer_free_n(&g_452a48[0], 8);
-    g_452a38 = 0;
+    layer_free_n(&g_sum_titles_pics[0], 2);
+    layer_free_n(&g_sum_plain[0], 8);
+    layer_free_n(&g_sum_lit[0], 8);
+    g_sum_shown = 0;
 }
 
 // FUNCTION 0x4143B0
@@ -910,11 +910,11 @@ void sum_make(char *name0, char *name1, char *name2, char *name3, int month, int
 
     for (i = 0; i < 2; i++) {
         w = (str_size(g_sum_titles[i]) >> 1) * 24;
-        layer_alloc(w, 24, &g_452c18[i]);
-        g_452c18[i].on = 1;
-        g_452c18[i].x = (640 - w) >> 1;
-        g_452c18[i].y = g_sum_titles_y[i];
-        text_draw(g_sum_titles[i], 0, 0, 1, 2, 24, &g_452c18[i], 1);
+        layer_alloc(w, 24, &g_sum_titles_pics[i]);
+        g_sum_titles_pics[i].on = 1;
+        g_sum_titles_pics[i].x = (640 - w) >> 1;
+        g_sum_titles_pics[i].y = g_sum_titles_y[i];
+        text_draw(g_sum_titles[i], 0, 0, 1, 2, 24, &g_sum_titles_pics[i], 1);
     }
     str_format(s[2], "%s%s", g_sum_words[2], name0);
     str_format(s[3], "%s%s", g_sum_words[3], name1);
@@ -925,21 +925,21 @@ void sum_make(char *name0, char *name1, char *name2, char *name3, int month, int
     for (i = 0; i < 8; i++) {
         if (i < 2) {
             w = (str_size(g_sum_words[i]) >> 1) * 24;
-            layer_alloc(w, 24, &g_452b28[i]);
-            layer_alloc(w, 24, &g_452a48[i]);
-            g_452b28[i].on = 1;
-            g_452b28[i].x = g_452a48[i].x = g_sum_x[i];
-            g_452b28[i].y = g_452a48[i].y = g_sum_y[i];
-            text_draw(g_sum_words[i], 0, 0, 1, 2, 24, &g_452b28[i], 1);
-            text_draw(g_sum_words[i], 0, 0, 3, 2, 24, &g_452a48[i], 1);
+            layer_alloc(w, 24, &g_sum_plain[i]);
+            layer_alloc(w, 24, &g_sum_lit[i]);
+            g_sum_plain[i].on = 1;
+            g_sum_plain[i].x = g_sum_lit[i].x = g_sum_x[i];
+            g_sum_plain[i].y = g_sum_lit[i].y = g_sum_y[i];
+            text_draw(g_sum_words[i], 0, 0, 1, 2, 24, &g_sum_plain[i], 1);
+            text_draw(g_sum_words[i], 0, 0, 3, 2, 24, &g_sum_lit[i], 1);
         } else {
-            layer_alloc(288, 24, &g_452b28[i]);
-            layer_alloc(288, 24, &g_452a48[i]);
-            g_452b28[i].on = 1;
-            g_452b28[i].x = g_452a48[i].x = 176;
-            g_452b28[i].y = g_452a48[i].y = g_sum_y[i];
-            text_draw(s[i], 0, 0, 1, 2, 24, &g_452b28[i], 1);
-            text_draw(s[i], 0, 0, 3, 2, 24, &g_452a48[i], 1);
+            layer_alloc(288, 24, &g_sum_plain[i]);
+            layer_alloc(288, 24, &g_sum_lit[i]);
+            g_sum_plain[i].on = 1;
+            g_sum_plain[i].x = g_sum_lit[i].x = 176;
+            g_sum_plain[i].y = g_sum_lit[i].y = g_sum_y[i];
+            text_draw(s[i], 0, 0, 1, 2, 24, &g_sum_plain[i], 1);
+            text_draw(s[i], 0, 0, 3, 2, 24, &g_sum_lit[i], 1);
         }
     }
 }
@@ -947,21 +947,21 @@ void sum_make(char *name0, char *name1, char *name2, char *name3, int month, int
 // FUNCTION 0x414670
 void sum_draw(void)
 {
-    if (g_452a38) {
-        layer_show_n(&g_452c18[0], 2);
-        layer_show_n(&g_452b28[0], 8);
-        layer_show_n(&g_452a48[0], 8);
+    if (g_sum_shown) {
+        layer_show_n(&g_sum_titles_pics[0], 2);
+        layer_show_n(&g_sum_plain[0], 8);
+        layer_show_n(&g_sum_lit[0], 8);
     }
 }
 
 // FUNCTION 0x4146B0
 void sum_redraw(void)
 {
-    if (g_452c50 != -1) {
-        frame_show(g_452b28[g_452c50].x - 2, g_452b28[g_452c50].y - 2, g_452b28[g_452c50].w + g_452b28[g_452c50].x + 2, g_452b28[g_452c50].h + g_452b28[g_452c50].y + 2, 1, 0);
+    if (g_sum_drawn != -1) {
+        frame_show(g_sum_plain[g_sum_drawn].x - 2, g_sum_plain[g_sum_drawn].y - 2, g_sum_plain[g_sum_drawn].w + g_sum_plain[g_sum_drawn].x + 2, g_sum_plain[g_sum_drawn].h + g_sum_plain[g_sum_drawn].y + 2, 1, 0);
     }
-    if (g_452a34 != -1) {
-        frame_show(g_452b28[g_452a34].x - 2, g_452b28[g_452a34].y - 2, g_452b28[g_452a34].w + g_452b28[g_452a34].x + 2, g_452b28[g_452a34].h + g_452b28[g_452a34].y + 2, 1, 0);
+    if (g_sum_at != -1) {
+        frame_show(g_sum_plain[g_sum_at].x - 2, g_sum_plain[g_sum_at].y - 2, g_sum_plain[g_sum_at].w + g_sum_plain[g_sum_at].x + 2, g_sum_plain[g_sum_at].h + g_sum_plain[g_sum_at].y + 2, 1, 0);
     }
 }
 
@@ -970,19 +970,19 @@ void sum_light(int a1)
 {
     int i;
 
-    if (g_452c50 != g_452a34) {
+    if (g_sum_drawn != g_sum_at) {
         for (i = 0; i < 8; i++) {
-            if (i == g_452a34) {
-                g_452b28[i].on = 0;
-                g_452a48[i].on = 1;
+            if (i == g_sum_at) {
+                g_sum_plain[i].on = 0;
+                g_sum_lit[i].on = 1;
             } else {
-                g_452b28[i].on = 1;
-                g_452a48[i].on = 0;
+                g_sum_plain[i].on = 1;
+                g_sum_lit[i].on = 0;
             }
         }
-        g_452c10 = g_452a34;
+        g_sum_now = g_sum_at;
         if (a1) sum_redraw();
-        g_452c50 = g_452a34;
+        g_sum_drawn = g_sum_at;
     }
 }
 
@@ -993,12 +993,12 @@ void sum_mouse(void)
 
     n = g_mouse_x;
     m = g_mouse_y;
-    if (n != g_452a3c || m != g_452a40) {
-        g_452a3c = n;
-        g_452a40 = m;
-        for (i = 0, g_452a34 = -1; i < 8; i++) {
-            if (n >= g_452b28[i].x - 2 && n <= g_452b28[i].w + g_452b28[i].x + 2 && m >= g_452b28[i].y - 2 && m <= g_452b28[i].h + g_452b28[i].y + 2) {
-                g_452a34 = i;
+    if (n != g_sum_mx || m != g_sum_my) {
+        g_sum_mx = n;
+        g_sum_my = m;
+        for (i = 0, g_sum_at = -1; i < 8; i++) {
+            if (n >= g_sum_plain[i].x - 2 && n <= g_sum_plain[i].w + g_sum_plain[i].x + 2 && m >= g_sum_plain[i].y - 2 && m <= g_sum_plain[i].h + g_sum_plain[i].y + 2) {
+                g_sum_at = i;
                 return;
             }
         }
@@ -1011,26 +1011,26 @@ void sum_keys(void)
 {
     if (g_up & 1) {
         sound_play(3, 0);
-        if (g_452a34 == -1) {
-            g_452c08 = 0;
-            g_452c0c = 0;
-            g_452a30 = 0;
-            g_452a34 = g_sum_grid[0][0];
+        if (g_sum_at == -1) {
+            g_sum_col_lines = 0;
+            g_sum_col_words = 0;
+            g_sum_row = 0;
+            g_sum_at = g_sum_grid[0][0];
         } else {
-            g_452a30 = g_sum_grid_y[g_452a34];
-            if (g_452a30 == 6) g_452c0c = g_sum_grid_x[g_452a34];
-            else g_452c08 = g_sum_grid_x[g_452a34];
+            g_sum_row = g_sum_grid_y[g_sum_at];
+            if (g_sum_row == 6) g_sum_col_words = g_sum_grid_x[g_sum_at];
+            else g_sum_col_lines = g_sum_grid_x[g_sum_at];
             while (1) {
-                g_452a30--;
-                if (g_452a30 < 0) g_452a30 = 6;
-                if (g_452a30 == 6) {
-                    if (g_sum_grid[6][g_452c0c] != -1) {
-                        g_452a34 = g_sum_grid[6][g_452c0c];
+                g_sum_row--;
+                if (g_sum_row < 0) g_sum_row = 6;
+                if (g_sum_row == 6) {
+                    if (g_sum_grid[6][g_sum_col_words] != -1) {
+                        g_sum_at = g_sum_grid[6][g_sum_col_words];
                         break;
                     }
                 } else {
-                    if (g_sum_grid[g_452a30][g_452c08] != -1) {
-                        g_452a34 = g_sum_grid[g_452a30][g_452c08];
+                    if (g_sum_grid[g_sum_row][g_sum_col_lines] != -1) {
+                        g_sum_at = g_sum_grid[g_sum_row][g_sum_col_lines];
                         break;
                     }
                 }
@@ -1039,26 +1039,26 @@ void sum_keys(void)
     }
     if (g_up & 4) {
         sound_play(3, 0);
-        if (g_452a34 == -1) {
-            g_452c08 = 0;
-            g_452c0c = 0;
-            g_452a30 = 0;
-            g_452a34 = g_sum_grid[0][0];
+        if (g_sum_at == -1) {
+            g_sum_col_lines = 0;
+            g_sum_col_words = 0;
+            g_sum_row = 0;
+            g_sum_at = g_sum_grid[0][0];
         } else {
-            g_452a30 = g_sum_grid_y[g_452a34];
-            if (g_452a30 == 6) g_452c0c = g_sum_grid_x[g_452a34];
-            else g_452c08 = g_sum_grid_x[g_452a34];
+            g_sum_row = g_sum_grid_y[g_sum_at];
+            if (g_sum_row == 6) g_sum_col_words = g_sum_grid_x[g_sum_at];
+            else g_sum_col_lines = g_sum_grid_x[g_sum_at];
             while (1) {
-                g_452a30++;
-                if (g_452a30 > 6) g_452a30 = 0;
-                if (g_452a30 == 6) {
-                    if (g_sum_grid[6][g_452c0c] != -1) {
-                        g_452a34 = g_sum_grid[6][g_452c0c];
+                g_sum_row++;
+                if (g_sum_row > 6) g_sum_row = 0;
+                if (g_sum_row == 6) {
+                    if (g_sum_grid[6][g_sum_col_words] != -1) {
+                        g_sum_at = g_sum_grid[6][g_sum_col_words];
                         break;
                     }
                 } else {
-                    if (g_sum_grid[g_452a30][g_452c08] != -1) {
-                        g_452a34 = g_sum_grid[g_452a30][g_452c08];
+                    if (g_sum_grid[g_sum_row][g_sum_col_lines] != -1) {
+                        g_sum_at = g_sum_grid[g_sum_row][g_sum_col_lines];
                         break;
                     }
                 }
@@ -1067,53 +1067,53 @@ void sum_keys(void)
     }
     if (g_up & 8) {
         sound_play(3, 0);
-        if (g_452a34 == -1) {
-            g_452c08 = 0;
-            g_452c0c = 0;
-            g_452a30 = 0;
-            g_452a34 = g_sum_grid[0][0];
+        if (g_sum_at == -1) {
+            g_sum_col_lines = 0;
+            g_sum_col_words = 0;
+            g_sum_row = 0;
+            g_sum_at = g_sum_grid[0][0];
         } else {
-            g_452a30 = g_sum_grid_y[g_452a34];
-            if (g_452a30 == 6) {
-                g_452c0c = g_sum_grid_x[g_452a34];
+            g_sum_row = g_sum_grid_y[g_sum_at];
+            if (g_sum_row == 6) {
+                g_sum_col_words = g_sum_grid_x[g_sum_at];
                 do {
-                    g_452c0c--;
-                    if (g_452c0c < 0) g_452c0c = 1;
-                } while (g_sum_grid[6][g_452c0c] == -1);
-                g_452a34 = g_sum_grid[6][g_452c0c];
+                    g_sum_col_words--;
+                    if (g_sum_col_words < 0) g_sum_col_words = 1;
+                } while (g_sum_grid[6][g_sum_col_words] == -1);
+                g_sum_at = g_sum_grid[6][g_sum_col_words];
             } else {
-                g_452c08 = g_sum_grid_x[g_452a34];
+                g_sum_col_lines = g_sum_grid_x[g_sum_at];
                 do {
-                    g_452c08--;
-                    if (g_452c08 < 0) g_452c08 = 0;
-                } while (g_sum_grid[g_452a30][g_452c08] == -1);
-                g_452a34 = g_sum_grid[g_452a30][g_452c08];
+                    g_sum_col_lines--;
+                    if (g_sum_col_lines < 0) g_sum_col_lines = 0;
+                } while (g_sum_grid[g_sum_row][g_sum_col_lines] == -1);
+                g_sum_at = g_sum_grid[g_sum_row][g_sum_col_lines];
             }
         }
     }
     if (g_up & 2) {
         sound_play(3, 0);
-        if (g_452a34 == -1) {
-            g_452c08 = 0;
-            g_452c0c = 0;
-            g_452a30 = 0;
-            g_452a34 = g_sum_grid[0][0];
+        if (g_sum_at == -1) {
+            g_sum_col_lines = 0;
+            g_sum_col_words = 0;
+            g_sum_row = 0;
+            g_sum_at = g_sum_grid[0][0];
         } else {
-            g_452a30 = g_sum_grid_y[g_452a34];
-            if (g_452a30 == 6) {
-                g_452c0c = g_sum_grid_x[g_452a34];
+            g_sum_row = g_sum_grid_y[g_sum_at];
+            if (g_sum_row == 6) {
+                g_sum_col_words = g_sum_grid_x[g_sum_at];
                 do {
-                    g_452c0c++;
-                    if (g_452c0c > 1) g_452c0c = 0;
-                } while (g_sum_grid[6][g_452c0c] == -1);
-                g_452a34 = g_sum_grid[6][g_452c0c];
+                    g_sum_col_words++;
+                    if (g_sum_col_words > 1) g_sum_col_words = 0;
+                } while (g_sum_grid[6][g_sum_col_words] == -1);
+                g_sum_at = g_sum_grid[6][g_sum_col_words];
             } else {
-                g_452c08 = g_sum_grid_x[g_452a34];
+                g_sum_col_lines = g_sum_grid_x[g_sum_at];
                 do {
-                    g_452c08++;
-                    if (g_452c08 > 0) g_452c08 = 0;
-                } while (g_sum_grid[g_452a30][g_452c08] == -1);
-                g_452a34 = g_sum_grid[g_452a30][g_452c08];
+                    g_sum_col_lines++;
+                    if (g_sum_col_lines > 0) g_sum_col_lines = 0;
+                } while (g_sum_grid[g_sum_row][g_sum_col_lines] == -1);
+                g_sum_at = g_sum_grid[g_sum_row][g_sum_col_lines];
             }
         }
     }
@@ -1122,19 +1122,19 @@ void sum_keys(void)
 // FUNCTION 0x414B20
 int sum_wait(void)
 {
-    g_452a34 = -1;
-    g_452c50 = -1;
+    g_sum_at = -1;
+    g_sum_drawn = -1;
     while (1) {
         win_idle();
         input_take(&g_held, &g_down, &g_up);
         sum_mouse();
         sum_keys();
         sum_light(1);
-        if ((32 & g_up) && g_452a34 != -1) break;
+        if ((32 & g_up) && g_sum_at != -1) break;
         continue;
     }
     sound_play(0, 0);
-    return g_452a34;
+    return g_sum_at;
 }
 
 // FUNCTION 0x414B90
@@ -1156,14 +1156,14 @@ int sum_run(int a1, int a2, int a3, int a4, int a5, int a6)
     }
     sum_clear();
     sum_make(a1, a2, a3, a4, n, m);
-    g_452a38 = 1;
-    g_452c10 = -1;
-    g_452c08 = 0;
-    g_452c0c = 0;
-    g_452a30 = 0;
+    g_sum_shown = 1;
+    g_sum_now = -1;
+    g_sum_col_lines = 0;
+    g_sum_col_words = 0;
+    g_sum_row = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
     x = sum_wait();
-    g_452a38 = 0;
+    g_sum_shown = 0;
     sum_free();
     return x;
 }
@@ -1171,27 +1171,27 @@ int sum_run(int a1, int a2, int a3, int a4, int a5, int a6)
 // FUNCTION 0x414C30
 void birth_clear(void)
 {
-    layer_init_n(&g_453240, 1);
-    layer_init_n(&g_452cb8[0], 2);
-    layer_init_n(&g_452c78[0], 2);
-    layer_init_n(&g_4530e0[0], 12);
-    layer_init_n(&g_452f90[0], 12);
-    layer_init_n(&g_452e40[0], 12);
-    layer_init_n(&g_452cf0[0], 12);
-    g_453238 = 0;
+    layer_init_n(&g_birth_title_pic, 1);
+    layer_init_n(&g_birth_words_plain[0], 2);
+    layer_init_n(&g_birth_words_lit[0], 2);
+    layer_init_n(&g_birth_signs_plain[0], 12);
+    layer_init_n(&g_birth_signs_lit[0], 12);
+    layer_init_n(&g_birth_spans_plain[0], 12);
+    layer_init_n(&g_birth_spans_lit[0], 12);
+    g_birth_shown = 0;
 }
 
 // FUNCTION 0x414CB0
 void birth_free(void)
 {
-    layer_free_n(&g_453240, 1);
-    layer_free_n(&g_452cb8[0], 2);
-    layer_free_n(&g_452c78[0], 2);
-    layer_free_n(&g_4530e0[0], 12);
-    layer_free_n(&g_452f90[0], 12);
-    layer_free_n(&g_452e40[0], 12);
-    layer_free_n(&g_452cf0[0], 12);
-    g_453238 = 0;
+    layer_free_n(&g_birth_title_pic, 1);
+    layer_free_n(&g_birth_words_plain[0], 2);
+    layer_free_n(&g_birth_words_lit[0], 2);
+    layer_free_n(&g_birth_signs_plain[0], 12);
+    layer_free_n(&g_birth_signs_lit[0], 12);
+    layer_free_n(&g_birth_spans_plain[0], 12);
+    layer_free_n(&g_birth_spans_lit[0], 12);
+    g_birth_shown = 0;
 }
 
 // FUNCTION 0x414D30
@@ -1201,53 +1201,53 @@ void birth_make(void)
 
     for (i = 0; i < 1; i++) {
         w = (str_size(g_birth_title[i]) >> 1) * 24;
-        layer_alloc(w, 24, &g_453240[i]);
-        g_453240[i].on = 1;
-        g_453240[i].x = (640 - w) >> 1;
-        g_453240[i].y = g_birth_title_y[i];
-        text_draw(g_birth_title[i], 0, 0, 1, 2, 24, &g_453240[i], 1);
+        layer_alloc(w, 24, &g_birth_title_pic[i]);
+        g_birth_title_pic[i].on = 1;
+        g_birth_title_pic[i].x = (640 - w) >> 1;
+        g_birth_title_pic[i].y = g_birth_title_y[i];
+        text_draw(g_birth_title[i], 0, 0, 1, 2, 24, &g_birth_title_pic[i], 1);
     }
     for (i = 0; i < 2; i++) {
         w = (str_size(g_birth_words[i]) >> 1) * 24;
-        layer_alloc(w, 24, &g_452cb8[i]);
-        layer_alloc(w, 24, &g_452c78[i]);
-        g_452cb8[i].on = 1;
-        g_452cb8[i].x = g_452c78[i].x = g_birth_words_x[i];
-        g_452cb8[i].y = g_452c78[i].y = g_birth_words_y[i];
-        text_draw(g_birth_words[i], 0, 0, 1, 2, 24, &g_452cb8[i], 1);
-        text_draw(g_birth_words[i], 0, 0, 3, 2, 24, &g_452c78[i], 1);
+        layer_alloc(w, 24, &g_birth_words_plain[i]);
+        layer_alloc(w, 24, &g_birth_words_lit[i]);
+        g_birth_words_plain[i].on = 1;
+        g_birth_words_plain[i].x = g_birth_words_lit[i].x = g_birth_words_x[i];
+        g_birth_words_plain[i].y = g_birth_words_lit[i].y = g_birth_words_y[i];
+        text_draw(g_birth_words[i], 0, 0, 1, 2, 24, &g_birth_words_plain[i], 1);
+        text_draw(g_birth_words[i], 0, 0, 3, 2, 24, &g_birth_words_lit[i], 1);
     }
     for (i = 0; i < 12; i++) {
         w = (str_size(g_sign_names[i]) >> 1) * 24;
-        layer_alloc(w, 24, &g_4530e0[i]);
-        layer_alloc(w, 24, &g_452f90[i]);
-        g_4530e0[i].on = 1;
-        g_4530e0[i].x = g_452f90[i].x = g_birth_signs_x[i];
-        g_4530e0[i].y = g_452f90[i].y = g_birth_signs_y[i];
-        text_draw(g_sign_names[i], 0, 0, 1, 2, 24, &g_4530e0[i], 1);
-        text_draw(g_sign_names[i], 0, 0, 3, 2, 24, &g_452f90[i], 1);
+        layer_alloc(w, 24, &g_birth_signs_plain[i]);
+        layer_alloc(w, 24, &g_birth_signs_lit[i]);
+        g_birth_signs_plain[i].on = 1;
+        g_birth_signs_plain[i].x = g_birth_signs_lit[i].x = g_birth_signs_x[i];
+        g_birth_signs_plain[i].y = g_birth_signs_lit[i].y = g_birth_signs_y[i];
+        text_draw(g_sign_names[i], 0, 0, 1, 2, 24, &g_birth_signs_plain[i], 1);
+        text_draw(g_sign_names[i], 0, 0, 3, 2, 24, &g_birth_signs_lit[i], 1);
         w = (str_size(g_birth_spans[i]) >> 1) * 16;
-        layer_alloc(w, 16, &g_452e40[i]);
-        layer_alloc(w, 16, &g_452cf0[i]);
-        g_452e40[i].on = 1;
-        g_452e40[i].x = g_452cf0[i].x = g_birth_signs_x[i] + 80;
-        g_452e40[i].y = g_452cf0[i].y = g_birth_signs_y[i] + 4;
-        text_draw(g_birth_spans[i], 0, 0, 1, 2, 16, &g_452e40[i], 1);
-        text_draw(g_birth_spans[i], 0, 0, 3, 2, 16, &g_452cf0[i], 1);
+        layer_alloc(w, 16, &g_birth_spans_plain[i]);
+        layer_alloc(w, 16, &g_birth_spans_lit[i]);
+        g_birth_spans_plain[i].on = 1;
+        g_birth_spans_plain[i].x = g_birth_spans_lit[i].x = g_birth_signs_x[i] + 80;
+        g_birth_spans_plain[i].y = g_birth_spans_lit[i].y = g_birth_signs_y[i] + 4;
+        text_draw(g_birth_spans[i], 0, 0, 1, 2, 16, &g_birth_spans_plain[i], 1);
+        text_draw(g_birth_spans[i], 0, 0, 3, 2, 16, &g_birth_spans_lit[i], 1);
     }
 }
 
 // FUNCTION 0x414FC0
 void birth_draw(void)
 {
-    if (g_453238) {
-        layer_show_n(&g_453240, 1);
-        layer_show_n(&g_452cb8[0], 2);
-        layer_show_n(&g_452c78[0], 2);
-        layer_show_n(&g_4530e0[0], 12);
-        layer_show_n(&g_452f90[0], 12);
-        layer_show_n(&g_452e40[0], 12);
-        layer_show_n(&g_452cf0[0], 12);
+    if (g_birth_shown) {
+        layer_show_n(&g_birth_title_pic, 1);
+        layer_show_n(&g_birth_words_plain[0], 2);
+        layer_show_n(&g_birth_words_lit[0], 2);
+        layer_show_n(&g_birth_signs_plain[0], 12);
+        layer_show_n(&g_birth_signs_lit[0], 12);
+        layer_show_n(&g_birth_spans_plain[0], 12);
+        layer_show_n(&g_birth_spans_lit[0], 12);
     }
 }
 
@@ -1257,10 +1257,10 @@ void birth_redraw(int a1, int a2)
     if (a1 == -1 || a2 == -1) return;
     switch (a1) {
     case 1:
-        frame_show(g_4530e0[a2].x - 2, g_4530e0[a2].y - 2, g_4530e0[a2].x + 262, g_4530e0[a2].y + 26, 1, 0);
+        frame_show(g_birth_signs_plain[a2].x - 2, g_birth_signs_plain[a2].y - 2, g_birth_signs_plain[a2].x + 262, g_birth_signs_plain[a2].y + 26, 1, 0);
         return;
     case 0:
-        frame_show(g_452cb8[a2].x - 2, g_452cb8[a2].y - 2, g_452cb8[a2].w + g_452cb8[a2].x + 2, g_452cb8[a2].h + g_452cb8[a2].y + 2, 1, 0);
+        frame_show(g_birth_words_plain[a2].x - 2, g_birth_words_plain[a2].y - 2, g_birth_words_plain[a2].w + g_birth_words_plain[a2].x + 2, g_birth_words_plain[a2].h + g_birth_words_plain[a2].y + 2, 1, 0);
         break;
     }
 }
@@ -1270,41 +1270,41 @@ void birth_light(int a1)
 {
     int m, n, x, i, k;
 
-    n = g_452cb0;
-    m = g_45325c;
-    x = g_452c68;
-    if (m != x || g_452c74 != n) {
+    n = g_birth_part;
+    m = g_birth_drawn;
+    x = g_birth_at;
+    if (m != x || g_birth_part_drawn != n) {
         for (i = 0; i < 2; i++) {
             if (n || i != x) {
-                g_452cb8[i].on = 1;
-                g_452c78[i].on = 0;
+                g_birth_words_plain[i].on = 1;
+                g_birth_words_lit[i].on = 0;
             } else {
-                g_452cb8[i].on = 0;
-                g_452c78[i].on = 1;
+                g_birth_words_plain[i].on = 0;
+                g_birth_words_lit[i].on = 1;
             }
         }
         for (k = 0; k < 12; k++) {
             if (n != 1 || k != x) {
-                g_4530e0[k].on = 1;
-                g_452f90[k].on = 0;
-                g_452e40[k].on = 1;
-                g_452cf0[k].on = 0;
+                g_birth_signs_plain[k].on = 1;
+                g_birth_signs_lit[k].on = 0;
+                g_birth_spans_plain[k].on = 1;
+                g_birth_spans_lit[k].on = 0;
             } else {
-                g_4530e0[k].on = 0;
-                g_452f90[k].on = 1;
-                g_452e40[k].on = 0;
-                g_452cf0[k].on = 1;
+                g_birth_signs_plain[k].on = 0;
+                g_birth_signs_lit[k].on = 1;
+                g_birth_spans_plain[k].on = 0;
+                g_birth_spans_lit[k].on = 1;
             }
         }
-        g_453230 = x;
+        g_birth_now = x;
         if (a1) {
-            birth_redraw(g_452c74, m);
-            birth_redraw(g_452cb0, g_452c68);
-            x = g_452c68;
-            n = g_452cb0;
+            birth_redraw(g_birth_part_drawn, m);
+            birth_redraw(g_birth_part, g_birth_at);
+            x = g_birth_at;
+            n = g_birth_part;
         }
-        g_452c74 = n;
-        g_45325c = x;
+        g_birth_part_drawn = n;
+        g_birth_drawn = x;
     }
 }
 
@@ -1315,23 +1315,23 @@ void birth_mouse(void)
 
     x = g_mouse_x;
     y = g_mouse_y;
-    if (x != g_452c6c || y != g_452c70) {
-        g_452c6c = x;
-        g_452c70 = y;
-        g_452cb0 = -1;
-        g_452c68 = -1;
+    if (x != g_birth_mx || y != g_birth_my) {
+        g_birth_mx = x;
+        g_birth_my = y;
+        g_birth_part = -1;
+        g_birth_at = -1;
         for (i = 0; i < 2; i++) {
-            if (x >= g_452cb8[i].x - 2 && x <= g_452cb8[i].w + g_452cb8[i].x + 2 && y >= g_452cb8[i].y - 2 && y <= g_452cb8[i].h + g_452cb8[i].y + 2) {
-                g_452cb0 = 0;
-                g_452c68 = i;
+            if (x >= g_birth_words_plain[i].x - 2 && x <= g_birth_words_plain[i].w + g_birth_words_plain[i].x + 2 && y >= g_birth_words_plain[i].y - 2 && y <= g_birth_words_plain[i].h + g_birth_words_plain[i].y + 2) {
+                g_birth_part = 0;
+                g_birth_at = i;
                 break;
             }
         }
-        if (g_452c68 == -1) {
+        if (g_birth_at == -1) {
             for (i = 0; i < 12; i++) {
-                if (x >= g_4530e0[i].x - 2 && x <= g_4530e0[i].x + 262 && y >= g_4530e0[i].y - 2 && y <= g_4530e0[i].y + 26) {
-                    g_452cb0 = 1;
-                    g_452c68 = i;
+                if (x >= g_birth_signs_plain[i].x - 2 && x <= g_birth_signs_plain[i].x + 262 && y >= g_birth_signs_plain[i].y - 2 && y <= g_birth_signs_plain[i].y + 26) {
+                    g_birth_part = 1;
+                    g_birth_at = i;
                     break;
                 }
             }
@@ -1344,21 +1344,21 @@ int f_4152d0(void)
 {
     int n = -1;
 
-    switch (g_452cb0) {
+    switch (g_birth_part) {
     case 1:
-        n = g_birth_grid_signs[g_452c58[1]][g_452c60[1]];
+        n = g_birth_grid_signs[g_birth_rows[1]][g_birth_cols[1]];
         if (n == -1) {
             n = g_birth_grid_signs[0][0];
-            g_452c60[1] = 0;
-            g_452c58[1] = 0;
+            g_birth_cols[1] = 0;
+            g_birth_rows[1] = 0;
         }
         break;
     case 0:
-        n = g_birth_grid_words[g_452c58[0]][g_452c60[0]];
+        n = g_birth_grid_words[g_birth_rows[0]][g_birth_cols[0]];
         if (n == -1) {
             n = g_birth_grid_words[0][0];
-            g_452c60[0] = 0;
-            g_452c58[0] = 0;
+            g_birth_cols[0] = 0;
+            g_birth_rows[0] = 0;
         }
         break;
     }
@@ -1372,91 +1372,91 @@ void birth_keys(void)
 
     if (g_up & 15) {
         sound_play(3, 0);
-        if (g_452c68 == -1) {
-            g_452c58[1] = g_452c60[1] = 0;
-            g_452cb0 = 1;
-            g_452c68 = g_birth_grid_signs[0][0];
+        if (g_birth_at == -1) {
+            g_birth_rows[1] = g_birth_cols[1] = 0;
+            g_birth_part = 1;
+            g_birth_at = g_birth_grid_signs[0][0];
             return;
         }
-        switch (g_452cb0) {
+        switch (g_birth_part) {
         case 1:
-            g_452c60[1] = g_birth_signs_col[g_453230];
-            g_452c58[1] = g_birth_signs_row[g_453230];
+            g_birth_cols[1] = g_birth_signs_col[g_birth_now];
+            g_birth_rows[1] = g_birth_signs_row[g_birth_now];
             if (g_up & 1) {
                 while (1) {
-                    g_452c58[1]--;
-                    if (g_452c58[1] < 0) {
-                        g_452cb0 = g_452c58[1] = 0;
-                        g_452c68 = f_4152d0();
+                    g_birth_rows[1]--;
+                    if (g_birth_rows[1] < 0) {
+                        g_birth_part = g_birth_rows[1] = 0;
+                        g_birth_at = f_4152d0();
                         return;
                     }
-                    k = g_452c60[1];
-                    if (g_birth_grid_signs[g_452c58[1]][k] != -1) {
-                        g_452c68 = g_birth_grid_signs[g_452c58[1]][g_452c60[1]];
+                    k = g_birth_cols[1];
+                    if (g_birth_grid_signs[g_birth_rows[1]][k] != -1) {
+                        g_birth_at = g_birth_grid_signs[g_birth_rows[1]][g_birth_cols[1]];
                         return;
                     }
                 }
             } else if (g_up & 4) {
                 while (1) {
-                    g_452c58[1]++;
-                    if (g_452c58[1] >= 6) {
-                        g_452c58[1] = 5;
-                        g_452cb0 = 0;
-                        g_452c68 = f_4152d0();
+                    g_birth_rows[1]++;
+                    if (g_birth_rows[1] >= 6) {
+                        g_birth_rows[1] = 5;
+                        g_birth_part = 0;
+                        g_birth_at = f_4152d0();
                         return;
                     } else {
-                        k = g_452c60[1];
-                        if (g_birth_grid_signs[g_452c58[1]][k] != -1) {
-                            g_452c68 = g_birth_grid_signs[g_452c58[1]][g_452c60[1]];
+                        k = g_birth_cols[1];
+                        if (g_birth_grid_signs[g_birth_rows[1]][k] != -1) {
+                            g_birth_at = g_birth_grid_signs[g_birth_rows[1]][g_birth_cols[1]];
                             return;
                         }
                     }
                 }
             } else if (g_up & 8) {
                 do {
-                    g_452c60[1]--;
-                    if (g_452c60[1] < 0) {
-                        g_452c60[1] = 1;
+                    g_birth_cols[1]--;
+                    if (g_birth_cols[1] < 0) {
+                        g_birth_cols[1] = 1;
                     }
-                } while (g_birth_grid_signs[g_452c58[1]][g_452c60[1]] == -1);
-                g_452c68 = g_birth_grid_signs[g_452c58[1]][g_452c60[1]];
+                } while (g_birth_grid_signs[g_birth_rows[1]][g_birth_cols[1]] == -1);
+                g_birth_at = g_birth_grid_signs[g_birth_rows[1]][g_birth_cols[1]];
             } else if (g_up & 2) {
                 do {
-                    g_452c60[1]++;
-                    if (g_452c60[1] >= 2) {
-                        g_452c60[1] = 0;
+                    g_birth_cols[1]++;
+                    if (g_birth_cols[1] >= 2) {
+                        g_birth_cols[1] = 0;
                     }
-                } while (g_birth_grid_signs[g_452c58[1]][g_452c60[1]] == -1);
-                g_452c68 = g_birth_grid_signs[g_452c58[1]][g_452c60[1]];
+                } while (g_birth_grid_signs[g_birth_rows[1]][g_birth_cols[1]] == -1);
+                g_birth_at = g_birth_grid_signs[g_birth_rows[1]][g_birth_cols[1]];
             }
             break;
         case 0:
-            g_452c60[0] = g_birth_words_col[g_453230];
-            g_452c58[0] = g_453260[g_453230];
+            g_birth_cols[0] = g_birth_words_col[g_birth_now];
+            g_birth_rows[0] = g_birth_words_row[g_birth_now];
             if (g_up & 1) {
-                g_452cb0 = 1;
-                g_452c58[1] = 5;
-                g_452c68 = f_4152d0();
+                g_birth_part = 1;
+                g_birth_rows[1] = 5;
+                g_birth_at = f_4152d0();
             } else if (g_up & 4) {
-                g_452cb0 = 1;
-                g_452c58[1] = 0;
-                g_452c68 = f_4152d0();
+                g_birth_part = 1;
+                g_birth_rows[1] = 0;
+                g_birth_at = f_4152d0();
             } else if (g_up & 8) {
                 do {
-                    g_452c60[0]--;
-                    if (g_452c60[0] < 0) {
-                        g_452c60[0] = 1;
+                    g_birth_cols[0]--;
+                    if (g_birth_cols[0] < 0) {
+                        g_birth_cols[0] = 1;
                     }
-                } while (g_birth_grid_words[g_452c58[0]][g_452c60[0]] == -1);
-                g_452c68 = g_birth_grid_words[g_452c58[0]][g_452c60[0]];
+                } while (g_birth_grid_words[g_birth_rows[0]][g_birth_cols[0]] == -1);
+                g_birth_at = g_birth_grid_words[g_birth_rows[0]][g_birth_cols[0]];
             } else if (g_up & 2) {
                 do {
-                    g_452c60[0]++;
-                    if (g_452c60[0] >= 2) {
-                        g_452c60[0] = 0;
+                    g_birth_cols[0]++;
+                    if (g_birth_cols[0] >= 2) {
+                        g_birth_cols[0] = 0;
                     }
-                } while (g_birth_grid_words[g_452c58[0]][g_452c60[0]] == -1);
-                g_452c68 = g_birth_grid_words[g_452c58[0]][g_452c60[0]];
+                } while (g_birth_grid_words[g_birth_rows[0]][g_birth_cols[0]] == -1);
+                g_birth_at = g_birth_grid_words[g_birth_rows[0]][g_birth_cols[0]];
             }
             break;
         }
@@ -1468,8 +1468,8 @@ int birth_wait(void)
 {
     int done = 0;
 
-    g_452c68 = -1;
-    g_45325c = -1;
+    g_birth_at = -1;
+    g_birth_drawn = -1;
     while (1) {
         if (done) break;
         win_idle();
@@ -1477,21 +1477,21 @@ int birth_wait(void)
         birth_mouse();
         birth_keys();
         birth_light(1);
-        if ((g_up & 32) == 0 || g_452c68 == -1) continue;
+        if ((g_up & 32) == 0 || g_birth_at == -1) continue;
         sound_play(0, 0);
-        switch (g_452cb0) {
+        switch (g_birth_part) {
         case 1:
-            g_453234 = g_452c68;
+            g_birth_answer = g_birth_at;
             done = 1;
             break;
         case 0:
-            switch (g_452c68) {
+            switch (g_birth_at) {
             case 1:
-                g_453234 = -1;
+                g_birth_answer = -1;
                 done = 1;
                 break;
             case 0:
-                g_453234 = 0;
+                g_birth_answer = 0;
                 done = 1;
                 break;
             }
@@ -1499,7 +1499,7 @@ int birth_wait(void)
         }
         continue;
     }
-    return g_453234;
+    return g_birth_answer;
 }
 
 // FUNCTION 0x415630
@@ -1509,16 +1509,16 @@ int birth_run(void)
 
     birth_clear();
     birth_make();
-    g_453230 = -1;
-    g_452cb0 = -1;
+    g_birth_now = -1;
+    g_birth_part = -1;
     for (i = 0; i < 2; i++)
-        g_452c58[i] = 0;
+        g_birth_rows[i] = 0;
     for (i = 0; i < 2; i++)
-        g_452c60[i] = 0;
-    g_453238 = 1;
+        g_birth_cols[i] = 0;
+    g_birth_shown = 1;
     frame_show(-1, 0, 0, 0, 1, 0);
     n = birth_wait();
-    g_453238 = 0;
+    g_birth_shown = 0;
     birth_free();
     return n;
 }
