@@ -52,7 +52,8 @@ def parse_obj(b):
         else:
             name = b[o:o + 8].rstrip(b'\0')
         val, sec, typ, cls, aux = struct.unpack_from('<IhHBB', b, o + 8)
-        syms[i] = (name.decode('latin1'), val, sec, typ)
+        # static variables: _name$S123, and in a function _?name@?1??function@@9@9
+        syms[i] = (re.sub(r'\$S\d+$|^_\?(\w+)@\?.*', lambda m: '_' + m[1] if m[1] else '', name.decode('latin1')), val, sec, typ)
         i += 1 + aux
     secs = []
     for k in range(nsec):

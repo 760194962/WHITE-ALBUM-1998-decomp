@@ -209,6 +209,8 @@ def rework(exe, symbols, funcs, there, missing, strings, raw):
         real = there.get(symbols.get(sn[1:]))
         if (sec == 0 or sec > 0 and sec not in code) and real and real != sn[1:]:
             table[18 * i:18 * i + 8] = named('_' + real)
+        elif sec > 0 and sec not in code and sn[1:] in symbols:     # a static one, without its $S123
+            table[18 * i:18 * i + 8] = named(sn)
     # the common variables from SHARED on: one symbol and the distance from it
     far = {i: symbols[s[0][1:]] - SHARED for i, s in syms.items()
            if s[2] == 0 and SHARED <= symbols.get(s[0][1:], 0) < COMMON_END}

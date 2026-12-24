@@ -36,7 +36,7 @@ turns into the same bytes as in the exe.
 | `logo.c` | 4 | the mark of the maker at the start |
 | `gallery.c` | 80 | the gallery: the list of pictures seen, and its seven screens |
 | `view.c` | 13 | the picture behind the text, and the forty ways from one to the next |
-| `chara.c` | 12 | who stands in front of the picture, coming and going |
+| `chara.c` | 13 | who stands in front of the picture, coming and going |
 | `ending.c` | 46 | the endings: those who took part, the names rolling up, lines that fade in and out |
 | `script.c` | 9 | the script of a scene: load, find a place in it, go back |
 | `save.c` | 25 | the screen of the save files |
@@ -57,7 +57,7 @@ turns into the same bytes as in the exe.
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-986 functions are here; one of the game's own, 0x406720 (another character comes), is still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
+All 987 functions of the game are here. The end of the exe, 0x4395B0 to 0x43B2C0,
 is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
 
 ## Checking
@@ -85,11 +85,10 @@ versions of the import libraries. Its report lists that.
 
 ## State
 
-- `match.py`: 984 of 986 functions byte for byte the same (221712 bytes). Not yet:
-  `letter_get` (one register for another), `sys_menu` (two jumps go straight to where the
-  original goes by way of a test).
-- `build.py`: 6 of 318976 bytes differ, all in those two functions. Of the rest, 3032 bytes of
-  resources and the 1025 of `chara_change` are the original's own. The 61872 bytes of tables and
+- `match.py`: 986 of 987 functions byte for byte the same (223092 bytes). Not yet:
+  `sys_menu` (two jumps go straight to where the original goes by way of a test).
+- `build.py`: 3 of 318976 bytes differ, all in that function. Of the rest, the 3032 bytes of
+  resources are the original's own. The 61872 bytes of tables and
   texts come from `data.c` and the strings in the other files.
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
@@ -106,6 +105,9 @@ versions of the import libraries. Its report lists that.
   globals the compiler joins or splits loops and moves stores otherwise.
 - Many branches end with the same statements, written out in each of them (`text_run`, `text_draw`). Written
   once after the `if`, the machine code is as long but the registers differ.
+- What only one file uses is `static` there (it lies in the part of the memory where the linker
+  puts each file's own). With `extern` in its place the compiler takes other registers, and reads
+  a value again from somewhere else: `chara_change` and `letter_get` came out right only so.
 - `day_from` and `state_update` leave a variable without a value for input that should not occur.
 - Tables are copied byte by byte in a loop, which the compiler turns into a copy of its own;
   `memcpy` gives other registers.

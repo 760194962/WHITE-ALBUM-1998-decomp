@@ -15,10 +15,10 @@ typedef struct {
 } Letter;
 
 extern MAT2         g_letter_matrix;
-extern BYTE         g_letter_bits[5000];
-extern Letter       g_letter;
+static BYTE         g_letter_bits[5000];
+static Letter       g_letter;
 extern int          g_font_descent;
-extern GLYPHMETRICS g_letter_metrics;
+static GLYPHMETRICS g_letter_metrics;
 
 /* -1 leaves a value as it is */
 // FUNCTION 0x42EC60
@@ -163,7 +163,7 @@ WORD *letter_get(UINT code, int *x, int *y)
     HDC   dc;
     char *s;
     BYTE *d;
-    int   i, j, k, c, w, h, bytes, rest, skip, ox, oy, *px;
+    int   i, j, k, c, w, h, bytes, rest, skip;
     DWORD n;
 
     dc = GetDC(g_hwnd);
@@ -175,12 +175,11 @@ WORD *letter_get(UINT code, int *x, int *y)
     s = (char *)g_letter_bits;
     GetGlyphOutline(dc, code, GGO_BITMAP, &g_letter_metrics, n, g_letter_bits, &g_letter_matrix);
     w = g_letter_metrics.gmBlackBoxX;
-    ox = g_letter_metrics.gmptGlyphOrigin.x;
-    h = g_letter_metrics.gmBlackBoxY;
-    *x = ox;
-    bytes = (UINT)(w + 7) / 8;
-    skip = ((UINT)(w + 31) >> 5 << 2) - bytes;
+    bytes = (UINT)(w + 7) >> 3;
     rest = w & 7;
+    skip = ((UINT)(w + 31) >> 5 << 2) - bytes;
+    h = g_letter_metrics.gmBlackBoxY;
+    *x = g_letter_metrics.gmptGlyphOrigin.x;
     *y = g_letter_metrics.gmptGlyphOrigin.y + g_font_descent;
     g_letter.w = w;
     g_letter.h = h;
@@ -190,18 +189,20 @@ WORD *letter_get(UINT code, int *x, int *y)
             c = *s++;
             if (j == bytes - 1 && rest) {
                 for (k = 0; k < rest; k++) {
-                    if (c & 0x80)
+                    if (c & 0x80) {
                         *d++ = 1;
-                    else
+                    } else {
                         *d++ = 0;
+                    }
                     c <<= 1;
                 }
             } else {
                 for (k = 0; k < 8; k++) {
-                    if (c & 0x80)
+                    if (c & 0x80) {
                         *d++ = 1;
-                    else
+                    } else {
                         *d++ = 0;
+                    }
                     c <<= 1;
                 }
             }

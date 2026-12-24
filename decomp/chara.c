@@ -33,10 +33,10 @@ void talk_close(void);
 void talk_hide(void);
 void talk_unhide(void);
 void state_kind(int);
-extern int g_cx0;
-extern int g_cy0;
-extern int g_cx1;
-extern int g_cy1;
+static int g_cx0;
+static int g_cy0;
+static int g_cx1;
+static int g_cy1;
 extern int g_468904;
 extern Pict g_chara[2];
 extern int g_fast_chara;
@@ -159,6 +159,131 @@ void chara_set(int a1)
 
     n = chara_season(a1);
     if (g_chara[0].data == 0 || g_game.at_471394 != n) chara_load(0, n);
+}
+
+// FUNCTION 0x406720
+void chara_change(int n, int ms, int wait)
+{
+    int k, x0, y0, x1, y1;
+    DWORD t;
+
+    k = chara_season(n);
+    if (g_chara[0].data && g_game.at_471394 / 100 == k / 100) {
+        if (g_game.at_471394 != k) {
+            if (wait) {
+                talk_close();
+            }
+            talk_hide();
+            chara_load(1, k);
+            g_cx0 = g_chara[0].x;
+            g_cy0 = g_chara[0].y;
+            g_cx1 = g_cx0 + g_chara[0].data[0];
+            g_cy1 = g_cy0 + g_chara[0].data[1];
+            if (g_chara[1].data) {
+                x0 = g_chara[1].x;
+                y0 = g_chara[1].y;
+                x1 = x0 + g_chara[1].data[0];
+                y1 = g_chara[1].data[1] + y0;
+                if (x0 < g_cx0) {
+                    g_cx0 = x0;
+                }
+                if (y0 < g_cy0) {
+                    g_cy0 = y0;
+                }
+                if (x1 > g_cx1) {
+                    g_cx1 = x1;
+                }
+                if (y1 > g_cy1) {
+                    g_cy1 = y1;
+                }
+            }
+            g_chara[0].pattern = 1;
+            g_chara[1].pattern = 103;
+            g_chara[0].under = 0;
+            g_chara[1].under = 0;
+            t = 0;
+            while (1) {
+                if (g_no_wait || g_fast_chara) {
+                    break;
+                }
+                if (timer_wait(ms, t) == 0) {
+                    g_chara[0].pattern++;
+                    g_chara[1].pattern--;
+                    if (g_chara[0].pattern == 8) {
+                        break;
+                    }
+                    timer_start(&t);
+                }
+                frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+            }
+            pict_free(&g_chara[0]);
+            g_chara[1].pattern = -1;
+            g_chara[1].under = -1;
+            mem_copy(&g_chara[0], &g_chara[1], 52);
+            g_chara[1].mem = 0;
+            g_chara[1].data = 0;
+            frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+            talk_unhide();
+        }
+    } else {
+        if (wait) {
+            talk_close();
+        }
+        talk_hide();
+        if (g_chara[0].data) {
+            g_cx0 = g_chara[0].x;
+            g_cy0 = g_chara[0].y;
+            g_cx1 = g_cx0 + g_chara[0].data[0];
+            g_cy1 = g_cy0 + g_chara[0].data[1];
+            g_chara[0].pattern = 0;
+            g_chara[0].under = 0;
+            t = 0;
+            while (1) {
+                if (g_no_wait || g_fast_chara) {
+                    break;
+                } else {
+                    if (timer_wait(ms, t) == 0) {
+                        g_chara[0].pattern++;
+                        if (g_chara[0].pattern == 8) {
+                            break;
+                        }
+                        timer_start(&t);
+                    }
+                    frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+                }
+            }
+            chara_free();
+            frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+        }
+        chara_load(0, k);
+        if (g_chara[0].data) {
+            g_cx0 = g_chara[0].x;
+            g_cy0 = g_chara[0].y;
+            g_cx1 = g_cx0 + g_chara[0].data[0];
+            g_cy1 = g_cy0 + g_chara[0].data[1];
+            g_chara[0].pattern = 8;
+            g_chara[0].under = 0;
+            t = 0;
+            while (1) {
+                if (g_no_wait || g_fast_chara) {
+                    break;
+                }
+                if (timer_wait(ms, t) == 0) {
+                    g_chara[0].pattern--;
+                    if (g_chara[0].pattern == 0) {
+                        break;
+                    }
+                    timer_start(&t);
+                }
+                frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+            }
+            g_chara[0].pattern = -1;
+            g_chara[0].under = -1;
+            frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);
+        }
+        talk_unhide();
+    }
+    input_reset(0);
 }
 
 // FUNCTION 0x406B30
