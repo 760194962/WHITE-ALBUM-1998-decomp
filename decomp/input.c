@@ -403,7 +403,7 @@ void line_draw(int x0, int y0, int x1, int y1, BYTE colour)
 
 /* Outline of a rectangle */
 // FUNCTION 0x4331E0
-void box_draw(int x0, int y0, int x1, int y1, int colour)
+void box_draw(int x0, int y0, int x1, int y1, BYTE colour)
 {
     line_draw(x0, y0, x1, y0, colour);
     line_draw(x1, y0, x1, y1, colour);

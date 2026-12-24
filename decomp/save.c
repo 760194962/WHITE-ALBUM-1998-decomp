@@ -56,6 +56,7 @@ typedef struct {
 // SYMBOL 0x474394 g_474394
 
 void notice(int);
+void sure_draw(void);
 extern int g_4403c8[];
 extern int g_4404c8[];
 extern int g_4404d4;
@@ -217,6 +218,39 @@ void slot_make(int kind)
         text_draw(s, 0, 0, 3, 2, 24, &g_451960[i], 1);
         text_draw(s, 0, 0, 1, 2, 24, &g_4517b0[i], 1);
     }
+}
+
+/* The five places for saves, each with its frame; the one with the light in colour 3 */
+// FUNCTION 0x412020
+void slots_draw(void)
+{
+    int i, y, h;
+    BYTE c;
+
+    if (g_4512ec == 0 || g_4512ec == 3)
+        pict_show(&g_4512f0);
+    if (g_4519ec) {
+        layer_show(&g_451328);
+        for (i = 0; i < 5; i++) {
+            y = g_4403b0[i];
+            h = y + 65;
+            if (g_4518d0[i].on) {
+                layer_show(&g_4518d0[i]);
+                layer_show(&g_451840[i]);
+                layer_show(&g_451960[i]);
+                c = 3;
+            } else {
+                layer_show(&g_451720[i]);
+                layer_show(&g_451690[i]);
+                layer_show(&g_4517b0[i]);
+                c = 1;
+            }
+            box_draw(44, y, 595, h, c);
+            box_draw(45, y + 1, 594, h - 1, c);
+            box_draw(46, y + 2, 593, h - 2, c);
+        }
+    }
+    sure_draw();
 }
 
 // FUNCTION 0x412180

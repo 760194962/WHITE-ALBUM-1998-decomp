@@ -798,7 +798,7 @@ void pal_changed(int now)
 
 /* Picture n of a file; pattern: see Pict */
 // FUNCTION 0x425B90
-void item_draw(Data *d, int n, int x, int y, int mode, int pattern, int under)
+void item_draw(Data *d, UINT n, int x, int y, int mode, int pattern, int under)
 {
     WORD *p;
     BYTE *t;

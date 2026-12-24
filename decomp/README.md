@@ -30,22 +30,22 @@ turns into the same bytes as in the exe.
 | `state.c` | 6 | the state of a new game, the save files |
 | `day.c` | 22 | days and dates, who is met where, and which of the talks are open (`talk_ok`: a condition for each) |
 | `stage.c` | 15 | light of the screen by colour and hour, the wipes from one picture to the next, shaking |
-| `scene.c` | 178 | the calendar, love points, promises, and `scene_KK_NN`: 150 functions, each asking whether one scene of the story is due |
+| `scene.c` | 179 | the calendar, love points, promises, and `scene_KK_NN`: 150 functions, each asking whether one scene of the story is due |
 | `logo.c` | 4 | the mark of the maker at the start |
 | `gallery.c` | 80 | the gallery: the list of pictures seen, and its seven screens |
 | `view.c` | 13 | the picture behind the text, and the forty ways from one to the next |
 | `chara.c` | 12 | who stands in front of the picture, coming and going |
 | `ending.c` | 46 | the endings: those who took part, the names rolling up, lines that fade in and out |
 | `script.c` | 9 | the script of a scene: load, find a place in it, go back |
-| `save.c` | 24 | the screen of the save files |
+| `save.c` | 25 | the screen of the save files |
 | `player.c` | 53 | who plays: the names, the birthday, the blood type, and all of it once more |
 | `wipe.c` | 2 | from one picture to the next, 14 ways |
 | `talk.c` | 34 | the text window, the line and the page of text |
 | `choice.c` | 22 | the answers to choose from |
 | `sysmenu.c` | 23 | the menu of the right button, a line that waits for a key, yes or no |
 | `music.c` | 16 | the room with the music |
-| `kana.c` | 25 | a name is put in |
-| `opening.c` | 29 | the opening |
+| `kana.c` | 27 | a name is put in |
+| `opening.c` | 30 | the opening |
 | `topic.c` | 15 | what to talk of: the eight signs |
 | `week.c` | 21 | the plan for the next seven days: loading, opening, closing, the keys |
 | `answer.c` | 10 | a question with two answers in the text window |
@@ -55,7 +55,7 @@ turns into the same bytes as in the exe.
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-980 functions are here; 7 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
+985 functions are here; 2 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
 is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
 
 ## Checking
@@ -77,7 +77,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 979 of 980 functions byte for byte the same (220112 bytes). Not yet:
+- `match.py`: 984 of 985 functions byte for byte the same (221712 bytes). Not yet:
   `letter_get` (one register for another).
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text

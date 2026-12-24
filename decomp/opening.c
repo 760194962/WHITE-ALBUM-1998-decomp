@@ -35,6 +35,9 @@ typedef struct {            /* a picture, and how it changes */
 // SYMBOL 0x457E44 g_457e44
 // SYMBOL 0x457E48 g_457e48
 // SYMBOL 0x457E4C g_457e4c
+// SYMBOL 0x441F28 g_441f28
+// SYMBOL 0x416200 wipe_pict
+// SYMBOL 0x4327B0 pict_show
 // SYMBOL 0x4684F4 g_4684f4
 // SYMBOL 0x468900 g_468900
 // SYMBOL 0x471334 g_scroll_y
@@ -56,6 +59,7 @@ int cd_before(DWORD t);
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
 extern Change g_457d28[10];
+extern int g_441f28[5];          /* which text is shown at each stage */
 extern int g_441ea8[16], g_441ee8[16];
 extern int g_457e44, g_457e48, g_457d10, g_457d14, g_457d18, g_457d1c, g_457d20, g_457e40, g_457cf8, g_457cfc, g_457d00, g_457d04, g_457d08;
 extern BYTE g_457ae8;
@@ -855,4 +859,28 @@ void op_effects(void)
 {
     screen_effect(g_457e48, g_457d10, g_457d14, g_457d18, g_457d1c, g_457d20);
     wipe_color(g_457ae8, g_457e40, g_457cf8, g_457cfc, g_457d00, g_457d04, g_457d08);
+}
+
+/* The pictures of the opening, with the text that belongs to the song's place (g_457e4c) */
+// FUNCTION 0x41F0B0
+void op_draw(void)
+{
+    int i;
+
+    for (i = 0; i < 10; i++) {
+        if (g_457af0[i].data && g_457af0[i].on && g_457d28[i].kind != -1) {
+            if (g_457d28[i].kind == 0) {
+                pict_show(&g_457af0[i]);
+                if (g_457d28[i].n >= 21 && g_457d28[i].n <= 25) {
+                    if (g_457af0[i].pattern != -1)
+                        item_draw(&g_4579a8, g_441f28[g_457e4c] * 5 - 21 + g_457d28[i].n, 240, 64, 0, g_457af0[i].pattern, 0);
+                    else
+                        item_draw(&g_4579a8, g_441f28[g_457e4c] * 5 - 21 + g_457d28[i].n, 240, 64, 0, -1, -1);
+                }
+            } else {
+                g_457af0[i].under = 0;
+                wipe_pict(&g_457af0[i], g_457d28[i].kind, g_457d28[i].step, g_457d28[i].dir, g_457d28[i].at_10, g_457d28[i].at_14, g_457d28[i].at_18);
+            }
+        }
+    }
 }

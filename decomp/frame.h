@@ -21,7 +21,7 @@ void sound_play(int n, int rank);
 void pal_load_num(char *pak, char *fmt, int n, int now);
 void tones_make(int unused);
 void pal_changed(int now);
-void item_draw(Data *d, int n, int x, int y, int mode, int pattern, int under);
+void item_draw(Data *d, UINT n, int x, int y, int mode, int pattern, int under);
 void item_shadow(Data *d, int n, int x, int y);
 void item_fill(Data *d, int n, int x, int y, int unused, int colour);
 

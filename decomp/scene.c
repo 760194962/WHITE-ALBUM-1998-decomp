@@ -8,7 +8,6 @@
 
 // SYMBOL 0x438BE0 nothing
 // SYMBOL 0x404DC0 view_change
-// SYMBOL 0x40C990 is_free
 // SYMBOL 0x418870 choice_add
 // SYMBOL 0x419150 choice_run_log
 // SYMBOL 0x423470 state_next_day
@@ -24,7 +23,6 @@
 
 void nothing(void);
 void view_change(int, int, int, int, int);
-int is_free(int, int, int, int);
 int choice_add(int, int);
 int choice_run_log(int);
 void state_next_day(void);
@@ -307,6 +305,70 @@ int chance_750(void)
     m = (100 - n) * 10;
     if (m < 200) m = 200;
     return (int)(rand_next(2) % 1000) >= m;
+}
+
+/* Whether n days from day on are free, for someone or (who -1) for everyone;
+ * how: 0: nothing at all is planned, otherwise only no day that is taken (2) */
+// FUNCTION 0x40C990
+int is_free(int who, int day, int n, int how)
+{
+    int k, i, ok;
+
+    ok = 1;
+    if (who != -1) {
+        if (how == 0) {
+            for (k = 0; k < n; k++) {
+                if (day + k >= 120) {
+                    ok = 0;
+                    break;
+                }
+                if (g_game.people[who].day[day + k] != 0) {
+                    ok = 0;
+                    break;
+                }
+            }
+        } else {
+            for (k = 0; k < n; k++) {
+                if (day + k >= 120) {
+                    ok = 0;
+                    break;
+                }
+                if (g_game.people[who].day[day + k] == 2) {
+                    ok = 0;
+                    break;
+                }
+            }
+        }
+        return ok;
+    }
+    for (i = 0; i < 8; i++) {
+        if (how == 0) {
+            for (k = 0; k < n; k++) {
+                if (day + k >= 120) {
+                    ok = 0;
+                    break;
+                }
+                if (g_game.people[i].day[day + k] != 0) {
+                    ok = 0;
+                    break;
+                }
+            }
+        } else {
+            for (k = 0; k < n; k++) {
+                if (day + k >= 120) {
+                    ok = 0;
+                    break;
+                }
+                if (g_game.people[i].day[day + k] == 2) {
+                    ok = 0;
+                    break;
+                }
+            }
+        }
+        if (ok == 0)
+            break;
+    }
+    return ok;
 }
 
 // FUNCTION 0x40CAA0

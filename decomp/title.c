@@ -44,7 +44,7 @@ int       g_459d4c;
 Layer     g_459d50[1], g_459d70;
 
 void sound_play(int a, int b);
-void item_draw(Data *d, int n, int x, int y, int mode, int pattern, int under);
+void item_draw(Data *d, UINT n, int x, int y, int mode, int pattern, int under);
 
 // FUNCTION 0x428800
 void title_init(void)

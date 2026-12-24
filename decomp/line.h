@@ -8,7 +8,7 @@ int  line_clip(int *x0, int *y0, int *x1, int *y1);
 
 /* line.c */
 void line_draw(int x0, int y0, int x1, int y1, BYTE colour);
-void box_draw(int x0, int y0, int x1, int y1, int colour);
+void box_draw(int x0, int y0, int x1, int y1, BYTE colour);
 void box_fill(int x0, int y0, int x1, int y1, BYTE colour);
 void line_pattern(int x0, int y, int x1, BYTE colour, BYTE *pattern);
 void box_pattern(int x0, int y0, int x1, int y1, BYTE colour, BYTE *pattern);

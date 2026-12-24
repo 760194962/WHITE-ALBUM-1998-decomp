@@ -24,8 +24,6 @@ typedef struct {            /* rows of them, not all seen at once */
     int     first, rows;    /* the rows that are seen */
 } Letters;
 
-// SYMBOL 0x41B810 kana_set
-// SYMBOL 0x41D290 letters_make
 // SYMBOL 0x441D28 g_441d28
 // SYMBOL 0x441D38 g_441d38
 // SYMBOL 0x441D58 g_441d58
@@ -39,6 +37,8 @@ typedef struct {            /* rows of them, not all seen at once */
 // SYMBOL 0x441E10 g_441e10
 // SYMBOL 0x441E28 g_441e28
 // SYMBOL 0x441E40 g_441e40
+// SYMBOL 0x441EA0 g_441ea0
+// SYMBOL 0x4325F0 str_differs
 // SYMBOL 0x441EA4 g_441ea4
 // SYMBOL 0x441E48 g_441e48
 // SYMBOL 0x44BD38 g_first_names
@@ -85,10 +85,9 @@ typedef struct {            /* rows of them, not all seen at once */
 // SYMBOL 0x457988 g_457988
 // SYMBOL 0x4579A0 g_4579a0
 
-void kana_set(int, char *);
 extern char g_441ea4[];
 void kana_light(void);
-void letters_make(Letters *l, int size, int step, int y, int, int, int, int, int, int, BYTE *text, int page);
+void letters_make(Letters *l, int size, int step, int y, int, int, int, int, int, int, BYTE *data, int n);
 extern BYTE *g_441d28[];
 extern BYTE *g_441d38[];
 extern int g_441d58[];
@@ -123,6 +122,8 @@ extern BYTE g_up;
 void input_take(BYTE *held, BYTE *down, BYTE *up);
 extern Layer g_455f50[6], g_455ea8[6];
 extern char g_457948[];
+extern char g_441ea0[];           /* the empty letter */
+int str_differs(char *a, char *b);
 extern int g_4574a0[3][24];
 extern Letters g_4578c0, g_4578e0;
 extern Layer g_4561d0[8], g_456008[8], g_4560e8[8], g_457920, g_457900, g_456330, g_456350;
@@ -275,6 +276,63 @@ L_41b7f0:
     kana_name_make();
     kana_letters_make();
     kana_light();
+}
+
+/* Letter n of the name becomes c; without c the last letter goes. Empty letters at the end
+ * are cut off, and g_457944 is the place for the next one. */
+// FUNCTION 0x41B810
+void kana_set(int n, char *c)
+{
+    int i, k;
+    char s[13];
+
+    if (c) {
+        byte_copy(&g_457948[n * 2], c, 2);
+        byte_copy(s, g_457948, 13);
+        mem_zero(g_457948, 13);
+        for (i = 0; i < 6; i++) {
+            k = i;
+            k += i;
+            if (s[k])
+                byte_copy(&g_457948[k], &s[k], 2);
+            else
+                byte_copy(&g_457948[k], g_441ea0, 2);
+        }
+        for (i = 5; i >= 0; i--) {
+            k = i;
+            k += i;
+            if (str_differs(&g_457948[k], g_441ea0))
+                break;
+            g_457948[k] = 0;
+        }
+    } else {
+        for (i = 5; i >= 0; i--) {
+            k = i;
+            k += i;
+            if (g_457948[k]) {
+                g_457948[k] = 0;
+                break;
+            }
+        }
+        for (i = 5; i >= 0; i--) {
+            k = i;
+            k += i;
+            if (str_differs(&g_457948[k], g_441ea0) == 0)
+                g_457948[k] = 0;
+            else if (g_457948[k])
+                break;
+        }
+        for (i = 0; i < 6; i++) {
+            k = i;
+            k += i;
+            if (g_457948[k] == 0) {
+                g_457944 = i;
+                break;
+            }
+            if (i == 5)
+                g_457944 = 5;
+        }
+    }
 }
 
 // FUNCTION 0x41B940
@@ -1182,6 +1240,91 @@ void letter_clear(Letters *l)
     l->mem = 0;
     l->items = 0;
     l->n = 0;
+}
+
+/* The letters of page n of a table, each drawn on its own. In the table: s: a gap,
+ * r: the next row, e: the end, otherwise the two bytes of a letter. */
+// FUNCTION 0x41D290
+void letters_make(Letters *l, int size, int x, int y, int x_gap, int y_gap, int colour,
+    int colour_on, int colour_chosen, int kind, BYTE *data, int n)
+{
+    int col, row, x0, pitch, m;
+    BYTE *s, *p;
+    BYTE c;
+    Letter *it;
+    char t[8];
+    Layer pic;
+
+    letters_free(l);
+    l->first = 0;
+    l->rows = 8;
+    s = 0;
+    col = 0;
+    row = 0;
+    if (data && n < *(int *)data)
+        s = data + ((int *)data)[n + 1] + *(int *)data * 4 + 4;
+    if (s) {
+        layer_free(&pic);
+        layer_alloc(size, size, &pic);
+        x0 = x;
+        l->y = y;
+        l->pitch = pitch = size + y_gap;
+        p = s;
+        l->lines = l->n = 0;
+        while (1) {
+            c = *p++;
+            if (c == 0 || c == 'e')
+                break;
+            if (c == 's')
+                continue;
+            if (c == 'r') {
+                l->lines++;
+                continue;
+            }
+            p++;
+            l->n++;
+        }
+        l->lines++;
+        if (l->n) {
+            l->mem = GlobalAlloc(GMEM_SHARE | GHND, l->n * 40);
+            l->items = GlobalLock(l->mem);
+            it = l->items;
+            p = s;
+            while (1) {
+                c = *p++;
+                if (c == 0 || c == 'e')
+                    break;
+                if (c == 's') {
+                    col++;
+                    x += size + x_gap;
+                    continue;
+                }
+                if (c == 'r') {
+                    col = 0;
+                    row++;
+                    x = x0;
+                    y += pitch;
+                    continue;
+                }
+                it->mem = GlobalAlloc(GMEM_SHARE | GHND, size * size + 4);
+                it->data = GlobalLock(it->mem);
+                t[0] = c;
+                t[1] = *p++;
+                t[2] = 0;
+                text_draw(t, 0, 0, colour, 0, size, &pic, 1);
+                mem_copy(it->data, pic.data, size * size + 4);
+                it->x = x;
+                it->y = y;
+                it->col = col;
+                it->row = row;
+                str_copy(it->text, t);
+                col++;
+                x += size + x_gap;
+                it++;
+            }
+        }
+        layer_free(&pic);
+    }
 }
 
 // FUNCTION 0x41D4A0
