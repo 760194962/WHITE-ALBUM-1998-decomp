@@ -212,6 +212,14 @@ void main_run(void)
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 0, 0);
     pal_load_num("wasys1.pak", "n2pal%03d.c16", 1, 0);
     opening();
+#ifdef WA_PORT      /* the debug menu of the port comes back here, with a state to go on from */
+    if (setjmp(w32_restart)) {
+        g_scene_left = 0;
+        g_slot_chosen = -3;
+        fade_to_black(10);
+        screen_show_clear(0);
+    }
+#endif
     while (1) {
         parts_exit();
         parts_init();
@@ -232,6 +240,9 @@ void main_run(void)
                         cd_stop(g_hwnd, 1);
                     }
                 } else if (n != -1) {
+#ifdef WA_PORT
+                    if (n == -3) dbg_state(&g_game); else
+#endif
                     save_load(n, &g_game);
                     game_go_on();
                     done = 1;

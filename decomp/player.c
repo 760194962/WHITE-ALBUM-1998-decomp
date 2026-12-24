@@ -116,15 +116,15 @@ void kana_clear(void);
 void kana_free(void);
 void kana_make(void);
 void kana_draw(void);
-int kana_run(int, int);
-extern int g_yesno_title[];
+int kana_run(int, ADDR);
+extern ADDR g_yesno_title[];
 extern int g_yesno_title_y[];
-extern int g_yesno_words[];
+extern ADDR g_yesno_words[];
 extern int g_yesno_words_y[];
-extern int g_star_from[];
-extern int g_blood_title[];
+extern ADDR g_star_from[];
+extern ADDR g_blood_title[];
 extern int g_blood_title_y[];
-extern int g_blood_words[];
+extern ADDR g_blood_words[];
 extern int g_blood_x[];
 extern int g_blood_y[];
 extern int g_blood_grid_x[];
@@ -134,7 +134,7 @@ extern int g_birth_words_x[];
 extern int g_birth_words_y[];
 extern int g_birth_signs_x[];
 extern int g_birth_signs_y[];
-static int g_yesno_at;
+LOCAL int g_yesno_at;
 static int g_yesno_mx;
 static int g_yesno_my;
 static Layer g_yesno_lit[2];
@@ -156,7 +156,7 @@ static Layer g_grid33_plain[33];
 static Layer g_grid33_title_pic;
 static int g_grid33_shown;
 static int g_blood_row;
-static int g_blood_at;
+LOCAL int g_blood_at;
 static int g_blood_mx;
 static int g_blood_my;
 static Layer g_blood_lit[6];
@@ -168,7 +168,7 @@ static int g_blood_now;
 static int g_blood_answer;
 static Layer g_blood_title_pic[1];
 static int g_blood_drawn;
-static int g_sum_at;
+LOCAL int g_sum_at;
 static int g_sum_shown;
 static int g_sum_mx;
 static int g_sum_my;
@@ -198,7 +198,9 @@ void input_take(BYTE *held, BYTE *down, BYTE *up);
 extern int g_blood_grid[][4];
 static Layer g_sum_titles_pics[2], g_sum_plain[8], g_sum_lit[8];
 extern char *g_sum_titles[2], *g_sum_words[8], *g_sign_names[12], *g_birth_title[1], *g_birth_words[2], *g_birth_spans[12];
-extern int g_sum_titles_y[2], g_sum_blood[4], g_sum_x[8], g_sum_y[8];
+// SYMBOL 0x440E98 t_fmt_blood
+extern char t_fmt_blood[];
+extern ADDR g_sum_blood[4]; extern int g_sum_titles_y[2], g_sum_x[8], g_sum_y[8];
 static Layer g_birth_title_pic[1], g_birth_words_plain[2], g_birth_words_lit[2], g_birth_signs_plain[12], g_birth_signs_lit[12], g_birth_spans_plain[12], g_birth_spans_lit[12];
 extern char *g_first_names[4];
 extern int g_birth_grid_signs[6][2];
@@ -217,7 +219,7 @@ int blood_run(void);
 void sum_clear(void);
 void sum_free(void);
 void sum_draw(void);
-int sum_run(int a1, int a2, int a3, int a4, int a5, int a6);
+int sum_run(ADDR a1, ADDR a2, ADDR a3, ADDR a4, int a5, int a6);
 void birth_clear(void);
 void birth_free(void);
 void birth_draw(void);
@@ -249,7 +251,7 @@ void yesno_free(void)
 }
 
 // FUNCTION 0x413180
-void yesno_make(int a1)
+void yesno_make(ADDR a1)
 {
     int i, k, n, m;
 
@@ -400,7 +402,7 @@ int yesno_wait(void)
 }
 
 // FUNCTION 0x413630
-int yesno_run(int a1)
+int yesno_run(ADDR a1)
 {
     int n;
 
@@ -921,7 +923,7 @@ void sum_make(char *name0, char *name1, char *name2, char *name3, int month, int
     str_format(s[4], "%s%s", g_sum_words[4], name2);
     str_format(s[5], "%s%s", g_sum_words[5], name3);
     str_format(s[6], "%s%s", g_sum_words[6], g_sign_names[month]);
-    str_format(s[7], (char *)0x440e98, g_sum_words[7], g_sum_blood[day]);
+    str_format(s[7], t_fmt_blood, g_sum_words[7], g_sum_blood[day]);
     for (i = 0; i < 8; i++) {
         if (i < 2) {
             w = (str_size(g_sum_words[i]) >> 1) * 24;
@@ -1138,7 +1140,7 @@ int sum_wait(void)
 }
 
 // FUNCTION 0x414B90
-int sum_run(int a1, int a2, int a3, int a4, int a5, int a6)
+int sum_run(ADDR a1, ADDR a2, ADDR a3, ADDR a4, int a5, int a6)
 {
     int n, m, x;
 

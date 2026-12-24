@@ -943,7 +943,7 @@ void view_over(int n, int how, int kind)
             g_view_x = 0;
             g_scroll_y = 0;
             pict_free(&g_view);
-            mem_copy(&g_view, &g_view_next, 52);
+            mem_copy(&g_view, &g_view_next, sizeof(Pict));
             g_game.view_id = n;
             g_view_next.mem = 0;
             g_view_next.data = 0;

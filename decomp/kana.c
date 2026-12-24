@@ -98,22 +98,31 @@ extern int g_kana_words_col[];
 extern char *g_first_names[];
 static int g_kana_kind;
 static HGLOBAL g_kana_mem;
-static int g_kana_at;
+LOCAL int g_kana_at;
 static int g_kana_mx;
 static int g_kana_my;
 static int g_kana_page;
 static int g_kana_part;
 static int g_kana_part_drawn;
 static Layer g_kana_titles_pics[4];
+#ifdef WA_PORT
+extern int kana_cols_[], kana_words_[];     /* what lies before a table counts, see src/port/vars.c */
+#define g_kana_shown     kana_cols_[0]
+#define g_kana_drawn     kana_words_[0]
+#define g_kana_words_row (kana_words_ + 1)
+#else
 static int g_kana_shown;
+#endif
 static int g_kana_now;
 static int g_kana_which;
 static int g_kana_caret;
 static int g_kana_kinds_n;
 static int g_kana_scrolls;
 static BYTE *g_kana_data;
+#ifndef WA_PORT
 static int g_kana_drawn;
 static int g_kana_words_row[8];
+#endif
 extern BYTE g_down;
 extern BYTE g_held;
 extern int g_mouse_x;
@@ -915,6 +924,9 @@ void kana_keys(void)
         }
         break;
     case 3:
+#ifdef WA_PORT      /* here and in 6 the exe looks far outside when nothing is lit */
+        if (g_kana_now < 0) g_kana_now = g_kana_at;
+#endif
         g_kana_cols[3] = g_kana_reading_cols[g_kana_now - 5017];
         g_kana_rows[3] = g_kana_reading_rows[g_kana_now - 5017];
         if (g_up & 1) {
@@ -1064,6 +1076,9 @@ void kana_keys(void)
         }
         break;
     case 6:
+#ifdef WA_PORT
+        if (g_kana_now < 0) g_kana_now = g_kana_at;
+#endif
         g_kana_cols[6] = g_kana_lists_col[g_kana_now - 10017];
         g_kana_rows[6] = g_kana_lists_row[g_kana_now - 10017];
         if (g_up & 1) {
@@ -1286,7 +1301,7 @@ void letters_make(Letters *l, int size, int x, int y, int x_gap, int y_gap, int 
         }
         l->lines++;
         if (l->n) {
-            l->mem = GlobalAlloc(GMEM_SHARE | GHND, l->n * 40);
+            l->mem = GlobalAlloc(GMEM_SHARE | GHND, l->n * sizeof(Letter));
             l->items = GlobalLock(l->mem);
             it = l->items;
             p = s;

@@ -73,11 +73,11 @@ int cd_init(HWND w)
     g_cd_playing = 0;
     g_cd_tracks = 0;
     open.lpstrDeviceType = "cdaudio";
-    r = mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE, (DWORD)&open);
+    r = mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE, (ADDR)&open);
     if (!r) {
         g_cd_dev = open.wDeviceID;
         set.dwTimeFormat = MCI_FORMAT_TMSF;
-        mciSendCommand(g_cd_dev, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD)&set);
+        mciSendCommand(g_cd_dev, MCI_SET, MCI_SET_TIME_FORMAT, (ADDR)&set);
         cd_read_tracks(w);
     } else {
         g_cd_dev = -1;
@@ -96,8 +96,8 @@ int cd_exit(HWND w)
     cd_vol_back();
     cd_stop(g_hwnd, 0);
     cd_free_tracks();
-    p.dwCallback = (DWORD)w;
-    mciSendCommand(g_cd_dev, MCI_CLOSE, MCI_NOTIFY, (DWORD)&p);
+    p.dwCallback = (ADDR)w;
+    mciSendCommand(g_cd_dev, MCI_CLOSE, MCI_NOTIFY, (ADDR)&p);
     g_cd_dev = -1;
     g_cd_open = 0;
 }
@@ -107,10 +107,10 @@ int cd_count_tracks(HWND w)
 {
     MCI_STATUS_PARMS st;
 
-    st.dwCallback = (DWORD)w;
+    st.dwCallback = (ADDR)w;
     st.dwItem = MCI_STATUS_NUMBER_OF_TRACKS;
     st.dwReturn = 0;
-    mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM | MCI_NOTIFY, (DWORD)&st);
+    mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM | MCI_NOTIFY, (ADDR)&st);
     return st.dwReturn;
 }
 
@@ -165,16 +165,16 @@ int cd_track_len(HWND w, int track, int *min, int *sec)
     int              r;
 
     set.dwTimeFormat = MCI_FORMAT_MSF;
-    mciSendCommand(g_cd_dev, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD)&set);
+    mciSendCommand(g_cd_dev, MCI_SET, MCI_SET_TIME_FORMAT, (ADDR)&set);
     st.dwItem = MCI_STATUS_LENGTH;
     st.dwTrack = track;
-    r = mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK, (DWORD)&st);
+    r = mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK, (ADDR)&st);
     if (!r) {
         *min = MCI_MSF_MINUTE(st.dwReturn);
         *sec = MCI_MSF_SECOND(st.dwReturn);
     }
     set.dwTimeFormat = MCI_FORMAT_TMSF;
-    mciSendCommand(g_cd_dev, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD)&set);
+    mciSendCommand(g_cd_dev, MCI_SET, MCI_SET_TIME_FORMAT, (ADDR)&set);
     return r;
 }
 
@@ -192,7 +192,7 @@ int cd_position(HWND w, int *track, int *min, int *sec, int *frame)
         break;
     case 1:
         st.dwItem = MCI_STATUS_POSITION;
-        r = mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&st);
+        r = mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM, (ADDR)&st);
         if (r)
             r = -1;
         t = st.dwReturn;
@@ -225,8 +225,8 @@ int cd_play(HWND w, int tune, int min, int sec, int again, int a6)
         return 0;
     p.dwFrom = MCI_MAKE_TMSF(n, min, sec, 0);
     p.dwTo = MCI_MAKE_TMSF(n + 1, 0, 0, 0);
-    p.dwCallback = (DWORD)w;
-    return mciSendCommand(g_cd_dev, MCI_PLAY, MCI_NOTIFY | MCI_FROM | MCI_TO, (DWORD)&p);
+    p.dwCallback = (ADDR)w;
+    return mciSendCommand(g_cd_dev, MCI_PLAY, MCI_NOTIFY | MCI_FROM | MCI_TO, (ADDR)&p);
 }
 
 /* Starts the track again when it has ended. */
@@ -238,9 +238,9 @@ int cd_watch(HWND w)
 
     if (g_cd_dev == -1)
         return 9;
-    st.dwCallback = (DWORD)w;
+    st.dwCallback = (ADDR)w;
     st.dwItem = MCI_STATUS_MODE;
-    r = mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM | MCI_NOTIFY, (DWORD)&st);
+    r = mciSendCommand(g_cd_dev, MCI_STATUS, MCI_STATUS_ITEM | MCI_NOTIFY, (ADDR)&st);
     if (r)
         return 5;
     if (st.dwReturn == MCI_MODE_OPEN) {
@@ -289,8 +289,8 @@ int cd_stop(HWND w, int fade)
         cd_vol_fade_out();
     if (g_cd_playing) {
         g_cd_playing = 0;
-        p.dwCallback = (DWORD)w;
-        r = mciSendCommand(g_cd_dev, MCI_STOP, MCI_NOTIFY, (DWORD)&p);
+        p.dwCallback = (ADDR)w;
+        r = mciSendCommand(g_cd_dev, MCI_STOP, MCI_NOTIFY, (ADDR)&p);
     }
     if (faded)
         cd_vol_set(1);

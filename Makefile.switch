@@ -13,14 +13,24 @@ include $(DEVKITPRO)/libnx/switch_rules
 
 TARGET      := whitealbum-nx
 BUILD       := build-switch
-INCLUDES    := port src/recomp
+INCLUDES    := port src/port src/port/win32
 APP_TITLE   := WHITE ALBUM
 APP_AUTHOR  := Leaf
 APP_VERSION := 2.0.1
 
-# white-album-recomp: WhiteAlb.exe lifted to C (src/recomp) on a small Windows of SDL2
-RECOMP_CFILES := wa_exe.c rt.c win32.c overlay.c main.c
-PORT_CFILES   := exe_data.c disc.c audio.c font.c
+# The game from its source (decomp/) on a small Windows of SDL2 (src/port). Files of the three
+# folders share names (font.c, main.c), so each folder's objects have a letter of their own.
+ROOT       := $(if $(filter $(BUILD),$(notdir $(CURDIR))),$(CURDIR)/..,$(CURDIR))
+GAME_FILES := $(filter-out check.c,$(notdir $(wildcard $(ROOT)/decomp/*.c)))
+HOST_FILES := vars.c win32.c overlay.c debug.c main.c
+PORT_FILES := disc.c audio.c font.c
+
+# See CMakeLists.txt for what the game's 1998 C needs from the compiler. char is unsigned on ARM
+# if nobody says otherwise.
+WA_FLAGS   := -DWA_PORT -DWA_C -DADDR=intptr_t -w -fms-extensions -fno-common -fsigned-char -fwrapv \
+              -fno-strict-aliasing -fno-aggressive-loop-optimizations -ftrivial-auto-var-init=zero
+GAME_FLAGS := -std=gnu89 -include stdint.h -fpermissive -finstrument-functions \
+              -finstrument-functions-exclude-file-list=screen.c,input.c,clip.c,lz.c,sys.c,font.c,palette.c,line.c
 
 ARCH     := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS   := -g -Wall -O2 -ffunction-sections $(ARCH) $(DEFINES) \
@@ -37,12 +47,10 @@ ifneq ($(BUILD),$(notdir $(CURDIR)))
 #---------------------------------------------------------------------------------
 export OUTPUT  := $(CURDIR)/$(TARGET)
 export TOPDIR  := $(CURDIR)
-export VPATH   := $(CURDIR)/src/recomp $(CURDIR)/port
 export DEPSDIR := $(CURDIR)/$(BUILD)
 
-CFILES := $(RECOMP_CFILES) $(PORT_CFILES)
 export LD := $(CXX)   # SDL2 for Switch pulls in Mesa (C++)
-export OFILES := $(CFILES:.c=.o)
+export OFILES := $(GAME_FILES:%.c=g_%.o) $(HOST_FILES:%.c=h_%.o) $(PORT_FILES:%.c=p_%.o)
 export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
                   $(foreach dir,$(LIBDIRS),-I$(dir)/include) -I$(CURDIR)/$(BUILD)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
@@ -71,8 +79,15 @@ DEPENDS := $(OFILES:.o=.d)
 $(OUTPUT).nro: $(OUTPUT).elf $(OUTPUT).nacp
 $(OUTPUT).elf: $(OFILES)
 
-# the lifted exe is 80k lines: -O1, and no warnings from generated code
-wa_exe.o: CFLAGS += -O1 -w
+g_%.o: $(ROOT)/decomp/%.c
+	@echo $(notdir $<)
+	@$(CC) -MMD -MP -MF $(DEPSDIR)/g_$*.d $(CFLAGS) $(WA_FLAGS) $(GAME_FLAGS) -c $< -o $@
+h_%.o: $(ROOT)/src/port/%.c
+	@echo $(notdir $<)
+	@$(CC) -MMD -MP -MF $(DEPSDIR)/h_$*.d $(CFLAGS) $(WA_FLAGS) -std=gnu11 -c $< -o $@
+p_%.o: $(ROOT)/port/%.c
+	@echo $(notdir $<)
+	@$(CC) -MMD -MP -MF $(DEPSDIR)/p_$*.d $(CFLAGS) -std=gnu11 -c $< -o $@
 
 -include $(DEPENDS)
 #---------------------------------------------------------------------------------

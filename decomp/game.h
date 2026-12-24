@@ -86,7 +86,14 @@ typedef struct {            /* for all games: 0x46B1E0, file WAsav99.sav */
 
 typedef char game_size[sizeof(Game) == 0x1774 && sizeof(System) == 0x4CB8 ? 1 : -1];
 
+#ifndef WA_PORT
 extern Game   g_game, g_game_kept;
 extern System g_system;
+#else       /* through pointers, since other names (g_view_id, g_cg...) reach into the same places */
+extern Game   g_game_kept, *const g_game_at;
+extern System *const g_system_at;
+#define g_game   (*g_game_at)
+#define g_system (*g_system_at)
+#endif
 
 #endif

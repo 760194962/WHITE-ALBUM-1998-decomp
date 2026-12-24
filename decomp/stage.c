@@ -16,10 +16,10 @@
 // SYMBOL 0x468900 g_window_kind
 
 extern int g_shake_n[];
-extern int g_shake_x[];
-extern int g_shake_y[];
+extern ADDR g_shake_x[];
+extern ADDR g_shake_y[];
 extern int g_show_7_n[];
-extern int g_show_7_all[];
+extern ADDR g_show_7_all[];
 extern int g_show_2_to[];
 static int g_show_2_from[1];
 static int g_show_2_back[1];

@@ -7,6 +7,10 @@
 #include "effect.h"
 #include "frame.h"
 
+#ifdef WA_PORT
+#define g_cells_x g_week_slide       /* two names for one place */
+#endif
+
 typedef struct {
     int list, pic;          /* its picture: file and number */
     int on;                 /* seen */
@@ -63,7 +67,11 @@ extern int g_week_mark_at;
 extern int g_week_first;
 static int g_week_shown;
 static int g_week_opened;
+#ifndef WA_PORT
 static int g_week_shut[12];
+#else       /* asked for 12 to 18 only: the first 12 places belong to g_cells_x */
+#define g_week_shut (g_week_day_kinds - 12)
+#endif
 static TextBox g_week_help_box;
 static int g_week_timer;
 extern int g_panels_on;

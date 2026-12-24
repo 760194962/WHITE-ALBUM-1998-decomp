@@ -43,6 +43,8 @@ void wa_text_set_line_clip(int on);
 int  wa_text_draw(uint32_t *argb, int fb_w, int fb_h, int x, int y,
                   const char *sjis, int max_chars, int size, int pitch,
                   uint32_t color_argb, uint32_t shadow_argb);
+/* The same characters in Shift-JIS, from UTF-8 (what it does not have becomes a question mark). */
+void wa_text_from_utf8(char *out, int n, const char *utf8);
 /* Count drawable characters in a Shift-JIS string. */
 int  wa_text_len(const char *sjis);
 

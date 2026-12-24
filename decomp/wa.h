@@ -1,10 +1,15 @@
 /* WhiteAlb.exe Ver.2.01 in C, function by function: shared declarations.
  * The address of every function and global is the one it has in the exe. */
-#ifndef WA_H
-#define WA_H
+#pragma once    /* and no name for it: how many names there are matters, see README.md */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <mmsystem.h>
+
+/* A number that may be an address: the original keeps addresses in plain ints. The port, which runs
+ * with 64 bits, sets another type on the command line. */
+#ifndef ADDR
+#define ADDR int
+#endif
 
 #ifdef WA_CHECK     /* check.c runs both versions on the same clock and message box */
 HFILE WINAPI chk_OpenFile(LPCSTR name, LPOFSTRUCT of, UINT style);
@@ -49,6 +54,8 @@ MCIERROR WINAPI chk_mciSendCommandA(MCIDEVICEID dev, UINT msg, DWORD how, DWORD 
 /* A variable of one file. check.c sets and compares some, so there they are its own. */
 #ifdef WA_CHECK
 #define LOCAL extern
+#elif defined WA_PORT     /* the port looks at some of them */
+#define LOCAL
 #else
 #define LOCAL static
 #endif
@@ -230,4 +237,3 @@ void wait_ms(int ms, int key);
 
 extern HWND g_hwnd;
 extern char g_msg[];
-#endif

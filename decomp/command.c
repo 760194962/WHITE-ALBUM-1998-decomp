@@ -110,12 +110,12 @@ void script_back(void);
 void script_run(void)
 {
     int done = 0;
-    int n[10], i;
+    ADDR n[10], i;
 
     while (1) {
         if (g_scene_left || g_script_at == 0 || done == 1) break;
         if (*g_script_at == 21) {
-            g_game.script_pos = (DWORD)((int)g_script_at - (int)g_script_from) >> 2;
+            g_game.script_pos = (DWORD)((ADDR)g_script_at - (ADDR)g_script_from) >> 2;
             game_keep();
         }
         n[9] = NEXT;
@@ -274,7 +274,7 @@ void script_run(void)
             break;
         case 150:
             g_game.script_pos = (DWORD)
-            ((int)g_script_at - (int)g_script_from) >> 2;
+            ((ADDR)g_script_at - (ADDR)g_script_from) >> 2;
             game_keep();
             break;
         case 200:

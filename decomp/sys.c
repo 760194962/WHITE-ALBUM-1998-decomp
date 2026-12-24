@@ -123,6 +123,9 @@ void int_swap(int *a, int *b)
 // FUNCTION 0x437080
 void mem_zero(void *dst, int n)
 {
+#ifdef WA_C
+    memset(dst, 0, n);
+#else
     __asm {
         pushf
         cld
@@ -141,11 +144,26 @@ void mem_zero(void *dst, int n)
     done:
         popf
     }
+#endif
 }
 
 // FUNCTION 0x4370B0
 void mem_copy(void *dst, void *src, int n)
 {
+#ifdef WA_C
+    BYTE *d = dst, *s = src;
+    DWORD four;
+
+    if (d + n <= s || s + n <= d) {
+        memcpy(d, s, n);
+        return;
+    }
+    for (; n >= 4; n -= 4, d += 4, s += 4) {    /* one lies over the other: forwards, as the original */
+        memcpy(&four, s, 4);
+        memcpy(d, &four, 4);
+    }
+    while (n-- > 0) *d++ = *s++;
+#else
     __asm {
         pushf
         cld
@@ -170,6 +188,7 @@ void mem_copy(void *dst, void *src, int n)
     done:
         popf
     }
+#endif
 }
 
 /* Draws the whole screen into the window, not sooner than ms after the last time. */

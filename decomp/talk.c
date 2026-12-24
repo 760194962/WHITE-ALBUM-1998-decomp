@@ -59,7 +59,7 @@ extern int g_talk_corner_x2[];
 extern int g_talk_corner_y[];
 extern int g_talk_corner_y2[];
 static Data g_window_data[2];
-static int g_talk_wait_at;
+LOCAL int g_talk_wait_at;
 static int g_talk_name_kind;
 static Layer g_talk_layer;
 static TextBox g_talk_box;
@@ -101,15 +101,15 @@ extern TextBox g_line_box, g_choice_title_box, g_choice_lit_box, g_choice_plain_
 extern Layer g_line_layer, g_talk_name_pic, g_choice_title, g_choice_lit[3], g_choice_plain[3];
 extern BYTE *g_talk_names[], *g_talk_other_names[];
 
-void talk_say(int a1);
+void talk_say(ADDR a1);
 void talk_wait_draw(void);
 void talk_redraw(void);
 void line_clear(void);
 void line_free(void);
-void line_say(int a1);
+void line_say(ADDR a1);
 void page_clear(void);
 void page_free(void);
-void page_say(int a1);
+void page_say(ADDR a1);
 // SYMBOL 0x467DA9 g_held
 // SYMBOL 0x467DAA g_down
 // SYMBOL 0x467DAB g_up
@@ -556,7 +556,7 @@ void talk_item(int a1, int a2)
 }
 
 // FUNCTION 0x417D90
-void talk_say(int a1)
+void talk_say(ADDR a1)
 {
     g_talk_mode = 0;
     box_set(&g_talk_box, a1, 0, 0, &g_talk_layer, g_talk_pict.data, 1);
@@ -567,7 +567,7 @@ void talk_say(int a1)
 // FUNCTION 0x417DE0
 void talk_log(int a1)
 {
-    int n;
+    ADDR n;
 
     g_window_was = 1;
     n = log_text(a1);
@@ -819,7 +819,7 @@ void line_item(int a1, int a2)
 }
 
 // FUNCTION 0x4185B0
-void line_say(int a1)
+void line_say(ADDR a1)
 {
     g_talk_mode = 1;
     box_set(&g_line_box, a1, 0, 0, &g_line_layer, 0, 1);
@@ -860,7 +860,7 @@ void page_item(int a1, int a2)
 }
 
 // FUNCTION 0x4186D0
-void page_say(int a1)
+void page_say(ADDR a1)
 {
     g_talk_mode = 2;
     box_set(&g_page_box, a1, 0, 0, &g_page_layer, 0, 1);

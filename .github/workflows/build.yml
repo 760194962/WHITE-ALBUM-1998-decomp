@@ -40,11 +40,11 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc"
           cmake --build build
           mkdir -p dist
-          cp build/white-album-recomp.exe dist/
+          cp build/white-album.exe build/white-album-recomp.exe dist/
           cp /mingw64/bin/SDL2.dll dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: white-album-recomp-windows
+          name: white-album-windows
           path: dist/
 
   linux:

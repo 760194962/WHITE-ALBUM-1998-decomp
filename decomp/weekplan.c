@@ -52,9 +52,9 @@ typedef struct {
 // SYMBOL 0x4684F4 g_frame_whole
 // SYMBOL 0x4684F8 g_scene_left
 
-void demo_keys(int, int, int, int, int, int, int);
+void demo_keys(ADDR, ADDR, ADDR, ADDR, ADDR, ADDR, ADDR);
 int sys_menu(int);
-void week_wait(int, int);
+void week_wait(ADDR, ADDR);
 void state_slide(int, int);
 extern int g_week_mark_at;
 extern int g_week_first;

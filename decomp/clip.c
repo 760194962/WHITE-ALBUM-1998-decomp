@@ -136,10 +136,34 @@ int line_clip(int *x0, int *y0, int *x1, int *y1)
     return 0;
 }
 
+#ifdef WA_C      /* without assembly: the middle of two numbers whose sum may need 33 bits */
+#define MIDDLE(a, b) (((a) & (b)) + (((a) ^ (b)) >> 1))
+#endif
+
 /* b where the line from a0,b0 to a1,b1 (a0 below a1) comes to a, found by halving */
 // FUNCTION 0x42B9A0
 UINT line_cut(UINT a0, UINT b0, UINT a1, UINT b1, UINT a)
 {
+#ifdef WA_C
+    UINT a2 = MIDDLE(a0, a1), b2 = MIDDLE(b0, b1);
+
+    while (a2 != a) {
+        if (a2 < a) {
+            a0 = a2;
+            a2 = MIDDLE(a2, a1);
+            if (a2 == a0) break;
+            b0 = b2;
+            b2 = MIDDLE(b2, b1);
+        } else {
+            a1 = a2;
+            a2 = MIDDLE(a2, a0);
+            if (a2 == a1) break;
+            b1 = b2;
+            b2 = MIDDLE(b2, b0);
+        }
+    }
+    a0 = b2;
+#else
     __asm {
         push esi
         push edi
@@ -181,5 +205,6 @@ UINT line_cut(UINT a0, UINT b0, UINT a1, UINT b1, UINT a)
         pop  edi
         pop  esi
     }
+#endif
     return a0;
 }

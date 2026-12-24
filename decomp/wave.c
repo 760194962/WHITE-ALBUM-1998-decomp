@@ -78,10 +78,10 @@ int wave_open(HWND w)
         f.nBlockAlign = 2;
         f.nAvgBytesPerSec = 44100;
         f.cbSize = 0;
-        r = waveOutOpen(&g_wave_out, WAVE_MAPPER, &f, (DWORD)g_hwnd, 0, CALLBACK_WINDOW);
+        r = waveOutOpen(&g_wave_out, WAVE_MAPPER, &f, (ADDR)g_hwnd, 0, CALLBACK_WINDOW);
         if (r) {
             for (i = 0; i < n; i++) {
-                r = waveOutOpen(&g_wave_out, i, &f, (DWORD)g_hwnd, 0, CALLBACK_WINDOW);
+                r = waveOutOpen(&g_wave_out, i, &f, (ADDR)g_hwnd, 0, CALLBACK_WINDOW);
                 if (!r)
                     break;
             }

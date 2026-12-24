@@ -50,15 +50,15 @@
 
 extern int g_sys_words_y[];
 extern int g_notice_y;
-extern int g_really_title[];
+extern ADDR g_really_title[];
 extern int g_really_title_y[];
-extern int g_really_words[];
+extern ADDR g_really_words[];
 extern int g_really_words_y[];
-static int g_sys_at;
+LOCAL int g_sys_at;
 static int g_sys_shown;
 static int g_notice_shown;
 static Layer g_notice_pic;
-static int g_really_at;
+LOCAL int g_really_at;
 static int g_really_mx;
 static int g_really_my;
 static Layer g_really_lit[2];
@@ -90,8 +90,8 @@ extern int g_skip_read;
 int cg_keep(int n);
 int slots_run(int kind, int unused);
 void tint_next(int on);
-void notice(int text);
-int really(int text);
+void notice(ADDR text);
+int really(ADDR text);
 void notice_clear(void);
 void notice_free(void);
 void notice_draw(void);
@@ -331,19 +331,19 @@ int sys_menu(int in_scene)
             g_sys_shown = 0;
             switch (cg_keep(1)) {
             case 0:
-                notice((int)g_cg_kept_new);
+                notice((ADDR)g_cg_kept_new);
                 break;
             case 1:
-                notice((int)g_cg_kept_before);
+                notice((ADDR)g_cg_kept_before);
                 break;
             case 2:
-                notice((int)g_cg_kept_full);
+                notice((ADDR)g_cg_kept_full);
                 break;
             }
             continue;
         case 5:
             g_sys_shown = 0;
-            if (really((int)g_sys_to_title)) {
+            if (really((ADDR)g_sys_to_title)) {
                 g_scene_left = 1;
                 return 1;
             }
@@ -382,7 +382,7 @@ void notice_free(void)
 }
 
 // FUNCTION 0x419FE0
-void notice_make(int a1)
+void notice_make(ADDR a1)
 {
     int n;
 
@@ -401,7 +401,7 @@ void notice_draw(void)
 }
 
 // FUNCTION 0x41A070
-void notice(int a1)
+void notice(ADDR a1)
 {
     notice_clear();
     notice_make(a1);
@@ -433,7 +433,7 @@ void really_free(void)
 }
 
 // FUNCTION 0x41A160
-void really_make(int a1)
+void really_make(ADDR a1)
 {
     int i, k, n, m, c;
 
@@ -583,7 +583,7 @@ int really_wait(void)
 }
 
 // FUNCTION 0x41A5F0
-int really(int a1)
+int really(ADDR a1)
 {
     int n;
 

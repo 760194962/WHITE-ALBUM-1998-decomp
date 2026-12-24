@@ -41,7 +41,7 @@ extern int g_hp_x1[], g_hp_x2[];
 void state_update(void);
 static int g_status_date_x;
 static int g_status_date_y;
-static int g_status_hp_mem;
+static ADDR g_status_hp_mem;
 static int g_status_mark_n;
 static int g_status_mark_pic;
 static int g_status_mark_at;
@@ -60,7 +60,7 @@ static Data g_status_body, g_status_mark, g_status_figure;
 static DWORD g_status_timer;
 
 void state_free(void);
-void state_date(int a1);
+void state_date(ADDR a1);
 void state_slide(int on, int now);
 // SYMBOL 0x471360 g_game
 // SYMBOL 0x442AD0 g_figure_steps_n
@@ -136,7 +136,7 @@ void state_free(void)
 }
 
 // FUNCTION 0x422FF0
-void state_date(int a1)
+void state_date(ADDR a1)
 {
     pict_load_n(a1, "wadat.pak", "n2dat%03d.grp", g_game.date.today, 0);
     ((int *)a1)[1] = 1;
@@ -269,7 +269,7 @@ void state_next_day(void)
     pict_free(&g_status_date);
     g_status_date_next.pattern = -1;
     g_status_date_next.under = -1;
-    mem_copy(&g_status_date, &g_status_date_next, 52);
+    mem_copy(&g_status_date, &g_status_date_next, sizeof(Pict));
     g_status_date_next.on = 0;
     g_status_date_next.mem = 0;
     g_status_date_next.data = 0;

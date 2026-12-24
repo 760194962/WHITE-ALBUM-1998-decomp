@@ -1,25 +1,29 @@
-# WHITE ALBUM (1998, PC) — static recompilation and port
+# WHITE ALBUM (1998, PC) — decompilation and port
 
-A static recompilation of Leaf's 1998 PC visual novel **WHITE ALBUM**
+A matching decompilation of Leaf's 1998 PC visual novel **WHITE ALBUM**
 (Ver.2.01) and a port of it to Windows, Linux and Nintendo Switch.
 
-## The program
+## The programs
 
-`white-album-recomp`: the whole of `WhiteAlb.exe` translated to C
-(`tools/re/lift.py`, `tools/re/recomp.sh` → `src/recomp/wa_exe.c`), running on
-a small Windows of SDL2 (`src/recomp/win32.c`) that answers its Win32 calls.
-Nothing of the game is rewritten: it draws, plays and saves as the exe does.
-Built for Windows, Linux and Nintendo Switch. `port/` holds the pieces it shares: the exe check, CD audio,
-sound and the font.
+`white-album` (`whitealbum-nx.nro` on the Switch): the game's own source, as
+`decomp/` has it, compiled for today's machines. Visual C++ 5.0 builds the exe of
+1998 from the same files, byte for byte. Here it runs on a small Windows of SDL2
+(`src/port/win32.c`) that answers its Win32 calls.
+
+`white-album-recomp`: the program that came before, and what the other one is
+compared with: `WhiteAlb.exe` translated to C instruction by instruction
+(`tools/re/lift.py`, `tools/re/recomp.sh` → `src/recomp/wa_exe.c`). Given the same
+keys on the same clock, both draw the same pictures. Windows and Linux only.
+
+`port/` holds the pieces they share: CD audio, sound and the font.
 
 ## Legal and asset policy
 
-The repository contains **no** game data. At run time the program checks the
-user's own Ver.2.01 `WhiteAlb.exe` (SHA-1
-`4041676dc83a9ce40d57c11a57126617e6540b38`, or the `_inmm` variant with `.data`
-SHA-1 `2aa4d659211c1ff993e9475dc2ed01716c451d05`) and read it, the `WA*.pak`
-archives and the CD audio (disc image as BIN+CUE, or a `music/` folder) from the
-game directory. The disc as sold is Ver.1.00: apply Leaf's official patches
+The repository contains **no** game data. At run time the programs read the user's
+own `WA*.pak` archives and CD audio (disc image as BIN+CUE, or a `music/` folder)
+from the game directory. `white-album-recomp` also needs `WhiteAlb.exe` Ver.2.01
+(SHA-1 `4041676dc83a9ce40d57c11a57126617e6540b38`, or the `_inmm` variant with `.data`
+SHA-1 `2aa4d659211c1ff993e9475dc2ed01716c451d05`). The disc as sold is Ver.1.00: apply Leaf's official patches
 `wa_201pg.exe` and `wa_201dt.exe` first; Ver.1.00 is refused.
 
 ## Building
@@ -46,14 +50,14 @@ make -f Makefile.switch -j$(nproc)
 ## Running
 
 ```bash
-white-album-recomp --dir "<game directory>" [--save <dir>] [--scale <n>]
+white-album --dir "<game directory>" [--save <dir>] [--scale <n>]
 ```
 
 It writes its saves and settings to `--save` (default
 `wa-save`), never into the game directory. On the Switch the game files go in
 `sdmc:/switch/whitealbum-nx` and saves in its `save` folder.
 
-### The recomp's own menus (`src/recomp/overlay.c`)
+### The port's own menus (`src/port/overlay.c`)
 
 Drawn over the game; while one is open the game hears no keys.
 
@@ -64,9 +68,12 @@ Drawn over the game; while one is open the game hears no keys.
   scaling (smooth, sharp, integer), fullscreen, and the controls: OK, cancel,
   right click, hold to skip and auto-read, each on a key and a pad button.
   Saved in `<save>/recomp.cfg`.
-- **F9 / pad ZL+ZR+Start (Plus): debug** — day, EVE/BLK/MES, music track and weather of the
-  running game; force skip (unread text too); weather now (the exe's own
-  snow, rain and heavy snow); HP and karma.
+- **F9 / pad ZL+ZR+Start (Plus): debug menu** (`src/port/debug.c`) — the makers left the
+  names of their debug menu in the exe's resources (`MENU_DEBUG` in `decomp/game.rc`),
+  but not the code behind it. This one has their pages, filled with what the game
+  keeps under those names: go to a scene of any script or to any day, the week's
+  plan, the hero, topics, love points, each heroine's flags; and force skip
+  (unread text too) and the weather.
 
 Default keys: Enter OK, Esc cancel, Backspace right click, left Ctrl hold to
 skip, A auto-read. Skip and auto-read press OK for you while the game waits
@@ -79,8 +86,8 @@ OK, cancel, a mouse button or hold to skip also cuts the Leaf logo short.
 
 ## Decompilation
 
-`decomp/` holds all of the exe's functions rewritten as readable C. Visual C++ 5.0 builds the same exe from it, byte for byte.
-The port does not use it. See [decomp/README.md](decomp/README.md).
+`decomp/` holds all of the exe's functions as readable C. Visual C++ 5.0 builds the same exe from it, byte for byte.
+See [decomp/README.md](decomp/README.md).
 
 ## Documentation
 - [WhiteAlb.exe Ver.2.01: what the port works from](docs/exe-analysis.md)

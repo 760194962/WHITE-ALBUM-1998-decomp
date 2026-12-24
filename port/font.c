@@ -349,6 +349,28 @@ int wa_font_glyph(uint16_t sjis, int size, WaGlyph *out) {
     return -1;
 }
 
+void wa_text_from_utf8(char *out, int n, const char *s) {
+    static uint16_t *back;                  /* character -> code, made at the first use */
+    char *end = out + n - 2;
+    if (!back && (back = (uint16_t *)calloc(65536, sizeof *back)))
+        for (int hi = 0xFC; hi >= 0x81; hi--)
+            for (int lo = 0xFC; lo >= 0x40 && !(hi >= 0xA0 && hi < 0xE0); lo--) {
+                uint16_t c = lo == 0x7F ? 0 : sjis_to_ucs2((uint8_t)hi, (uint8_t)lo);
+                if (c) back[c] = (uint16_t)(hi << 8 | lo);
+            }
+    while (*s && out < end) {
+        uint32_t c = (uint8_t)*s++;
+        int more = c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+        if (more) c &= more == 2 ? 0x0F : 0x1F;
+        while (more-- && *s) c = c << 6 | ((uint8_t)*s++ & 0x3F);
+        if (c < 0x80) *out++ = (char)c;
+        else if (c >= 0xFF61 && c <= 0xFF9F) *out++ = (char)(c - 0xFF61 + 0xA1);
+        else if (back && c < 65536 && back[c]) { *out++ = (char)(back[c] >> 8); *out++ = (char)back[c]; }
+        else *out++ = '?';
+    }
+    *out = 0;
+}
+
 static const uint8_t *next_sjis(const uint8_t *p, uint16_t *code, int *wide) {
     if (p[0] >= 0x81 && p[0] != 0xA0 && (p[0] < 0xA1 || p[0] > 0xDF) && p[0] < 0xFD && p[1]) {
         *code = (uint16_t)((p[0] << 8) | p[1]);

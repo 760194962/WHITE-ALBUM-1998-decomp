@@ -18,7 +18,7 @@
 // SYMBOL 0x4684F8 g_scene_left
 // SYMBOL 0x4747A4 g_answer_shown
 
-static int g_answer_at;
+LOCAL int g_answer_at;
 extern int g_panels_on;
 extern int g_frame_whole;
 extern int g_scene_left;

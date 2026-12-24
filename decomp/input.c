@@ -300,6 +300,9 @@ void line_draw(int x0, int y0, int x1, int y1, BYTE colour)
             *p = colour;
             return;
         }
+#ifdef WA_C
+        memset(sx < 0 ? p - w : p, colour, w + 1);
+#else
         __asm {
             pushf
             cld
@@ -336,9 +339,17 @@ void line_draw(int x0, int y0, int x1, int y1, BYTE colour)
         filled:
             popf
         }
+#endif
         return;
     }
     if (w == 0) {
+#ifdef WA_C
+        {
+            int i;
+
+            for (i = 0; i <= h; i++, p -= sy) *p = colour;
+        }
+#else
         __asm {
             mov  esi, p
             mov  al, colour
@@ -350,12 +361,28 @@ void line_draw(int x0, int y0, int x1, int y1, BYTE colour)
             sub  esi, ebx
             loop down
         }
+#endif
         return;
     }
     if (w > h) {
         e = -w;
         e1 = h * 2;
         e2 = w * 2;
+#ifdef WA_C
+        {
+            int i;
+
+            for (i = 0; i <= w; i++) {
+                *p = colour;
+                p += sx;
+                e += e1;
+                if (e >= 0) {
+                    p -= sy;
+                    e -= e2;
+                }
+            }
+        }
+#else
         __asm {
             mov  esi, p
             mov  al, colour
@@ -375,11 +402,27 @@ void line_draw(int x0, int y0, int x1, int y1, BYTE colour)
         flat1:
             loop flat
         }
+#endif
         return;
     }
     e = -h;
     e1 = w * 2;
     e2 = h * 2;
+#ifdef WA_C
+    {
+        int i;
+
+        for (i = 0; i <= h; i++) {
+            *p = colour;
+            p -= sy;
+            e += e1;
+            if (e >= 0) {
+                p += sx;
+                e -= e2;
+            }
+        }
+    }
+#else
     __asm {
         mov  esi, p
         mov  al, colour
@@ -399,6 +442,7 @@ void line_draw(int x0, int y0, int x1, int y1, BYTE colour)
     steep1:
         loop steep
     }
+#endif
 }
 
 /* Outline of a rectangle */
@@ -452,6 +496,17 @@ void line_pattern(int x0, int y, int x1, BYTE colour, BYTE *pattern)
         return;
     }
     w = x1 - x0;
+#ifdef WA_C
+    for (; w >= 0; w--) {               /* from right to left the original writes until it crashes */
+        if (*pattern) *p = colour;
+        p++;
+        pattern++;
+        if (++ox == 16) {
+            ox = 0;
+            pattern -= 16;
+        }
+    }
+#else
     __asm {
         mov  edi, p
         mov  ecx, w
@@ -479,6 +534,7 @@ void line_pattern(int x0, int y, int x1, BYTE colour, BYTE *pattern)
     inside:
         loop next
     }
+#endif
 }
 
 // FUNCTION 0x433370
@@ -533,6 +589,13 @@ void line_tone(int x0, int y0, int x1, int y1, BYTE *tone)
         return;
     }
     if (w == 0) {
+#ifdef WA_C
+        {
+            int i;
+
+            for (i = 0; i <= h; i++, p -= sy) *p = tone[*p];
+        }
+#else
         __asm {
             mov  esi, p
             mov  ebx, tone
@@ -550,12 +613,28 @@ void line_tone(int x0, int y0, int x1, int y1, BYTE *tone)
             jmp  down
         downend:
         }
+#endif
         return;
     }
     if (w > h) {
         e = -w;
         e1 = h * 2;
         e2 = w * 2;
+#ifdef WA_C
+        {
+            int i;
+
+            for (i = 0; i <= w; i++) {
+                *p = tone[*p];
+                p += sx;
+                e += e1;
+                if (e >= 0) {
+                    p -= sy;
+                    e -= e2;
+                }
+            }
+        }
+#else
         __asm {
             mov  esi, p
             mov  ebx, tone
@@ -577,11 +656,27 @@ void line_tone(int x0, int y0, int x1, int y1, BYTE *tone)
         flat1:
             loop flat
         }
+#endif
         return;
     }
     e = -h;
     e1 = w * 2;
     e2 = h * 2;
+#ifdef WA_C
+    {
+        int i;
+
+        for (i = 0; i <= h; i++) {
+            *p = tone[*p];
+            p -= sy;
+            e += e1;
+            if (e >= 0) {
+                p += sx;
+                e -= e2;
+            }
+        }
+    }
+#else
     __asm {
         mov  esi, p
         mov  ebx, tone
@@ -603,6 +698,7 @@ void line_tone(int x0, int y0, int x1, int y1, BYTE *tone)
     steep1:
         loop steep
     }
+#endif
 }
 
 /* The same by a table of 2 x 2 points for every colour. Right only for level lines, and

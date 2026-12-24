@@ -20,6 +20,7 @@ def main():
     ap.add_argument('--vc', default=os.environ.get('WA_VC'), required='WA_VC' not in os.environ)
     ap.add_argument('--only', help='text, sys, files, draw, pict, effect, frame, light, font, message, day, or part of a .pak name')
     ap.add_argument('--game', default=os.environ.get('WA_GAME'), required='WA_GAME' not in os.environ)
+    ap.add_argument('--c', action='store_true', help='the C beside the assembly (WA_C), which the port uses')
     a = ap.parse_args()
     exe = next(p for p in (os.path.join(a.game, n) for n in ('WhiteAlb.org', 'WhiteAlb.exe')) if os.path.exists(p))
     # files that are the same byte for byte in every function: match.py says all there is to say
@@ -27,7 +28,7 @@ def main():
             'script.c', 'stage.c', 'status.c', 'sysmenu.c', 'talk.c', 'topic.c', 'view.c', 'week.c', 'weekplan.c', 'wipe.c')
     src = [s for s in sorted(glob.glob(os.path.join(HERE, '*.c'))) if os.path.basename(s) not in same]
     with tempfile.TemporaryDirectory() as td:
-        cl = [os.path.join(a.vc, 'bin', 'CL.EXE'), '/nologo', '/W3', '/O2', '/DWA_CHECK']
+        cl = [os.path.join(a.vc, 'bin', 'CL.EXE'), '/nologo', '/W3', '/O2', '/DWA_CHECK'] + ['/DWA_C'] * a.c
         env = vc_env(a.vc)
         kinds = {'frame.c': ['/DWA_REAL'], 'check.c': ['/DWA_REAL'], 'tag.c': ['/DWA_TAGS'], 'day.c': ['/DWA_DAYS']}      # see wa.h
         rest = [s for s in src if os.path.basename(s) not in kinds]

@@ -61,10 +61,10 @@ typedef struct {            /* one of the eight */
 // SYMBOL 0x4684F4 g_frame_whole
 // SYMBOL 0x4684F8 g_scene_left
 
-void demo_keys(int, int, int, int, int, int, int);
+void demo_keys(ADDR, ADDR, ADDR, ADDR, ADDR, ADDR, ADDR);
 int sys_menu(int);
 static int g_topic_mark_at;
-static int g_topic_at;
+LOCAL int g_topic_at;
 static int g_topic_pressed;
 static int g_topic_shown;
 static int g_topic_open_at;

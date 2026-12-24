@@ -27,6 +27,9 @@ extern int n000, n001, n002, n003, n004, n005, n006, n007, n008, n009;    /* see
 // SYMBOL 0x468904 g_window_shown
 // SYMBOL 0x468920 g_chara
 
+#ifdef WA_PORT
+#define g_43f8b0 g_pal_hour          /* two names for one place */
+#endif
 extern int g_43f8b0[];
 void window_free(void);
 void talk_close(void);
@@ -219,7 +222,7 @@ void chara_change(int n, int ms, int wait)
             pict_free(&g_chara[0]);
             g_chara[1].pattern = -1;
             g_chara[1].under = -1;
-            mem_copy(&g_chara[0], &g_chara[1], 52);
+            mem_copy(&g_chara[0], &g_chara[1], sizeof(Pict));
             g_chara[1].mem = 0;
             g_chara[1].data = 0;
             frame_show(g_cx0, g_cy0, g_cx1, g_cy1, 1, 0);

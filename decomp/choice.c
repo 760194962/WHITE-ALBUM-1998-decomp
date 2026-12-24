@@ -32,10 +32,10 @@
 // SYMBOL 0x4684F8 g_scene_left
 // SYMBOL 0x468904 g_window_shown
 
-void demo_keys(int, int, int, int, int, int, int);
+void demo_keys(ADDR, ADDR, ADDR, ADDR, ADDR, ADDR, ADDR);
 int sys_menu(int);
-static int g_choice_at;
-static int g_pick_at;
+LOCAL int g_choice_at;
+LOCAL int g_pick_at;
 static TextBox g_pick_lit_box;
 static TextBox g_pick_plain_box;
 extern int g_panels_on;
@@ -220,7 +220,7 @@ int choice_key(int down, int on)
 }
 
 // FUNCTION 0x418B40
-int choice_wait_log(void)
+int choice_wait_log()
 {
     DWORD page;
     int paged, own, older, newer, held;
@@ -557,7 +557,7 @@ void pick_draw(void)
 }
 
 // FUNCTION 0x4194F0
-int pick_add(int a1, int a2)
+int pick_add(int a1, ADDR a2)
 {
     if (a1 == 0) pick_free_one(-1);
     layer_alloc(528, 24, &g_pick_lit[a1]);
@@ -566,7 +566,7 @@ int pick_add(int a1, int a2)
     layer_alloc(528, 24, &g_pick_plain[a1]);
     box_set(&g_pick_plain_box, a2, 0, 0, &g_pick_plain[a1], 0, 1);
     talk_text(&g_pick_plain_box);
-    return (int)g_pick_lit_box.p - a2;
+    return (ADDR)g_pick_lit_box.p - a2;
 }
 
 // FUNCTION 0x419590
@@ -643,7 +643,7 @@ int pick_key(int down, int on)
 }
 
 // FUNCTION 0x419750
-int pick_wait(void)
+int pick_wait()
 {
     int i, now, old, x, y;
 

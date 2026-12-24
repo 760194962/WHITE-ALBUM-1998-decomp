@@ -16,7 +16,7 @@
 // SYMBOL 0x451278 g_script_at
 
 void mes_load(int, int);
-extern int g_script[];
+extern ADDR g_script[];
 extern HGLOBAL g_script_mem[];
 extern int *g_script_from;
 extern int *g_script_at;
@@ -48,7 +48,7 @@ void script_load(int slot, int n)
     script_free(slot);
     str_format(s, "n2eve%03d.eve", n);
     pak_load("waeve.pak", s, 1, &g_script_mem[slot], 0);
-    g_script[slot] = (int)GlobalLock(g_script_mem[slot]);
+    g_script[slot] = (ADDR)GlobalLock(g_script_mem[slot]);
     if (slot == 0) g_game.scene_kind = n;
 }
 
@@ -93,7 +93,7 @@ int script_push(void)
         g_game.stack_kind[g_game.stack_n] = g_game.scene_kind;
         g_game.stack_slot[g_game.stack_n] = g_game.script_slot;
         g_game.stack_scene[g_game.stack_n] = g_game.scene;
-        g_game.stack_pos[g_game.stack_n] = (DWORD)((int)g_script_at - g_script[g_game.script_slot]) >> 2;
+        g_game.stack_pos[g_game.stack_n] = (DWORD)((ADDR)g_script_at - g_script[g_game.script_slot]) >> 2;
         g_game.stack_mes[g_game.stack_n] = g_game.mes_id;
         g_game.stack_n++;
         return 0;

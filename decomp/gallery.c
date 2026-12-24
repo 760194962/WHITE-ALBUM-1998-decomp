@@ -42,7 +42,6 @@
 // SYMBOL 0x43D6F0 g_album_words_x
 // SYMBOL 0x43D718 g_album_words_y
 // SYMBOL 0x43D740 g_album_grid
-// SYMBOL 0x43D75C g_album_grid_row3
 // SYMBOL 0x43D790 g_album_grid_x
 // SYMBOL 0x43D7B8 g_album_grid_y
 // SYMBOL 0x43F8B0 g_pal_hour
@@ -114,40 +113,39 @@
 // SYMBOL 0x47133C g_view_x
 
 void cg_sort(int, int);
-void chara_load_to(int, int);
+void chara_load_to(ADDR, int);
 extern int g_cg_who_total[];
 extern int g_cg_who_h[];
 extern int g_cg_who_e[];
 extern int g_cg_who_b[];
-extern int g_menu_title[];
+extern ADDR g_menu_title[];
 extern int g_menu_title_y[];
-extern int g_menu_words[];
+extern ADDR g_menu_words[];
 extern int g_menu_words_y[];
-extern int g_ask_title[];
+extern ADDR g_ask_title[];
 extern int g_ask_title_y[];
-extern int g_ask_words[];
+extern ADDR g_ask_words[];
 extern int g_ask_words_y[];
-extern int g_order_title[];
+extern ADDR g_order_title[];
 extern int g_order_title_y[];
-extern int g_order_words[];
+extern ADDR g_order_words[];
 extern int g_order_words_y[];
 extern int g_note_y;
-extern int g_rates_words[];
+extern ADDR g_rates_words[];
 extern int g_rates_y[];
-extern int g_album_labels[];
+extern ADDR g_album_labels[];
 extern int g_album_labels_x[];
 extern int g_album_labels_y[];
-extern int g_album_who[];
-extern int g_album_kinds[];
-extern int g_album_words[];
+extern ADDR g_album_who[];
+extern ADDR g_album_kinds[];
+extern ADDR g_album_words[];
 extern int g_album_words_x[];
 extern int g_album_words_y[];
-extern int g_album_grid_row3;
 static int g_gal_shown;
 static Pict g_gal_chara;
 static Pict g_gal_pict;
 static Layer g_gal_caption;
-static int g_menu_at;
+LOCAL int g_menu_at;
 static int g_menu_mx;
 static int g_menu_my;
 static Layer g_menu_lit[5];
@@ -158,7 +156,7 @@ static int g_menu_x0;
 static int g_menu_x1;
 static Layer g_menu_title_pic[1];
 static int g_menu_drawn;
-static int g_ask_at;
+LOCAL int g_ask_at;
 static int g_ask_mx;
 static int g_ask_my;
 static Layer g_ask_lit[2];
@@ -168,7 +166,7 @@ static int g_ask_now;
 static Layer g_ask_title_pic[1];
 static Layer g_ask_line;
 static int g_ask_drawn;
-static int g_order_at;
+LOCAL int g_order_at;
 static int g_order_mx;
 static int g_order_my;
 static Layer g_order_lit[7];
@@ -187,7 +185,7 @@ static Layer g_rates_words_pics[10];
 static Layer g_album_date_pic;
 static int g_album_row;
 static int g_album_col;
-static int g_album_at;
+LOCAL int g_album_at;
 static int g_album_mx;
 static int g_album_my;
 static Layer g_album_number_pic;
@@ -238,7 +236,7 @@ void menu_run(void);
 void ask_clear(void);
 void ask_free(void);
 void ask_draw(void);
-int ask_run(int a1);
+int ask_run(ADDR a1);
 void order_clear(void);
 void order_free(void);
 void order_draw(void);
@@ -246,7 +244,7 @@ void order_run(void);
 void note_clear(void);
 void note_free(void);
 void note_draw(void);
-void note_run(int n);
+void note_run(ADDR n);
 void rates_clear(void);
 void rates_free(void);
 void rates_draw(void);
@@ -361,7 +359,7 @@ void gal_back(int a1)
 }
 
 // FUNCTION 0x401750
-void gal_show(int a1, int a2)
+void gal_show(ADDR a1, int a2)
 {
     switch (a2) {
     case 2:
@@ -1129,7 +1127,7 @@ void ask_free(void)
 }
 
 // FUNCTION 0x402DD0
-void ask_make(int a1)
+void ask_make(ADDR a1)
 {
     int i, k, n, m, c;
 
@@ -1273,7 +1271,7 @@ int ask_wait(void)
 }
 
 // FUNCTION 0x403260
-int ask_run(int a1)
+int ask_run(ADDR a1)
 {
     int n;
 
@@ -1485,7 +1483,7 @@ void note_free(void)
 }
 
 // FUNCTION 0x403850
-void note_make(int a1)
+void note_make(ADDR a1)
 {
     int n;
 
@@ -1521,7 +1519,7 @@ void note_wait(void)
 }
 
 // FUNCTION 0x403940
-void note_run(int n)
+void note_run(ADDR n)
 {
     note_clear();
     note_make(n);
@@ -1764,11 +1762,11 @@ void album_view(int n)
     if (g_cg_view) {
         if (n != 5 && n != 6) g_album_plain[6].on = 1;
         else g_album_lit[6].on = 1;
-        g_album_grid_row3 = 6;
+        g_album_grid[1][2] = 6;
     } else {
         if (n != 5 && n != 6) g_album_plain[5].on = 1;
         else g_album_lit[5].on = 1;
-        g_album_grid_row3 = 5;
+        g_album_grid[1][2] = 5;
     }
 }
 

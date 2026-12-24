@@ -19,11 +19,11 @@
 // SYMBOL 0x440348 g_days_promise_once
 // SYMBOL 0x440388 g_love_steps
 // SYMBOL 0x44B0C0 g_talk_steps
-// SYMBOL 0x44BD24 g_plan_text
+// SYMBOL 0x44BD48 g_week_notes
 
 void nothing(void);
 void view_change(int, int, int, int, int);
-int choice_add(int, int);
+int choice_add(int, ADDR);
 int choice_run_log(int);
 void state_next_day(void);
 void karma_add(int);
@@ -33,7 +33,7 @@ extern int g_promise_who[];
 extern int g_days_no_promise[];
 extern int g_days_promise_once[];
 extern int g_love_steps[];
-extern int g_plan_text[];
+extern ADDR g_week_notes[];
 extern int g_day_mday[];
 extern int g_day_month[];
 extern int g_day_wday[];
@@ -379,7 +379,7 @@ int promise_make(int who, int n, int kind, int day, int days)
     now = n + 9;
     old = g_game.plan[day];
     if (old >= 9) {
-        choice_add(0, g_plan_text[old]);
+        choice_add(0, g_week_notes[old - 9]);
         choice_add(1, "{s\227\134\222\350\202\360\225\317\215\130\202\267\202\351e}");
         choice_add(2, "{s\202\342\202\301\202\317\202\350\201\101\202\342\202\337\202\351e}");
         wait_ms(400, 0);
@@ -407,7 +407,7 @@ int plan_set(int a1, int a2, int a3)
     n = g_game.plan[a3];
     m = 1;
     if (n >= 9) {
-        choice_add(0, g_plan_text[n]);
+        choice_add(0, g_week_notes[n - 9]);
         choice_add(m, "{s\227\134\222\350\202\360\225\317\215\130\202\267\202\351e}");
         choice_add(2, "{s\202\342\202\301\202\317\202\350\201\101\202\342\202\337\202\351e}");
         wait_ms(400, 0);

@@ -99,10 +99,10 @@ void op_free(void)
 // FUNCTION 0x41D760
 void op_move(int a1, int a2)
 {
-    mem_copy(&g_op_changes[a1], &g_op_changes[a2], 28);
+    mem_copy(&g_op_changes[a1], &g_op_changes[a2], sizeof(Change));
     op_change_clear(a2);
     pict_free(&g_op_picts[a1]);
-    mem_copy(&g_op_picts[a1], &g_op_picts[a2], 52);
+    mem_copy(&g_op_picts[a1], &g_op_picts[a2], sizeof(Pict));
     pict_clear(&g_op_picts[a2]);
 }
 

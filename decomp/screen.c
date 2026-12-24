@@ -264,6 +264,9 @@ void screen_clear(void)
     c = (((((g_clear_colour << 8) | g_clear_colour) << 8) | g_clear_colour) << 8) | g_clear_colour;
     dst = g_screen;
     n = (g_screen_h * g_screen_w) >> 2;
+#ifdef WA_C
+    memset(dst, g_clear_colour, n * 4);
+#else
     __asm {
         pushf
         cld
@@ -273,6 +276,7 @@ void screen_clear(void)
         rep  stosd
         popf
     }
+#endif
 }
 
 /* Draws a picture: point ox, oy of it goes to x, y. 1: nothing to draw.
@@ -397,6 +401,141 @@ int pict_draw(BYTE *src, int w, int h, int ox, int oy, int x, int y, int mode, B
                 }
         }
     }
+#ifdef WA_C
+    pat_x = left & 15;
+    pat_y = top & 15;
+    odd_x = left & 1;
+    odd_y = (top & 1) << 1;
+    under8 = (BYTE)under;
+    fill8 = (BYTE)fill;
+#define ROWS        for (; rows > 0; rows--, dst -= g_screen_w, src += w, pat_y = (pat_y + 1) & 15, odd_y ^= 2)
+#define POINTS      for (d = 0; d < cols; d++)
+#define COVERED     pattern[pat_y * 16 + ((pat_x + d) & 15)]
+#define PATTERN     if (COVERED) { if (!under8) continue; dst[d] = under8; }
+#define ODD         (((odd_x + d) & 1) + odd_y)         /* place in 2 x 2 points */
+#define ODD_ON      (((odd_x + n++) & 1) + odd_y)       /* the same, but not begun anew with every line */
+    switch (how) {
+        int n;
+
+    case 0:     /* copy */
+        ROWS memcpy(dst, src, cols);
+        break;
+    case 1:     /* copy, 0 is transparent */
+        ROWS POINTS if (src[d]) dst[d] = src[d];
+        break;
+    case 2:     /* one colour; comes out as 0, whatever it is: "and" where "or" was meant */
+        ROWS memset(dst, 0, cols);
+        break;
+    case 3:     /* one colour in the shape of the picture */
+        ROWS POINTS if (src[d]) dst[d] = fill8;
+        break;
+    case 4:     /* picture, with colour "under" where the pattern is set */
+        ROWS POINTS
+            if (!COVERED) dst[d] = src[d];
+            else if (under8) dst[d] = under8;
+        break;
+    case 5:     /* the same, 0 is transparent */
+        ROWS POINTS
+            if (src[d]) {
+                if (!COVERED) dst[d] = src[d];
+                else if (under8) dst[d] = under8;
+            }
+        break;
+    case 6:     /* one colour, with the pattern */
+        ROWS POINTS {
+            PATTERN
+            if (fill8) dst[d] = fill8;
+        }
+        break;
+    case 7:     /* one colour in the shape of the picture, with the pattern */
+        ROWS POINTS {
+            PATTERN
+            if (src[d] && fill8) dst[d] = fill8;
+        }
+        break;
+    case 8:     /* the screen through a table */
+        ROWS POINTS dst[d] = table[dst[d]];
+        break;
+    case 9:     /* the same, with the pattern */
+        ROWS POINTS {
+            PATTERN
+            dst[d] = table[dst[d]];
+        }
+        break;
+    case 10:    /* the screen through a table, in the shape of the picture */
+        ROWS POINTS if (src[d]) dst[d] = table[dst[d]];
+        break;
+    case 11:    /* the same, with the pattern */
+        ROWS POINTS {
+            PATTERN
+            if (src[d]) dst[d] = table[dst[d]];
+        }
+        break;
+    case 12:    /* the screen through a table of 2 x 2 points for every colour */
+        ROWS POINTS dst[d] = table[dst[d] * 4 + ODD];
+        break;
+    case 13:    /* the same, with the pattern; the original crashes here */
+        ROWS POINTS {
+            PATTERN
+            dst[d] = table[dst[d] * 4 + ODD];
+        }
+        break;
+    case 14:    /* the same in the shape of the picture */
+        ROWS POINTS if (src[d]) dst[d] = table[dst[d] * 4 + ODD];
+        break;
+    case 15:    /* the same, with the pattern */
+        n = 0;
+        ROWS POINTS {
+            int odd = ODD_ON;
+
+            PATTERN
+            if (src[d]) dst[d] = table[dst[d] * 4 + odd];
+        }
+        break;
+    case 16:    /* picture and screen through a table of 256 x 256 */
+        ROWS POINTS dst[d] = table[src[d] * 256 + dst[d]];
+        break;
+    case 17:    /* the same, with the pattern */
+        ROWS POINTS {
+            PATTERN
+            dst[d] = table[src[d] * 256 + dst[d]];
+        }
+        break;
+    case 18:    /* the same, 0 is transparent and the table begins at 1 */
+        ROWS POINTS if (src[d]) dst[d] = table[(src[d] - 1) * 256 + dst[d]];
+        break;
+    case 19:    /* the same, with the pattern */
+        ROWS POINTS {
+            PATTERN
+            if (src[d]) dst[d] = table[(src[d] - 1) * 256 + dst[d]];
+        }
+        break;
+    case 20:    /* picture and screen through a table of 256 x 256 x 2 x 2 */
+        ROWS POINTS dst[d] = table[src[d] * 1024 + dst[d] * 4 + ODD];
+        break;
+    case 21:    /* the same, with the pattern */
+        n = 0;
+        ROWS POINTS {
+            int odd = ODD_ON;
+
+            PATTERN
+            dst[d] = table[src[d] * 1024 + dst[d] * 4 + odd];
+        }
+        break;
+    case 22:    /* the same, 0 is transparent and the table begins at 1 */
+        ROWS POINTS if (src[d]) dst[d] = table[(src[d] - 1) * 1024 + dst[d] * 4 + ODD];
+        break;
+    case 23:    /* the same, with the pattern */
+        n = 0;
+        ROWS POINTS {
+            int odd = ODD_ON;
+
+            PATTERN
+            if (src[d]) dst[d] = table[(src[d] - 1) * 1024 + dst[d] * 4 + odd];
+        }
+        break;
+    }
+#else
     switch (how) {
     case 0:     /* copy */
         __asm {
@@ -1588,6 +1727,7 @@ int pict_draw(BYTE *src, int w, int h, int ox, int oy, int x, int y, int mode, B
         }
         break;
     }
+#endif
     return 0;
 }
 
@@ -1610,6 +1750,74 @@ void back_free(void)
         g_back = 0;
     }
 }
+
+#ifdef WA_C
+/* One quarter of an enlarged picture, from the middle outwards: dx is 1 or -1, dy a line up or down.
+ * With blocks the points between are left out, else they are spread. */
+static void part_in(BYTE *src, BYTE *dst, int cols, int rows, int step_x, int step_y, int dx, int dy, int blocks)
+{
+    int i, sum_x, sum_y = 0, run_x, run_y = 0, left = rows;
+
+    for (; left > 0; left--, dst += dy) {
+        BYTE *s = src, *d = dst;
+
+        for (i = sum_x = run_x = 0; i < cols; i++, d += dx) {
+            *d = *s;
+            run_x++;
+            if ((sum_x += step_x) >= cols) {
+                sum_x -= cols;
+                s += blocks ? run_x * dx : dx;
+                run_x = 0;
+            }
+        }
+        run_y++;
+        if ((sum_y += step_y) >= rows) {
+            sum_y -= rows;
+            src += blocks ? run_y * dy : dy;
+            run_y = 0;
+        }
+    }
+}
+
+/* One quarter of a picture made smaller */
+static void part_out(BYTE *src, BYTE *dst, int cols, int rows, int step_x, int step_y, int dx, int dy)
+{
+    int i, sum_x, sum_y = 0, left = rows;
+
+    for (; left > 0; left--) {
+        BYTE *s = src, *d = dst;
+
+        for (i = cols, sum_x = 0; i > 0; i--, d += dx, s += dx) {
+            if (d >= g_screen && s >= g_back) *d = *s;      /* where it is too wide the original leaves the picture */
+            for (sum_x += step_x; sum_x >= cols; sum_x -= cols) {
+                s += dx;
+                i--;
+            }
+        }
+        dst += dy;
+        src += dy;
+        for (sum_y += step_y; sum_y >= rows; sum_y -= rows) {
+            src += dy;
+            left--;
+        }
+    }
+}
+
+/* Every line moved by its own number of points, black where nothing comes in */
+static void lines_move(BYTE *src, BYTE *dst, int *ofs)
+{
+    int i, n;
+
+    for (i = 0; i < 480; i++, src += 640, dst += 640)
+        if ((n = ofs[i]) >= 0) {
+            memset(dst, 0, n);
+            memcpy(dst + n, src, 640 - n);
+        } else {
+            memcpy(dst, src - n, 640 + n);
+            memset(dst + 640 + n, 0, -n);
+        }
+}
+#endif
 
 /* From here to screen_split: g_back goes to the screen in a changed form. */
 
@@ -1635,6 +1843,9 @@ void screen_zoom_in(UINT n, UINT x, UINT y)
             step_above = above - ((above * n) >> 8);
             dst = g_screen + y * g_screen_w + x;
             src = g_back + y * g_screen_w + x;
+#ifdef WA_C
+            part_in(src, dst, right, above, step_right, step_above, 1, g_screen_w, 0);
+#else
             __asm {         /* right and above */
                 mov  ecx, above
                 mov  esi, src
@@ -1678,6 +1889,10 @@ void screen_zoom_in(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row1
             }
+#endif
+#ifdef WA_C
+            part_in(src, dst, right, below, step_right, step_below, 1, -g_screen_w, 0);
+#else
             __asm {         /* right and below */
                 mov  ecx, below
                 mov  esi, src
@@ -1721,6 +1936,10 @@ void screen_zoom_in(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row2
             }
+#endif
+#ifdef WA_C
+            part_in(src, dst, left, above, step_left, step_above, -1, g_screen_w, 0);
+#else
             __asm {         /* left and above */
                 mov  ecx, above
                 mov  esi, src
@@ -1764,6 +1983,10 @@ void screen_zoom_in(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row3
             }
+#endif
+#ifdef WA_C
+            part_in(src, dst, left, below, step_left, step_below, -1, -g_screen_w, 0);
+#else
             __asm {         /* left and below */
                 mov  ecx, below
                 mov  esi, src
@@ -1807,6 +2030,7 @@ void screen_zoom_in(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row4
             }
+#endif
         }
     }
 }
@@ -1837,6 +2061,9 @@ void screen_zoom_out(UINT n, UINT x, UINT y)
             step_above = whole * above + ((above * n) >> 5);
             dst = g_screen + y * g_screen_w + x;
             src = g_back + y * g_screen_w + x;
+#ifdef WA_C
+            part_out(src, dst, right, above, step_right, step_above, 1, g_screen_w);
+#else
             __asm {         /* right and above */
                 mov  esi, src
                 mov  edi, dst
@@ -1898,6 +2125,10 @@ void screen_zoom_out(UINT n, UINT x, UINT y)
                 jmp  row1
             done1:
             }
+#endif
+#ifdef WA_C
+            part_out(src, dst, right, below, step_right, step_below, 1, -g_screen_w);
+#else
             __asm {         /* right and below */
                 mov  esi, src
                 mov  edi, dst
@@ -1959,6 +2190,10 @@ void screen_zoom_out(UINT n, UINT x, UINT y)
                 jmp  row2
             done2:
             }
+#endif
+#ifdef WA_C
+            part_out(src, dst, left, above, step_left, step_above, -1, g_screen_w);
+#else
             __asm {         /* left and above */
                 mov  esi, src
                 mov  edi, dst
@@ -2020,6 +2255,10 @@ void screen_zoom_out(UINT n, UINT x, UINT y)
                 jmp  row3
             done3:
             }
+#endif
+#ifdef WA_C
+            part_out(src, dst, right, below, step_right, step_below, -1, -g_screen_w);
+#else
             __asm {         /* left and below */
                 mov  esi, src
                 mov  edi, dst
@@ -2081,6 +2320,7 @@ void screen_zoom_out(UINT n, UINT x, UINT y)
                 jmp  row4
             done4:
             }
+#endif
         }
     }
 }
@@ -2107,6 +2347,9 @@ void screen_mosaic(UINT n, UINT x, UINT y)
             step_above = above - ((above * n) >> 8);
             dst = g_screen + y * g_screen_w + x;
             src = g_back + y * g_screen_w + x;
+#ifdef WA_C
+            part_in(src, dst, right, above, step_right, step_above, 1, g_screen_w, 1);
+#else
             __asm {         /* right and above */
                 mov  ecx, above
                 mov  esi, src
@@ -2159,6 +2402,10 @@ void screen_mosaic(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row1
             }
+#endif
+#ifdef WA_C
+            part_in(src, dst, right, below, step_right, step_below, 1, -g_screen_w, 1);
+#else
             __asm {         /* right and below */
                 mov  ecx, below
                 mov  esi, src
@@ -2211,6 +2458,10 @@ void screen_mosaic(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row2
             }
+#endif
+#ifdef WA_C
+            part_in(src, dst, left, above, step_left, step_above, -1, g_screen_w, 1);
+#else
             __asm {         /* left and above */
                 mov  ecx, above
                 mov  esi, src
@@ -2263,6 +2514,10 @@ void screen_mosaic(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row3
             }
+#endif
+#ifdef WA_C
+            part_in(src, dst, left, below, step_left, step_below, -1, -g_screen_w, 1);
+#else
             __asm {         /* left and below */
                 mov  ecx, below
                 mov  esi, src
@@ -2315,6 +2570,7 @@ void screen_mosaic(UINT n, UINT x, UINT y)
                 pop  ecx
                 loop row4
             }
+#endif
         }
     }
 }
@@ -2352,6 +2608,13 @@ void screen_shift(int x, int y)
             sy = -y < 0 ? -(-y) : 0;
             dst = g_screen + dy0 * g_screen_w + dx0;
             src = g_back + sy * g_screen_w + sx;
+#ifdef WA_C
+            for (; rows > 0; rows--) {
+                memcpy(dst, src, cols);
+                dst += g_screen_w;
+                src += g_screen_w;
+            }
+#else
             __asm {
                 pushf
                 cld
@@ -2383,6 +2646,7 @@ void screen_shift(int x, int y)
             done:
                 popf
             }
+#endif
         } else
             screen_clear();
     }
@@ -2420,6 +2684,9 @@ void screen_wave(UINT n, UINT waves, int t)
         }
         dst = g_screen;
         src = g_back;
+#ifdef WA_C
+        lines_move(src, dst, ofs);
+#else
         __asm {
                 pushf
                 cld
@@ -2492,6 +2759,7 @@ void screen_wave(UINT n, UINT waves, int t)
                 loop row
                 popf
         }
+#endif
     }
 }
 
@@ -2512,6 +2780,9 @@ void screen_split(UINT n)
         }
         dst = g_screen;
         src = g_back;
+#ifdef WA_C
+        lines_move(src, dst, ofs);
+#else
         __asm {
                 pushf
                 cld
@@ -2584,5 +2855,6 @@ void screen_split(UINT n)
                 loop row
                 popf
         }
+#endif
     }
 }

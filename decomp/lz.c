@@ -31,6 +31,40 @@ int lz_unpack(BYTE *src, HGLOBAL *out)
     dst = GlobalLock(mem);
     filled = 0;
     pos = 0;
+#ifdef WA_C
+    do {
+        if (bit == 8) {                         /* next flag byte */
+            bit = 0;
+            flags = *p++;
+            left--;
+        }
+        if (flags & g_lz_bits[bit]) {           /* one byte, to the output and the ring */
+            g_lz_ring[pos] = *dst++ = *p++;
+            left--;
+            pos = (pos + 1) & 0x7ff;
+            if (filled < 0x800) filled++;
+        } else {
+            int from = (p[0] | p[1] << 8) >> 4, n = (p[0] & 15) + 3, i;
+
+            p += 2;
+            left -= 2;
+            if (n == 18) {
+                n = *p++ + 18;
+                left--;
+            }
+            for (i = 0; i < n; i++) {
+                dst[i] = g_lz_ring[from];
+                if (++from >= filled) from = 0;
+            }
+            for (i = 0; i < n; i++) {           /* now the copied bytes enter the ring */
+                g_lz_ring[pos] = *dst++;
+                pos = (pos + 1) & 0x7ff;
+                if (filled < 0x800) filled++;
+            }
+        }
+        bit++;
+    } while (left);
+#else
     __asm {
         mov  esi, p
         mov  edi, dst
@@ -138,6 +172,7 @@ int lz_unpack(BYTE *src, HGLOBAL *out)
         cmp  left, 0
         jne  item
     }
+#endif
     GlobalUnlock(mem);
     *out = mem;
     return size;

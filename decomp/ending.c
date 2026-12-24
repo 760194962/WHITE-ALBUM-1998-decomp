@@ -79,7 +79,7 @@ extern int g_cast_4;
 extern int g_cast_5;
 extern int g_cast_6;
 extern int g_cast_words;
-extern int g_staff_all[];
+extern ADDR g_staff_all[];
 extern int g_run_ms[];
 static int g_cast_last;
 extern int g_cast_moved;
@@ -120,7 +120,7 @@ extern int g_chara_x[][10];
 extern int g_dress[][4];
 extern int g_pal_hour[];
 extern HGLOBAL g_cast_mems[];
-static int g_cast_pals[10];
+static ADDR g_cast_pals[10];
 static Pict g_cast[10];
 static int g_cast_who[10];
 static int g_cast_ids[10];
@@ -130,7 +130,7 @@ static DWORD g_staff_timers[100];
 static Pict g_words[20];
 static int g_words_state[20];
 static DWORD g_words_timers[20];
-extern int g_script[];
+extern ADDR g_script[];
 extern HGLOBAL g_script_mem[];
 extern int *g_script_from;
 extern int *g_script_at;
@@ -184,7 +184,7 @@ void end_free(void)
 }
 
 // FUNCTION 0x406ED0
-void end_step(int a1, int a2, int a3, int a4)
+void end_step(ADDR a1, int a2, int a3, int a4)
 {
     if (g_end_on) {
         if (cast_step()) {
@@ -316,8 +316,8 @@ void cast_clear(void)
 {
     g_cast_moves = 0;
     pict_clear_n(&g_cast[0], 10);
-    memset(&g_cast_pals, 0, 40);
-    memset(&g_cast_mems, 0, 40);
+    memset(&g_cast_pals, 0, sizeof g_cast_pals);
+    memset(&g_cast_mems, 0, 10 * sizeof(HGLOBAL));
     g_cast_last = -1;
     g_cast_now = -1;
 }
@@ -360,7 +360,7 @@ void cast_load(int slot, int n)
                 str_format(s, "n2ch%04d.grp", n);
                 name_set_ext(s, "c16");
                 pal_load_raw("wach.pak", s, &g_cast_mems[slot]);
-                g_cast_pals[slot] = (int)GlobalLock(g_cast_mems[slot]);
+                g_cast_pals[slot] = (ADDR)GlobalLock(g_cast_mems[slot]);
                 pal_changed(0);
             }
         }

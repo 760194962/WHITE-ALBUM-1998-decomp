@@ -38,13 +38,13 @@
 // SYMBOL 0x454A88 g_tunes_music_pics
 // SYMBOL 0x454D28 g_tunes_drawn
 
-extern int g_tunes_titles[];
+extern ADDR g_tunes_titles[];
 extern int g_tunes_titles_y[];
-extern int g_tunes_labels[];
-extern int g_tunes_lyrics[];
-extern int g_tunes_music[];
-extern int g_tunes_names[];
-extern int g_tunes_words[];
+extern ADDR g_tunes_labels[];
+extern ADDR g_tunes_lyrics[];
+extern ADDR g_tunes_music[];
+extern ADDR g_tunes_names[];
+extern ADDR g_tunes_words[];
 extern int g_tunes_x[];
 extern int g_tunes_y[];
 extern int g_tunes_grid_x[];
@@ -55,7 +55,7 @@ static int g_tunes_row;
 static int g_tunes_col;
 static int g_tunes_playing;
 static Layer g_tunes_lyrics_pics[24];
-static int g_tunes_at;
+LOCAL int g_tunes_at;
 static int g_tunes_mx;
 static int g_tunes_my;
 static int g_tunes_shown;

@@ -1,11 +1,15 @@
 # WhiteAlb.exe in C, by hand
 
-The program itself runs on the exe translated instruction by instruction
-(`src/recomp/wa_exe.c`). This folder is something else: the same functions written as
-readable C, with names, one group at a time. Nothing here is used by the port.
+The functions of the exe written as readable C, with names. It is a matching decompilation:
+Visual C++ 5.0, the compiler of 1998, turns it into the same bytes as in the exe.
 
-The aim is a matching decompilation: C that Visual C++ 5.0, the compiler of 1998,
-turns into the same bytes as in the exe.
+The port (`src/port`) is built from the same files with gcc for 64-bit machines, with
+`WA_PORT` and `WA_C` defined. Where the two need something different it stands side by side:
+
+- `ADDR` is a number that also holds an address: `int` for Visual C++, `intptr_t` for the port;
+- `#ifdef WA_C`: the C of a function that the exe has in assembly language;
+- `#ifdef WA_PORT`: places where the exe reads past the end of a table and gets what happens to
+  lie next to it. The table is longer there, or lies with its neighbours (`src/port/vars.c`).
 
 | File | Functions | Contents |
 |---|---|---|

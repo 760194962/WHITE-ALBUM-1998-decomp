@@ -55,19 +55,19 @@ typedef struct {
 // SYMBOL 0x472ADC g_slot_answer
 // SYMBOL 0x474394 g_slot_chosen
 
-void notice(int);
+void notice(ADDR);
 void sure_draw(void);
 extern int g_save_slots_y[];
-extern int g_sure_titles[];
-extern int g_sure_none;
-extern int g_sure_asks[];
-extern int g_sure_words[];
+extern ADDR g_sure_titles[];
+extern ADDR g_sure_none;
+extern ADDR g_sure_asks[];
+extern ADDR g_sure_words[];
 extern int g_sure_words_y[];
-static int g_slots_at;
+LOCAL int g_slots_at;
 static int g_slots_kind;
 static Pict g_slots_pict;
 static int g_slots_shown;
-static int g_sure_at;
+LOCAL int g_sure_at;
 static int g_sure_mx;
 static int g_sure_my;
 static Layer g_sure_lit[2];
@@ -107,7 +107,7 @@ extern int g_save_rows_y[5];
 
 void sure_clear(void);
 void sure_free(void);
-int sure_run(int a1, int a2, int a3);
+int sure_run(int a1, int a2, ADDR a3);
 
 // FUNCTION 0x411AC0
 void slots_clear(void)
@@ -493,7 +493,7 @@ void sure_free(void)
 }
 
 // FUNCTION 0x4127D0
-void sure_make(int a1, int a2, int a3)
+void sure_make(int a1, int a2, ADDR a3)
 {
     int w;
     char n[100];
@@ -673,7 +673,7 @@ int sure_wait(void)
 }
 
 // FUNCTION 0x412E80
-int sure_run(int a1, int a2, int a3)
+int sure_run(int a1, int a2, ADDR a3)
 {
     int n;
 

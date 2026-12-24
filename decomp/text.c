@@ -12,7 +12,14 @@
 // SYMBOL 0x4444A0 g_digits_wide
 
 LOCAL char g_fmt_digits[12];     /* digits of the number being printed, lowest first */
+#ifdef WA_PORT
+#include <stdarg.h>
+static va_list g_fmt_arg;
+#define NEXT_INT    va_arg(g_fmt_arg, int)
+#define NEXT_TEXT   va_arg(g_fmt_arg, BYTE *)
+#else
 LOCAL int *g_fmt_arg;          /* next argument */
+#endif
 LOCAL int  g_fmt_len;          /* written so far */
 LOCAL int  g_fmt_pos;          /* read so far */
 LOCAL int  g_fmt_kana;         /* half-width kana: 0 as it is, 1 katakana, 2 hiragana */
@@ -37,7 +44,11 @@ void str_format(char *out, BYTE *fmt, ...)
     int c;
 
     g_fmt_kana = 0;
+#ifdef WA_PORT
+    va_start(g_fmt_arg, fmt);
+#else
     g_fmt_arg = (int *)&out + 2;
+#endif
     g_fmt_pos = 0;
     g_fmt_len = 0;
     while (1) {
@@ -93,12 +104,20 @@ void fmt_arg(char *out, BYTE *fmt)
         if (c > 0x60)
             c -= 0x20;
         if (c == 'C') {
+#ifdef WA_PORT
+            out[g_fmt_len++] = (char)NEXT_INT;
+#else
             out[g_fmt_len++] = *(char *)g_fmt_arg++;
+#endif
             return;
         }
         if (c == 'S') {
+#ifdef WA_PORT
+            fmt_string(out, NEXT_TEXT, width, flags);
+#else
             fmt_string(out, *(BYTE **)g_fmt_arg, width, flags);
             g_fmt_arg++;
+#endif
             return;
         }
         if (c == '!')
@@ -118,7 +137,11 @@ void fmt_arg(char *out, BYTE *fmt)
             g_fmt_pos--;
         } else if (c == 'D' || c == 'X') {
             base = c == 'D' ? 10 : 16;
+#ifdef WA_PORT
+            v = NEXT_INT;
+#else
             v = *g_fmt_arg;
+#endif
             count = 0;
             while (1) {
                 q = v / base;
@@ -128,7 +151,9 @@ void fmt_arg(char *out, BYTE *fmt)
                 v = q;
             }
             fmt_number(out, count, width, flags);
+#ifndef WA_PORT
             g_fmt_arg++;
+#endif
             return;
         }
     }

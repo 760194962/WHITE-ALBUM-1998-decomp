@@ -384,6 +384,9 @@ void layer_clear(Layer *l)
         rest = n & 3;
         n >>= 2;
         p += 4;
+#ifdef WA_C
+        memset(p, 0, n * 4 + rest);
+#else
         __asm {
             mov  esi, p
             xor  eax, eax
@@ -404,6 +407,7 @@ void layer_clear(Layer *l)
             loop next_byte
         done:
         }
+#endif
     }
 }
 
@@ -462,6 +466,16 @@ int layer_put(int x, int y, int ox, int oy, WORD *src, BYTE colour, Layer *l)
             src = (WORD *)((BYTE *)src + sy * w + sx);
             d = (BYTE *)(data + 2) + (left + top * lw);
             k = lw;
+#ifdef WA_C
+            for (; rows > 0; rows--) {
+                int i;
+
+                for (i = 0; i < cols; i++)
+                    if (((BYTE *)src)[i]) d[i] = colour;
+                src = (WORD *)((BYTE *)src + w);
+                d += k;
+            }
+#else
             __asm {
                 mov  ebx, d
                 mov  esi, src
@@ -488,6 +502,7 @@ int layer_put(int x, int y, int ox, int oy, WORD *src, BYTE colour, Layer *l)
                 pop  ecx
                 loop row
             }
+#endif
             return;
         }
     }
