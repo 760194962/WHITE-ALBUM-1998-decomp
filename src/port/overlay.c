@@ -162,9 +162,18 @@ static const char *key_name(int sc) {
 
 /* ---- opening and closing ---- */
 static uint8_t s_eaten[ACT_COUNT + 1];   /* a press that only stopped the skip mode, until its release; the last: the left button */
+#define SET_ORIG 8
+#define SET_CTL 9
+static int s_set_cur;                    /* where the settings were left, for the next time (until the program ends) */
+static void leave_view(void) {
+    if (s_view == V_SETTINGS) s_set_cur = s_cur;
+    else if (s_view == V_CONTROLS) s_set_cur = SET_CTL;
+    else if (s_view == V_ORIG) s_set_cur = SET_ORIG;
+}
 static void open_view(int v) {
+    leave_view();
     if (s_view == v || (v == V_SETTINGS && (s_view == V_CONTROLS || s_view == V_ORIG))) { s_view = V_CLOSED; s_capture = 0; return; }
-    s_view = v; s_cur = 0; s_capture = 0; s_status[0] = 0;
+    s_view = v; s_cur = v == V_SETTINGS ? s_set_cur : 0; s_capture = 0; s_status[0] = 0;
     if (v == V_DEBUG) dbg_open();
     s_skip_held = 0;
     memset(s_eaten, 0, sizeof s_eaten);
@@ -173,8 +182,6 @@ static void open_view(int v) {
 
 /* ---- menu input: 0 up 1 down 2 left 3 right 4 ok 5 cancel 6 page- 7 page+ ---- */
 #define N_SET 10
-#define SET_ORIG 8
-#define SET_CTL 9
 #define N_CTL (ACT_COUNT + 2)
 static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_ORIG + 1; }
 static const char *const k_scale_names[3] = { "4:3 FIT (SMOOTH)", "4:3 FIT (SHARP)", "INTEGER (PIXEL)" };
@@ -236,7 +243,7 @@ static void menu_input(int a) {
     case 5:
         if (s_view == V_CONTROLS) { s_view = V_SETTINGS; s_cur = SET_CTL; s_status[0] = 0; }
         else if (s_view == V_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; }
-        else s_view = V_CLOSED;
+        else { leave_view(); s_view = V_CLOSED; }
         break;
     }
 }
