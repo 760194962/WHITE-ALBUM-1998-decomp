@@ -2,6 +2,7 @@
 #include "wa.h"
 #include "sys.h"
 #include "win.h"
+#include "resource.h"
 
 // SYMBOL 0x4395A0 WINNLSEnableIME
 // SYMBOL 0x439610 exit
@@ -123,24 +124,7 @@ void wave_init(void);
 
 /* Names in the registry */
 #define REG_KEY   "SoftWare\\Leaf\\WhiteAlbum"
-/* Menu items */
-#define ID_FONT     0x9c40
-#define ID_CLOSE    0x9c41
-#define ID_PCM      0x9c42
-#define ID_CD       0x9c43
-#define ID_ABOUT    0x9c44
-#define ID_FADES    0x9c45
-#define ID_WEATHER  0x9c46
-#define ID_PALETTE  0x9c47
-#define ID_BACK     0x9c48
-#define ID_CHARA    0x9c49
-#define ID_MESSAGE  0x9c4a
-#define ID_4B       0x9c4b
-#define ID_FULL     0x9c4c
-#define ID_NORMAL   0x9c4d
-#define ID_HALF     0x9c4e
-#define ID_DOUBLE   0x9c4f
-/* and their texts (Shift-JIS): what they show with a mark or without */
+/* The texts of the menu items (Shift-JIS): what they show with a mark or without */
 #define TXT_PCM     "\202o\202b\202l"
 #define TXT_CD      "\202b\202c"
 #define TXT_FADES   "\203{\203\212\203\205\201[\203\200\214\370\211\312"
@@ -351,11 +335,11 @@ int window_open(void)
     c.cbClsExtra = 0;
     c.cbWndExtra = 4;
     c.hInstance = g_instance;
-    c.hIcon = LoadIcon(g_instance, MAKEINTRESOURCE(0x68));
-    c.hIconSm = LoadIcon(g_instance, MAKEINTRESOURCE(0x68));
+    c.hIcon = LoadIcon(g_instance, MAKEINTRESOURCE(ICON_GAME));
+    c.hIconSm = LoadIcon(g_instance, MAKEINTRESOURCE(ICON_GAME));
     c.hCursor = LoadCursor(NULL, IDC_ARROW);
     c.hbrBackground = NULL;
-    g_menu_id = 0x67;
+    g_menu_id = MENU_GAME;
     c.lpszMenuName = MAKEINTRESOURCE(g_menu_id);
     c.lpszClassName = "LEAF";
     c.cbSize = sizeof c;
@@ -655,7 +639,7 @@ void window_command(WPARAM wp, LPARAM lp)
         SWITCH(ID_CHARA, TXT_CHARA, "chara", g_fast_chara);
     case ID_MESSAGE:
         SWITCH(ID_MESSAGE, TXT_MESSAGE, "message", g_fast_message);
-    case ID_4B:
+    case ID_EVENT:
         break;
     }
 }

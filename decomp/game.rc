@@ -1,0 +1,148 @@
+/* The resources of the exe: menus, dialogs and the icon, in the order in which they stand there.
+ * build.py turns this file into Shift-JIS for the resource compiler and makes game.ico from icon.txt. */
+#include <windows.h>
+#include "resource.h"
+
+LANGUAGE LANG_JAPANESE, SUBLANG_DEFAULT
+
+/* the menu of the game */
+MENU_GAME MENU
+{
+    POPUP "環境設定"
+    {
+        POPUP "ｹﾞｰﾑ"
+        {
+            MENUITEM "雨と雪の効果なし", ID_WEATHER
+            MENUITEM "パレットの変更を速く", ID_PALETTE
+            MENUITEM "背景の表示を速く", ID_BACK
+            MENUITEM "キャラクタの表示を速く", ID_CHARA
+            MENUITEM "メッセージの表示を速く", ID_MESSAGE
+        }
+        POPUP "音楽"
+        {
+            MENUITEM "ＰＣＭ", ID_PCM, CHECKED
+            MENUITEM "ＣＤ", ID_CD, CHECKED
+            MENUITEM "ボリューム効果", ID_FADES, CHECKED
+        }
+        POPUP "ｳｨﾝﾄﾞｳｻｲｽﾞ"
+        {
+            MENUITEM "ﾌﾙｽｸﾘｰﾝ", ID_FULL
+            MENUITEM "ﾃﾞﾌｫﾙﾄ", ID_NORMAL
+            MENUITEM "320×240", ID_HALF
+            MENUITEM "1280×960", ID_DOUBLE
+        }
+        MENUITEM "ﾌｫﾝﾄ", ID_FONT
+        MENUITEM "ﾊﾞｰｼﾞｮﾝ", ID_ABOUT
+        MENUITEM "終了", ID_CLOSE
+    }
+}
+
+/* The makers' own menu, never loaded: the same, and a window for debugging with a page for each
+ * heroine, the date, the love points and so on. No code in the exe answers these items. */
+MENU_DEBUG MENU
+{
+    POPUP "環境設定"
+    {
+        POPUP "ｹﾞｰﾑ"
+        {
+            MENUITEM "雨と雪の効果なし", ID_WEATHER
+            MENUITEM "パレットの変更を速く", ID_PALETTE
+            MENUITEM "背景の表示を速く", ID_BACK
+            MENUITEM "キャラクタの表示を速く", ID_CHARA
+            MENUITEM "メッセージの表示を速く", ID_MESSAGE
+        }
+        POPUP "音楽"
+        {
+            MENUITEM "ＰＣＭ", ID_PCM, CHECKED
+            MENUITEM "ＣＤ", ID_CD, CHECKED
+            MENUITEM "ボリューム効果", ID_FADES, CHECKED
+        }
+        POPUP "ｳｨﾝﾄﾞｳｻｲｽﾞ"
+        {
+            MENUITEM "ﾌﾙｽｸﾘｰﾝ", ID_FULL
+            MENUITEM "ﾃﾞﾌｫﾙﾄ", ID_NORMAL
+            MENUITEM "320×240", ID_HALF
+            MENUITEM "1280×960", ID_DOUBLE
+        }
+        MENUITEM "ﾌｫﾝﾄ", ID_FONT
+        MENUITEM "ﾊﾞｰｼﾞｮﾝ", ID_ABOUT
+        MENUITEM "終了", ID_CLOSE
+    }
+    MENUITEM "ｲﾍﾞﾝﾄ (&E)", ID_EVENT
+    POPUP "ﾃﾞﾊﾞｯｸﾞｳｨﾝﾄﾞｳ"
+    {
+        MENUITEM "FRAM", ID_DBG_FRAM
+        MENUITEM "PAGE", ID_DBG_PAGE
+        MENUITEM "ｼｽﾃﾑ", ID_DBG_SYSTEM
+        MENUITEM "日付", ID_DBG_DATE
+        MENUITEM "主人公", ID_DBG_HERO
+        MENUITEM "ﾄﾋﾟｯｸ", ID_DBG_TOPIC
+        MENUITEM "好感度", ID_DBG_LOVE
+        MENUITEM "ｺﾏﾝﾄﾞ", ID_DBG_COMMAND
+        MENUITEM "ｺﾏﾝﾄﾞ2", ID_DBG_COMMAND2
+        MENUITEM "由綺", ID_DBG_YUKI
+        MENUITEM "理奈", ID_DBG_RINA
+        MENUITEM "はるか", ID_DBG_HARUKA
+        MENUITEM "美咲", ID_DBG_MISAKI
+        MENUITEM "マナ", ID_DBG_MANA
+        MENUITEM "弥生", ID_DBG_YAYOI
+        MENUITEM "６００", ID_DBG_600
+        MENUITEM "その他", ID_DBG_OTHERS
+        MENUITEM "出会い", ID_DBG_MEET
+        MENUITEM "デバッグ", ID_DBG_DEBUG
+    }
+}
+
+/* the menu without the settings for speed: never loaded */
+MENU_SMALL MENU
+{
+    POPUP "環境設定"
+    {
+        POPUP "音楽"
+        {
+            MENUITEM "ＰＣＭ", ID_PCM, CHECKED
+            MENUITEM "ＣＤ", ID_CD, CHECKED
+            MENUITEM "ボリューム効果", ID_FADES, CHECKED
+        }
+        POPUP "ｳｨﾝﾄﾞｳｻｲｽﾞ"
+        {
+            MENUITEM "ﾌﾙｽｸﾘｰﾝ", ID_FULL
+            MENUITEM "ﾃﾞﾌｫﾙﾄ", ID_NORMAL
+            MENUITEM "320×240", ID_HALF
+            MENUITEM "1280×960", ID_DOUBLE
+        }
+        MENUITEM "ﾌｫﾝﾄ", ID_FONT
+        MENUITEM "終了", ID_CLOSE
+    }
+}
+
+DLG_FONT DIALOG 0, 0, 122, 165
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "フォント選択"
+FONT 9, "ＭＳ Ｐゴシック"
+{
+    DEFPUSHBUTTON "OK", IDOK, 64, 144, 50, 14
+    PUSHBUTTON    "ｷｬﾝｾﾙ", IDCANCEL, 7, 144, 50, 14
+    LISTBOX       DLG_FONT_LIST, 7, 47, 108, 92, LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    LTEXT         "　リストの中からフォントを選択してください。（ 選択後、表示が異常な場合は違うフォントを選択してください。）",
+                  -1, 7, 7, 108, 33
+}
+
+/* 「イベント選択」, the choice of an event by scenario or by talk panel: left over, no code opens it */
+DLG_EVENT DIALOG 0, 0, 265, 251
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "イベント選択"
+FONT 9, "ＭＳ Ｐゴシック"
+{
+    DEFPUSHBUTTON "OK", IDOK, 7, 154, 251, 55, WS_GROUP
+    PUSHBUTTON    "ｷｬﾝｾﾙ", IDCANCEL, 7, 225, 251, 19
+    CONTROL       "シナリオ", DLG_EVENT_SCENE, "Button", BS_AUTORADIOBUTTON, 7, 7, 40, 10
+    CONTROL       "会話パネル", DLG_EVENT_TALK, "Button", BS_AUTORADIOBUTTON, 7, 51, 50, 10
+    COMBOBOX      DLG_EVENT_BOX_1, 7, 67, 62, 110, CBS_DROPDOWN | CBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    COMBOBOX      DLG_EVENT_BOX_2, 7, 85, 62, 89, CBS_DROPDOWN | CBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    COMBOBOX      DLG_EVENT_BOX_3, 7, 103, 62, 75, CBS_DROPDOWN | CBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    COMBOBOX      DLG_EVENT_BOX_4, 7, 122, 62, 75, CBS_DROPDOWN | CBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    COMBOBOX      DLG_EVENT_BOX_5, 7, 25, 251, 192, CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+}
+
+ICON_GAME ICON "game.ico"

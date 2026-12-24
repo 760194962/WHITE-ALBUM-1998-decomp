@@ -56,6 +56,7 @@ turns into the same bytes as in the exe.
 | `command.c` | 1 | the commands of a script, one after another: the largest function of the program |
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
+| `game.rc` | 0 | the menus, the two dialogs and the icon (`icon.txt`, a digit for each point); their numbers are in `resource.h` |
 
 All 987 functions of the game are here. The end of the exe, 0x4395B0 to 0x43B2C0,
 is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
@@ -85,15 +86,16 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 `libc.py` does the same for the C library, with the `LIBC.LIB` of that compiler.
 
 `build.py` links the whole exe again with the `LINK.EXE` of that compiler and compares the files.
-Code, C library, import table, sections and addresses come out of the link. What has no source yet
-is read from the original at build time: the resources, the build time, and the order and numbers of the import slots, which hang on other
+Code, C library, resources, import table, sections and addresses come out of the link. What has no source
+is read from the original at build time: the build time, and the order and numbers of the import slots, which hang on other
 versions of the import libraries. Its report lists that.
 
 ## State
 
 - `match.py`: all 987 functions are byte for byte the same (223748 bytes).
-- `build.py`: the exe comes out identical, all 318976 bytes. Read from the original for that are still
-  the 3032 bytes of resources, the build time, and the order of the import slots. The 61872 bytes of tables and
+- `build.py`: the exe comes out identical, all 318976 bytes. Read from the original for that are only
+  the build time and the order and numbers of the import slots. The menus, dialogs and the icon come from
+  `game.rc` and `icon.txt`, through the resource compiler (`RC.EXE`) of the same Visual C++. The 61872 bytes of tables and
   texts come from `data.c` and the strings in the other files.
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
@@ -161,6 +163,8 @@ versions of the import libraries. Its report lists that.
 - `line_pattern` from right to left writes until it crashes: the length stays negative.
 - `line_dither` has up and down the wrong way round; the game only draws level lines with it.
 - `input_take` clears the bit of the enter key where it means the space key.
+- The exe still holds the makers' menu with a debug window (a page for each heroine, date, love points,
+  commands) and a dialog to choose an event. Nothing loads them, and no code answers them.
 - `WinMain` has no message loop: the whole game runs inside `WM_CREATE`.
 - `save_delete` writes a file of zeros; nothing is removed from the disk.
 - The random numbers can run into a circle of only 136, 182 or 302 numbers, from about one start

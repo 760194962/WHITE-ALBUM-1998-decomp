@@ -1,6 +1,7 @@
 /* The font: chosen by the player among the Japanese TrueType fonts of the machine */
 #include "wa.h"
 #include "font.h"
+#include "resource.h"
 #include "sys.h"
 
 // SYMBOL 0x443FA0 g_font_name
@@ -62,7 +63,7 @@ void font_ask(void)
     if (f.n > 0) {
         g_font_list = GlobalLock(f.mem);
         g_font_n = f.n;
-        DialogBoxParam(g_instance, (LPCSTR)105, g_hwnd, (DLGPROC)font_dialog, 0);
+        DialogBoxParam(g_instance, (LPCSTR)DLG_FONT, g_hwnd, (DLGPROC)font_dialog, 0);
         GlobalUnlock(f.mem);
     }
     GlobalFree(f.mem);
@@ -78,7 +79,7 @@ BOOL CALLBACK font_dialog(HWND w, UINT msg, WPARAM wp, LPARAM lp)
     case WM_COMMAND:
         switch (LOWORD(wp)) {
         case IDOK:
-            i = SendDlgItemMessage(w, 1000, LB_GETCURSEL, 0, 0);
+            i = SendDlgItemMessage(w, DLG_FONT_LIST, LB_GETCURSEL, 0, 0);
             str_copy(g_font_name, g_font_list + i * 32);
             g_font_new = 1;
             EndDialog(w, 1);
@@ -86,9 +87,9 @@ BOOL CALLBACK font_dialog(HWND w, UINT msg, WPARAM wp, LPARAM lp)
         case IDCANCEL:
             EndDialog(w, 0);
             break;
-        case 1000:
+        case DLG_FONT_LIST:
             if (HIWORD(wp) == LBN_DBLCLK) {
-                i = SendDlgItemMessage(w, 1000, LB_GETCURSEL, 0, 0);
+                i = SendDlgItemMessage(w, DLG_FONT_LIST, LB_GETCURSEL, 0, 0);
                 str_copy(g_font_name, g_font_list + i * 32);
                 g_font_new = 1;
                 EndDialog(w, 1);
@@ -99,10 +100,10 @@ BOOL CALLBACK font_dialog(HWND w, UINT msg, WPARAM wp, LPARAM lp)
     case WM_INITDIALOG:
         p = g_font_list;
         for (i = 0; i < g_font_n; i++) {
-            SendDlgItemMessage(w, 1000, LB_ADDSTRING, 0, (LPARAM)p);
+            SendDlgItemMessage(w, DLG_FONT_LIST, LB_ADDSTRING, 0, (LPARAM)p);
             p += 32;
         }
-        SendDlgItemMessage(w, 1000, LB_SETCURSEL, 0, 0);
+        SendDlgItemMessage(w, DLG_FONT_LIST, LB_SETCURSEL, 0, 0);
         break;
     case WM_CLOSE:
         EndDialog(w, 0);

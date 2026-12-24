@@ -9,8 +9,7 @@ A static recompilation of Leaf's 1998 PC visual novel **WHITE ALBUM**
 (`tools/re/lift.py`, `tools/re/recomp.sh` → `src/recomp/wa_exe.c`), running on
 a small Windows of SDL2 (`src/recomp/win32.c`) that answers its Win32 calls.
 Nothing of the game is rewritten: it draws, plays and saves as the exe does.
-Built for Windows, Linux and Nintendo Switch (the Switch build has not been run
-on hardware yet). `port/` holds the pieces it shares: the exe check, CD audio,
+Built for Windows, Linux and Nintendo Switch. `port/` holds the pieces it shares: the exe check, CD audio,
 sound and the font.
 
 ## Legal and asset policy

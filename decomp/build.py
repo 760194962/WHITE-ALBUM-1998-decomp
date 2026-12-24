@@ -2,10 +2,9 @@
 
   py decomp/build.py --vc <Visual C++ folder> --exe <WhiteAlb.exe> [--out FILE] [--keep DIR]
 
-The code comes from the C files of this folder, the C library and the import table from the libraries
+The code comes from the C files of this folder, the resources from game.rc, the C library and the import table from the libraries
 of the compiler. What has no source yet is read from the original at build time and never kept here:
-the resources, functions that are not written yet, the time of the
-build, and the order of the slots in the import table. The report says how much that is, so an
+functions that are not written yet, the time of the build, and the order of the slots in the import table. The report says how much that is, so an
 identical file alone does not mean that everything has a source. The file is for comparing only."""
 import argparse, glob, os, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -93,22 +92,28 @@ def coff(secs, syms):
             struct.pack('<I', 4 + len(names)) + names)
 
 
-def resources(exe):
-    """the resources of the original as a .res file, in the order in which they stand there"""
-    root, found = exe.base + exe.secs[-1][1], {}
+def icon():
+    """icon.txt as an .ico file: 32 x 32 points, a digit is one of the 16 colours of Windows, a dot lets through"""
+    rows = open(os.path.join(HERE, 'icon.txt')).read().split()[::-1]            # the lowest line comes first
+    colours = [(0, 0, 0), (128, 0, 0), (0, 128, 0), (128, 128, 0), (0, 0, 128), (128, 0, 128), (0, 128, 128), (192, 192, 192),
+               (128, 128, 128), (255, 0, 0), (0, 255, 0), (255, 255, 0), (0, 0, 255), (255, 0, 255), (0, 255, 255), (255, 255, 255)]
+    image = (struct.pack('<IiiHHIIiiII', 40, 32, 64, 1, 4, 0, 640, 0, 0, 0, 0) + b''.join(bytes((b, g, r, 0)) for r, g, b in colours) +
+             b''.join(bytes.fromhex(r.replace('.', '0')) for r in rows) +
+             b''.join(struct.pack('>I', int(''.join('01'[c == '.'] for c in r), 2)) for r in rows))
+    return struct.pack('<HHHBBBBHHII', 0, 1, 1, 32, 32, 16, 0, 1, 4, len(image), 22) + image
 
-    def walk(o, path):
-        n, m = struct.unpack('<HH', exe.rd(root + o + 12, 4))
-        for i in range(n + m):
-            a, b = struct.unpack('<II', exe.rd(root + o + 16 + 8 * i, 8))
-            if b >> 31:
-                walk(b & 0x7fffffff, path + [a])
-            else:
-                rva, size, _, _ = struct.unpack('<4I', exe.rd(root + b, 16))
-                found[rva] = (struct.pack('<IIHHHHIHHII', size, 32, 0xffff, path[0], 0xffff, path[1], 0, 0x1030, a, 0, 0) +
-                              exe.rd(exe.base + rva, size) + bytes(-size % 4))
-    walk(0, [])
-    return struct.pack('<IIHHHHIHHII', 0, 32, 0xffff, 0, 0xffff, 0, 0, 0, 0, 0, 0) + b''.join(found[k] for k in sorted(found))
+
+def resources(vc, td):
+    """game.rc through the resource compiler"""
+    text = open(os.path.join(HERE, 'game.rc'), encoding='utf-8').read()
+    open(os.path.join(td, 'game.rc'), 'wb').write(text.encode('cp932'))
+    open(os.path.join(td, 'game.ico'), 'wb').write(icon())
+    out = os.path.join(td, 'game.res')
+    r = subprocess.run([os.path.join(vc, 'bin', 'RC.EXE'), '/c932', '/i' + HERE, '/fo' + out, 'game.rc'], cwd=td,
+                       env=vc_env(vc), capture_output=True, text=True, errors='replace')
+    if r.returncode:
+        sys.exit(r.stdout + r.stderr)
+    return out
 
 
 def imports(exe):
@@ -304,8 +309,7 @@ def main():
     gone = os.path.join(td, 'gone_.c')
     open(gone, 'w').write('#include <windows.h>\n#include <commdlg.h>\nvoid gone(OPENFILENAME *p) { GetOpenFileName(p); }\n')
     objs.append(cc(gone))
-    res = os.path.join(td, 'rsrc_.res')
-    open(res, 'wb').write(resources(exe))
+    res = resources(a.vc, td)
     tool = os.path.join(a.vc, 'bin', 'LINK.EXE')
 
     def run(*args):
@@ -357,8 +361,8 @@ def main():
         k += 1
     open(out, 'wb').write(b)
     new = Exe(out)
-    print('taken from the original: resources %d, functions without C %d (%s), the build time,\n'
-          '  and the order and numbers of the imports' % (exe.secs[-1][0], sum(m[1] - m[0] for m in missing),
+    print('taken from the original: functions without C %d (%s), the build time,\n'
+          '  and the order and numbers of the imports' % (sum(m[1] - m[0] for m in missing),
                                                        ', '.join(m[2] for m in missing) or 'none'))
     for k, (x, y) in enumerate(zip(exe.secs, new.secs)):
         d, e = o[x[3]:x[3] + x[2]], b[y[3]:y[3] + y[2]]
