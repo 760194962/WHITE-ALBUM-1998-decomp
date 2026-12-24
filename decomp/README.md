@@ -10,6 +10,7 @@ turns into the same bytes as in the exe.
 | File | Functions | Contents |
 |---|---|---|
 | `text.c` | 9 | Shift-JIS strings, the program's own `printf` |
+| `data.c` | 0 | the tables and texts of the game |
 | `lz.c` | 1 | unpacking (LZSS) |
 | `pak.c` | 9 | loose files, `.pak` archives |
 | `pict.c` | 10 | pictures with their place on the screen, loaded data files |
@@ -79,8 +80,7 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 `build.py` links the whole exe again with the `LINK.EXE` of that compiler and compares the files.
 Code, C library, import table, sections and addresses come out of the link. What has no source yet
-is read from the original at build time: the contents of the game's data, the resources, functions
-without C, the build time, and the order and numbers of the import slots, which hang on other
+is read from the original at build time: the resources, functions without C, the build time, and the order and numbers of the import slots, which hang on other
 versions of the import libraries. Its report lists that.
 
 ## State
@@ -88,8 +88,9 @@ versions of the import libraries. Its report lists that.
 - `match.py`: 984 of 986 functions byte for byte the same (221712 bytes). Not yet:
   `letter_get` (one register for another), `sys_menu` (two jumps go straight to where the
   original goes by way of a test).
-- `build.py`: 6 of 318976 bytes differ, all in those two functions. Of the rest, 61872 bytes of
-  data, 3032 of resources and the 1025 of `chara_change` are the original's own.
+- `build.py`: 6 of 318976 bytes differ, all in those two functions. Of the rest, 3032 bytes of
+  resources and the 1025 of `chara_change` are the original's own. The 61872 bytes of tables and
+  texts come from `data.c` and the strings in the other files.
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
   window and its marks, the effects over time, a new game and the choice of who is met also run the same.

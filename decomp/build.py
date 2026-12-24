@@ -4,7 +4,7 @@
 
 The code comes from the C files of this folder, the C library and the import table from the libraries
 of the compiler. What has no source yet is read from the original at build time and never kept here:
-the contents of the game's data, the resources, functions that are not written yet, the time of the
+the resources, functions that are not written yet, the time of the
 build, and the order of the slots in the import table. The report says how much that is, so an
 identical file alone does not mean that everything has a source. The file is for comparing only."""
 import argparse, glob, os, re, struct, subprocess, sys, tempfile
@@ -28,9 +28,51 @@ def sources():
     for p, t in text.items():
         for m in re.finditer(r'// SYMBOL (0x[0-9A-F]+) (\w+)', t):
             symbols[m[2]] = int(m[1], 16)
-        funcs[p] = [(int(m[1], 16), m[2]) for m in re.finditer(r'// FUNCTION (0x[0-9A-F]+)\n[^\n(]*?(\w+)\(', t)]
+        found = [(int(m[1], 16), m[2]) for m in re.finditer(r'// FUNCTION (0x[0-9A-F]+)\n[^\n(]*?(\w+)\(', t)]
+        if not found:                                       # data.c
+            continue
+        funcs[p] = found
         symbols.update((n, va) for va, n in funcs[p])
     return symbols, funcs
+
+
+def contents(exe, symbols, funcs, strings, path, raw):
+    """The game's data as data.c and the strings of the other files give it, and notes. The tables stand
+    where data.c says; a string stands where the original has it, if it is the same there."""
+    t = open(path, encoding='utf-8').read()
+    at = {m[2]: int(m[1], 16) for m in re.finditer(r'// GLOBAL (0x[0-9A-F]+)\n[^=\n]*?(\w+)(?:\[\d+\])* =', t)}
+    known = {**symbols, **{n: va for l in funcs.values() for va, n in l}, **at}
+    out, notes = bytearray(DATA_END - DATA), []
+
+    def put(va, d):
+        out[va - DATA:va - DATA + len(d)] = d
+    syms, secs = parse_obj(raw)
+    texts = dict(strings)
+    for sn, val, sec, _ in sorted(syms.values(), key=lambda s: at.get(s[0][1:], 0)):
+        va = at.get(sn[1:])
+        if va is None or sec <= 0:
+            continue
+        body, rels = secs[sec - 1]
+        end = min([s[1] for s in syms.values() if s[2] == sec and s[1] > val] + [len(body)])
+        d = bytearray(body[val:end])
+        for rva, si, _ in rels:
+            if val <= rva < end:
+                tn, tval, tsec, _ = syms[si]
+                add = struct.unpack_from('<i', d, rva - val)[0]
+                to = known.get(tn[1:])
+                if to is None:
+                    text = secs[tsec - 1][0][tval:]
+                    text = text[:text.index(b'\0') + 1]
+                    to = struct.unpack('<i', exe.rd(va + rva - val, 4))[0] - add
+                    if not DATA <= to < DATA_END or exe.rd(to, len(text)) != text:
+                        notes.append('%s: string %r elsewhere' % (sn, text))
+                        continue
+                    texts[to] = text
+                struct.pack_into('<i', d, rva - val, to + add)
+        put(va, d)                                          # with what fills up to the next in our object
+    for va, d in texts.items():
+        put(va, d)
+    return bytes(out), notes
 
 
 def coff(secs, syms):
@@ -115,7 +157,7 @@ def rearrange(b, new, exe):
     return True
 
 
-def rework(exe, symbols, funcs, there, missing, raw):
+def rework(exe, symbols, funcs, there, missing, strings, raw):
     """One object: strings and globals are looked for in the data object, functions without C are put in."""
     b, (syms, secs) = bytearray(raw), parse_obj(raw)
     symoff, nsym = struct.unpack_from('<II', b, 8)
@@ -148,6 +190,8 @@ def rework(exe, symbols, funcs, there, missing, raw):
                 va = min(where[i])
                 b[o:o + 18] = struct.pack('<8sIhHBB', b'd%x' % va, 0, 0, 0, 2, 0)
                 extra['d%x' % va] = va
+                text = secs[sec - 1][0][val:]
+                strings[va] = text[:text.index(b'\0') + 1]
     for k in range(len(secs)):
         o = 20 + 40 * k
         if b[o:o + 5] in (b'.data', b'.bss\0', b'.rdat'):
@@ -225,9 +269,9 @@ def main():
         if TEXT <= va < TEXT_END and va not in there and va not in [m[0] for m in missing]:
             end = min(x for x in there if x > va)
             missing.append((va, va + len(exe.rd(va, end - va).rstrip(b'\x90')), n))
-    extra = {}
+    extra, strings = {}, {}
     for p, o in zip(order, objs):
-        raw, e, notes = rework(exe, symbols, funcs[p], there, missing, open(o, 'rb').read())
+        raw, e, notes = rework(exe, symbols, funcs[p], there, missing, strings, open(o, 'rb').read())
         open(o, 'wb').write(raw)
         extra.update(e)
         for n in notes:
@@ -248,8 +292,12 @@ def main():
     ends = [va for va, _ in alone[1:]] + [SHARED]
     # no section, but a size: common variables. The linker lays them out from the last to the first.
     place += [('shared', COMMON_END - SHARED, 0)] + [('_' + n, e - va, 0) for (va, n), e in zip(alone, ends)][::-1]
+    path = os.path.join(HERE, 'data.c')
+    values, notes = contents(exe, symbols, funcs, strings, path, open(cc(path), 'rb').read())
+    for n in notes:
+        print('data.c: ' + n)
     data = os.path.join(td, 'data_.obj')
-    open(data, 'wb').write(coff([(b'.data', exe.rd(DATA, DATA_END - DATA), 0xc0300040), (b'.bss', BSS_END - BSS, 0xc0300080)], place))
+    open(data, 'wb').write(coff([(b'.data', values, 0xc0300040), (b'.bss', BSS_END - BSS, 0xc0300080)], place))
     # The exe names comdlg32.dll but takes nothing from it: a function that nobody called used it.
     gone = os.path.join(td, 'gone_.c')
     open(gone, 'w').write('#include <windows.h>\n#include <commdlg.h>\nvoid gone(OPENFILENAME *p) { GetOpenFileName(p); }\n')
@@ -307,8 +355,8 @@ def main():
         k += 1
     open(out, 'wb').write(b)
     new = Exe(out)
-    print('taken from the original: the game\'s data %d bytes, resources %d, functions without C %d (%s), the build time,\n'
-          '  and the order and numbers of the imports' % (DATA_END - DATA, exe.secs[-1][0], sum(m[1] - m[0] for m in missing),
+    print('taken from the original: resources %d, functions without C %d (%s), the build time,\n'
+          '  and the order and numbers of the imports' % (exe.secs[-1][0], sum(m[1] - m[0] for m in missing),
                                                        ', '.join(m[2] for m in missing) or 'none'))
     for k, (x, y) in enumerate(zip(exe.secs, new.secs)):
         d, e = o[x[3]:x[3] + x[2]], b[y[3]:y[3] + y[2]]
