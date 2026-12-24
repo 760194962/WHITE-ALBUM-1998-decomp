@@ -203,12 +203,14 @@ int pick_place(int who, int first, int n)
     int i, k, r, sum = 0;
 
     for (i = 0; i < n; i++) {
+        k = i + first;
         from[i] = sum;
-        weight[i] = g_place_weight[who][first + i];
+        weight[i] = g_place_weight[who][k];
         to[i] = sum + weight[i] - 1;
         sum += weight[i];
-        if (from[i] > to[i]) g_place_out[who][first + i] = 1;
+        if (from[i] > to[i]) g_place_out[who][k] = 1;
     }
+
     while (1) {
         for (k = 0; k < n; k++) {
             if (g_place_out[who][first + k] == 0) break;

@@ -584,29 +584,32 @@ void effect_run_wave(int fade_ms, int from, int to, int ms, int fade_at, int dow
                 break;
             }
             timer_start((DWORD *)&now);
-            start = g_effect_b;
-            if (start > now)
-                start = 0;
+            n = g_effect_b;
+            if (n > now)
+                n = 0;
+            start = n;
             g_effect_b = now - start;
             if (now < last)
                 now = last;
             if (!done) {
-                if (!ms)
+                if (!ms) {
                     g_effect_a = to;
-                else {
+                } else {
                     part += now - last;
                     while (1) {
                         n = part / ms;
-                        if (!n)
-                            break;
-                        if (!down) {
-                            g_effect_a += n;
-                            part %= ms;
-                        } else {
-                            g_effect_a -= n;
+                        switch (n) {
+                        case 0:
+                            goto out;
+                        default:
+                            if (!down)
+                                g_effect_a += n;
+                            else
+                                g_effect_a -= n;
                             part %= ms;
                         }
                     }
+                    out:;
                 }
                 if (!down) {
                     if (g_effect_a >= to) {

@@ -77,10 +77,8 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 977 of 980 functions byte for byte the same (219217 bytes). Not yet:
-  `letter_get` (two registers the other way round),
-  `effect_run_wave` (registers, and one loop that stands at the end of the function in the exe),
-  `pick_place` (two additions that do not touch each other, the other way round).
+- `match.py`: 979 of 980 functions byte for byte the same (220112 bytes). Not yet:
+  `letter_get` (one register for another).
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
   window and its marks, the effects over time, a new game and the choice of who is met also run the same.
