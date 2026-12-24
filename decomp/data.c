@@ -555,8 +555,14 @@ int g_chara_size[40][40] = {
 };
 
 /* chara.c, ending.c, gallery.c */
+#ifdef WA_PORT      /* with place -1 the hour is 65536 / 1000 more, and reads what lies there in g_cast_1 to g_cast_3 */
+int g_pal_hour[80] = {
+    0, 1, 2, 3, 3, 0,  [58] = 2, 100, 1, 114, 1, 0,  2, 301, 1, 300, 1, 0,  2, 206, 1, 203, 1, 0,
+};
+#else
 // GLOBAL 0x43F8B0
 int g_pal_hour[6] = {0, 1, 2, 3, 3, 0};
+#endif
 
 /* chara.c, ending.c */
 // GLOBAL 0x43F8C8
@@ -2225,9 +2231,11 @@ char g_font_name[32] = "\202l\202r \202o\203S\203V\203b\203N";  /* ＭＳ Ｐゴ
 // GLOBAL 0x444000
 MAT2 g_letter_matrix = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
 
+#ifndef WA_PORT     /* place -1 reads the end of g_letter_matrix: place_hours_ in src/port/vars.c */
 /* tag.c */
 // GLOBAL 0x444010
 int g_tag_view_hours[17] = {12, 23, 24, 25, 26, 17, 18, 19, 10, 13, 10, 11, 0, 1, 3, 2, 4};
+#endif
 
 /* text.c */
 // GLOBAL 0x444378

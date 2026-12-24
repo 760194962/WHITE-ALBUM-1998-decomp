@@ -924,11 +924,14 @@ void kana_keys(void)
         }
         break;
     case 3:
-#ifdef WA_PORT      /* here and in 6 the exe looks far outside when nothing is lit */
-        if (g_kana_now < 0) g_kana_now = g_kana_at;
+#ifdef WA_PORT      /* here and in 6 the exe looks far outside when nothing is lit; here it finds 0 */
+        if (g_kana_now < 0) g_kana_cols[3] = g_kana_rows[3] = 0; else {
 #endif
         g_kana_cols[3] = g_kana_reading_cols[g_kana_now - 5017];
         g_kana_rows[3] = g_kana_reading_rows[g_kana_now - 5017];
+#ifdef WA_PORT
+        }
+#endif
         if (g_up & 1) {
             while (1) {
                 g_kana_rows[3]--;

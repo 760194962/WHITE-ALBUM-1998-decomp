@@ -143,6 +143,9 @@ void nothing(void)                          { }
 
 /* Members of the two that are saved to disk, which the original also reaches by a name of their own. */
 #define SAME(name, whole, at) __asm__(".globl " #name "\n.set " #name ", " #whole "+" #at)
+/* before the first place the exe reads the end of the table that lies in front: 65536 */
+int place_hours_[18] = {65536, 12, 23, 24, 25, 26, 17, 18, 19, 10, 13, 10, 11, 0, 1, 3, 2, 4};
+SAME(g_tag_view_hours, place_hours_, 4);
 SAME(g_cg, g_system, 0x14a0);
 SAME(g_cg_view, g_system, 0x4c24);
 SAME(g_cg_by, g_system, 0x4c28);
