@@ -6,6 +6,21 @@
 #include "effect.h"
 #include "frame.h"
 
+// SYMBOL 0x401D80 cg_keep
+// SYMBOL 0x40BE00 tint_next
+// SYMBOL 0x412430 slots_run
+// SYMBOL 0x425040 wait_key
+// SYMBOL 0x4251A0 fade_next
+// SYMBOL 0x435AD0 pal_mask_all
+// SYMBOL 0x435AF0 pal_mask_range
+// SYMBOL 0x435C40 pal_tint_next
+// SYMBOL 0x441610 g_441610
+// SYMBOL 0x44166C g_44166c
+// SYMBOL 0x44167C g_44167c
+// SYMBOL 0x441694 g_441694
+// SYMBOL 0x467DE4 g_467de4
+// SYMBOL 0x4684F8 g_4684f8
+// SYMBOL 0x4712FC g_4712fc
 // SYMBOL 0x4415E0 g_4415e0
 // SYMBOL 0x4415F8 g_4415f8
 // SYMBOL 0x4416AC g_4416ac
@@ -65,6 +80,18 @@ void input_take(BYTE *held, BYTE *down, BYTE *up);
 extern Layer g_453c68[6], g_453d10[6];
 extern BYTE *g_4415e0[6];
 
+extern char g_441610[];           /* back to the title */
+extern char g_44166c[];           /* it was put into the album */
+extern char g_44167c[];           /* it is there already */
+extern char g_441694[];           /* there is no more room */
+extern int g_467de4;
+extern int g_4684f8;
+extern int g_4712fc;
+int cg_keep(int n);
+int slots_run(int kind, int unused);
+void tint_next(int on);
+void notice(int text);
+int really(int text);
 void notice_clear(void);
 void notice_free(void);
 void notice_draw(void);
@@ -237,6 +264,106 @@ int sys_wait(int back)
         frame_show(200, 126, 440, 394, 0, 0);
     }
     return now;
+}
+
+/* The menu itself; 1: the scene ends here (a save was loaded, or back to the title).
+ * With a palette tint on (in_scene) it is taken off and put back around the menu. */
+// FUNCTION 0x419D10
+int sys_menu(int in_scene)
+{
+    int done;
+
+    g_467de4 = 0;
+    frame_show(-1, 0, 0, 0, 1, 0);
+    if (in_scene) {
+        tint_next(g_game.at_471428);
+        pal_mask_all(1);
+        pal_mask_range(0, 6, 0);
+        pal_tint_next(150, 1, 1, 1, 1);
+        fade_next(1);
+    }
+    sys_clear();
+    sys_make();
+    g_453c60 = -1;
+again:
+    sys_light();
+    g_453db8 = 1;
+    frame_show(-1, 0, 0, 0, 1, 0);
+    input_reset(0);
+    done = 0;
+    switch (sys_wait(1)) {
+    case 0:                             /* the picture alone, until a key */
+        g_453db8 = 0;
+        frame_show(-1, 0, 0, 0, 1, 0);
+        if (in_scene) {
+            tint_next(g_game.at_471428);
+            pal_mask_all(1);
+            pal_mask_range(0, 6, 0);
+            fade_next(1);
+        }
+        wait_key();
+        if (in_scene) {
+            tint_next(g_game.at_471428);
+            pal_mask_all(1);
+            pal_mask_range(0, 6, 0);
+            pal_tint_next(150, 1, 1, 1, 1);
+            fade_next(1);
+        }
+        goto check;
+    case 1:                             /* skip what was read */
+        g_4712fc = 1;
+    case -1:
+        done = 1;
+        break;
+    case 2:
+        g_453db8 = 0;
+        slots_run(1, 0);
+        break;
+    case 3:
+        g_453db8 = 0;
+        if (slots_run(2, 0) != -1) {
+            g_4684f8 = 1;
+            return 1;
+        }
+        goto again;
+    case 4:
+        g_453db8 = 0;
+        switch (cg_keep(1)) {
+        case 0:
+            notice((int)g_44166c);
+            break;
+        case 1:
+            notice((int)g_44167c);
+            break;
+        case 2:
+            notice((int)g_441694);
+            break;
+        }
+        break;
+    case 5:
+        g_453db8 = 0;
+        if (really((int)g_441610)) {
+            g_4684f8 = 1;
+            return 1;
+        }
+        goto again;
+    }
+next:                                   /* not used, but without it the code comes out otherwise */
+check:
+    if (!done)
+        goto again;
+    g_453db8 = 0;
+    frame_show(-1, 0, 0, 0, 1, 0);
+    sys_free();
+    if (in_scene) {
+        tint_next(g_game.at_471428);
+        pal_mask_all(1);
+        pal_mask_range(0, 6, 0);
+        fade_next(1);
+    }
+    g_467de4 = 1;
+    frame_show(-1, 0, 0, 0, 1, 0);
+    return 0;
 }
 
 // FUNCTION 0x419FA0

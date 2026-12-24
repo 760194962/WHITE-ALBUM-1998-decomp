@@ -42,7 +42,7 @@ turns into the same bytes as in the exe.
 | `wipe.c` | 2 | from one picture to the next, 14 ways |
 | `talk.c` | 34 | the text window, the line and the page of text |
 | `choice.c` | 22 | the answers to choose from |
-| `sysmenu.c` | 23 | the menu of the right button, a line that waits for a key, yes or no |
+| `sysmenu.c` | 24 | the menu of the right button, a line that waits for a key, yes or no |
 | `music.c` | 16 | the room with the music |
 | `kana.c` | 27 | a name is put in |
 | `opening.c` | 30 | the opening |
@@ -55,7 +55,7 @@ turns into the same bytes as in the exe.
 | `weekplan.c` | 5 | the plan on the screen, its loop and its demonstration |
 | `win.c` | 20 | start and end, window messages, menu, window size, full screen |
 
-985 functions are here; 2 of the game's own are still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
+986 functions are here; one of the game's own, 0x406720 (another character comes), is still missing. The end of the exe, 0x4395B0 to 0x43B2C0,
 is the C library that came with the compiler and needs no source: `libc.py` finds it there piece by piece.
 
 ## Checking
@@ -77,8 +77,9 @@ the right compiler: Visual C++ 5.0 as first released (`cl` 11.00.7022), with `/O
 
 ## State
 
-- `match.py`: 984 of 985 functions byte for byte the same (221712 bytes). Not yet:
-  `letter_get` (one register for another).
+- `match.py`: 984 of 986 functions byte for byte the same (221712 bytes). Not yet:
+  `letter_get` (one register for another), `sys_menu` (two jumps go straight to where the
+  original goes by way of a test).
 - `libc.py`: all 41 pieces (7440 bytes) are those of the compiler's `LIBC.LIB`, byte for byte, and lead to the same addresses.
 - `check.py`: strings, archives (all 20), clock, pictures, effects, lines and rectangles, tables of light, letters, layers, the text log, the text
   window and its marks, the effects over time, a new game and the choice of who is met also run the same.
