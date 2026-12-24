@@ -82,7 +82,7 @@
           <span id="verBadge" class="badge" style="display:none;"></span>
         </div>
         <div class="hint">
-          • 自动从 <code>WhiteAlb.exe</code> / <code>WhiteAlb.org</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（仓库本身不含任何版权图像）。<br>
+          • 自动从 <code>WhiteAlb.exe</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（仓库本身不含任何版权图像）。<br>
           • 解压生成的 <code>whitealbum-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/whitealbum-nx/</code>）。
         </div>
         <div class="hint" style="margin-top:10px;">
@@ -126,7 +126,7 @@ const iconCanvas = document.getElementById('iconPreview');
 const iconCtx = iconCanvas ? iconCanvas.getContext('2d') : null;
 
 const SHA1_V201_EXE = '4041676dc83a9ce40d57c11a57126617e6540b38';
-const SHA1_V100_ORG = '1690172b327b7a60644fb5fcb6f51147f6294020';
+const SHA1_V100 = '1690172b327b7a60644fb5fcb6f51147f6294020';
 const SHA1_V100_INMM = 'cf6f6493c4d6cff56e55a4139aae39d686bb9888';
 
 function log(msg, cls = '') {
@@ -197,7 +197,7 @@ function detectExeVersion(exeBytes) {
   if (!exeBytes) return 'unknown';
   const h = sha1Hex(exeBytes);
   if (h === SHA1_V201_EXE || exeBytes.length === 318976) return '2.01';
-  if (h === SHA1_V100_ORG || h === SHA1_V100_INMM || exeBytes.length === 313856) return '1.00';
+  if (h === SHA1_V100 || h === SHA1_V100_INMM || exeBytes.length === 313856) return '1.00';
   return 'unknown';
 }
 
@@ -841,7 +841,7 @@ async function ingestPatchFiles(files, silentIfNone = false) {
       loaded++;
       continue;
     }
-    if (/^whitealb\.(exe|org)$/i.test(f.name)) {
+    if (/^whitealb\.exe$/i.test(f.name)) {
       const ver = detectExeVersion(bytes);
       patchState.v201ExeBytes = bytes;
       log(`[补丁] 已加载 ${f.name} (Ver.${ver}, ${bytes.length}B)`, 'ok');
@@ -922,7 +922,7 @@ async function handleSelectedFiles(fileList) {
       log(`检测到光盘镜像：${cue.name}，正在读取 Track 1 (${track1.name})…`);
       const isoMap = await extractIsoFiles(track1);
       parsedInput.isoMap = isoMap;
-      const exeEntry = isoMap.get('WHITEALB.EXE') || isoMap.get('WHITEALB.ORG');
+      const exeEntry = isoMap.get('WHITEALB.EXE');
       if (!exeEntry) throw new Error('Track 1 中未找到 WHITEALB.EXE');
       parsedInput.exeBytes = await readIsoEntry(exeEntry);
       parsedInput.exeName = 'WhiteAlb.exe';
@@ -933,8 +933,8 @@ async function handleSelectedFiles(fileList) {
       parsedInput.mode = 'folder';
       parsedInput.looseFiles = paks;
       parsedInput.mp3Files = mp3s;
-      const exeFile = otherFiles.find(f => /^whitealb\.(exe|org)$/i.test(f.name));
-      if (!exeFile) throw new Error('文件夹中未找到 WhiteAlb.exe 或 WhiteAlb.org');
+      const exeFile = otherFiles.find(f => /^whitealb\.exe$/i.test(f.name));
+      if (!exeFile) throw new Error('文件夹中未找到 WhiteAlb.exe');
       parsedInput.exeBytes = new Uint8Array(await exeFile.arrayBuffer());
       parsedInput.exeName = exeFile.name;
       const ver = detectExeVersion(parsedInput.exeBytes);

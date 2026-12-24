@@ -80,6 +80,9 @@ The tools need Python and a 32-bit Visual C++ (not included), and your own game.
     py decomp/libc.py --vc <Visual C++ folder> --exe <WhiteAlb.exe> [-v]
     py decomp/build.py --vc <Visual C++ folder> --exe <WhiteAlb.exe> [--out FILE] [--keep DIR]
 
+All of them want the exe as Leaf's Ver.2.01 patch leaves it; one changed for `_inmm.dll` differs in the calls for
+music and sound. `check.py` takes the one in the game directory, or another with `--exe`.
+
 `check.py` runs most functions that can run alone side by side with the exe's own machine code, on random
 input and on every entry of every archive, and compares results, memory and messages.
 It shows that a function does the same; any 32-bit Visual C++ will do.

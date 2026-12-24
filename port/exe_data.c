@@ -77,8 +77,8 @@ static const uint8_t k_sha1_v201_data[20] = {
     0x47, 0x5d, 0xc2, 0xed, 0x01, 0x71, 0x6c, 0x45, 0x1d, 0x05
 };
 
-/* Ver.1.00 WhiteAlb.org (1998-04-21): 1690172b327b7a60644fb5fcb6f51147f6294020 */
-static const uint8_t k_sha1_v100_org[20] = {
+/* Ver.1.00 WhiteAlb.exe (1998-04-21): 1690172b327b7a60644fb5fcb6f51147f6294020 */
+static const uint8_t k_sha1_v100[20] = {
     0x16, 0x90, 0x17, 0x2b, 0x32, 0x7b, 0x7a, 0x60, 0x64, 0x4f,
     0xb5, 0xfc, 0xb6, 0xf5, 0x11, 0x47, 0xf6, 0x29, 0x40, 0x20
 };
@@ -110,7 +110,7 @@ int exe_data_load(const uint8_t *exe, size_t len, char *errbuf, size_t errlen) {
             return 0;
         }
     } else if (len == WA_V100_EXE_SIZE &&
-               (memcmp(digest, k_sha1_v100_org, 20) == 0 || memcmp(digest, k_sha1_v100_inmm, 20) == 0)) {
+               (memcmp(digest, k_sha1_v100, 20) == 0 || memcmp(digest, k_sha1_v100_inmm, 20) == 0)) {
         snprintf(errbuf, errlen,
                  "WhiteAlb.exe is Ver.1.00: apply Leaf's official patches wa_201pg.exe and wa_201dt.exe "
                  "(Ver.2.01) first; Ver.1.00 is not supported");

@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
     }
     if (scale < 1) scale = 1;
 
-    static const char *names[] = { "WhiteAlb.org", "WhiteAlb.exe", "WHITEALB.EXE", NULL };
+    static const char *names[] = { "WhiteAlb.exe", "WHITEALB.EXE", NULL };
     char err[256] = "WhiteAlb.exe not found";
     int ok = 0;
     for (int i = 0; names[i] && !ok; i++) {

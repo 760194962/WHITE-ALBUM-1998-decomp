@@ -20,9 +20,10 @@ def main():
     ap.add_argument('--vc', default=os.environ.get('WA_VC'), required='WA_VC' not in os.environ)
     ap.add_argument('--only', help='text, sys, files, draw, pict, effect, frame, light, font, message, day, or part of a .pak name')
     ap.add_argument('--game', default=os.environ.get('WA_GAME'), required='WA_GAME' not in os.environ)
+    ap.add_argument('--exe', help='WhiteAlb.exe Ver.2.01 as Leaf made it, when the one in the game folder is changed (_inmm and the like)')
     ap.add_argument('--c', action='store_true', help='the C beside the assembly (WA_C), which the port uses')
     a = ap.parse_args()
-    exe = next(p for p in (os.path.join(a.game, n) for n in ('WhiteAlb.org', 'WhiteAlb.exe')) if os.path.exists(p))
+    exe = a.exe or os.path.join(a.game, 'WhiteAlb.exe')
     # files that are the same byte for byte in every function: match.py says all there is to say
     same = ('answer.c', 'chara.c', 'choice.c', 'command.c', 'data.c', 'ending.c', 'gallery.c', 'kana.c', 'logo.c', 'main.c', 'music.c', 'opening.c', 'player.c', 'save.c', 'scene.c',
             'script.c', 'stage.c', 'status.c', 'sysmenu.c', 'talk.c', 'topic.c', 'view.c', 'week.c', 'weekplan.c', 'wipe.c')
