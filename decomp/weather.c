@@ -78,7 +78,7 @@ typedef struct {        /* a flake in the wind (0x40 bytes) */
 
 extern BYTE g_patterns[104][256], g_tones[8][256];
 extern int  g_scroll_y, g_no_weather, g_weather, g_weather_rate, g_472b8c, g_no_wait;
-extern int  g_rain_rate_to, g_rain_on;
+LOCAL int  g_rain_rate_to, g_rain_on;
 
 int  g_snow_dy;
 Data g_snow_data;

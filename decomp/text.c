@@ -11,11 +11,11 @@
 // SYMBOL 0x444488 g_digits
 // SYMBOL 0x4444A0 g_digits_wide
 
-extern char g_fmt_digits[];     /* digits of the number being printed, lowest first */
-extern int *g_fmt_arg;          /* next argument */
-extern int  g_fmt_len;          /* written so far */
-extern int  g_fmt_pos;          /* read so far */
-extern int  g_fmt_kana;         /* half-width kana: 0 as it is, 1 katakana, 2 hiragana */
+LOCAL char g_fmt_digits[12];     /* digits of the number being printed, lowest first */
+LOCAL int *g_fmt_arg;          /* next argument */
+LOCAL int  g_fmt_len;          /* written so far */
+LOCAL int  g_fmt_pos;          /* read so far */
+LOCAL int  g_fmt_kana;         /* half-width kana: 0 as it is, 1 katakana, 2 hiragana */
 extern WORD g_kana_hira[];      /* full-width forms of 0xA0..0xDF */
 extern WORD g_kana_kata[];
 extern BYTE g_digits[];         /* "0123456789ABCDEF- " */

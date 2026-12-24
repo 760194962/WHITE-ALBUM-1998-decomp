@@ -43,10 +43,10 @@ typedef struct {            /* a picture, and how it changes */
 // SYMBOL 0x471334 g_scroll_y
 
 void nothing(void);
-extern Data g_4579a8;
-extern Pict g_4579b0[6];
-extern Pict g_457af0[10];
-extern int g_457e4c;
+static Data g_4579a8;
+static Pict g_4579b0[6];
+static Pict g_457af0[10];
+static int g_457e4c;
 extern int g_4684f4;
 extern int g_468900;
 extern int g_scroll_y;
@@ -58,11 +58,11 @@ extern BYTE g_up;
 int cd_before(DWORD t);
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
-extern Change g_457d28[10];
+static Change g_457d28[10];
 extern int g_441f28[5];          /* which text is shown at each stage */
 extern int g_441ea8[16], g_441ee8[16];
-extern int g_457e44, g_457e48, g_457d10, g_457d14, g_457d18, g_457d1c, g_457d20, g_457e40, g_457cf8, g_457cfc, g_457d00, g_457d04, g_457d08;
-extern BYTE g_457ae8;
+static int g_457e44, g_457e48, g_457d10, g_457d14, g_457d18, g_457d1c, g_457d20, g_457e40, g_457cf8, g_457cfc, g_457d00, g_457d04, g_457d08;
+static BYTE g_457ae8;
 void wipe_color(BYTE c, int kind, int n, int dir, int at_4, int at_5, int at_6);
 void tint_next(int);
 

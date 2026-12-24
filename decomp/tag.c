@@ -81,7 +81,7 @@ extern Person g_person[8];
 /* tag_run */
 extern int   g_464bb4, g_468904, g_471380, g_471384, g_471388, g_471420, g_471424, g_471428, g_471754, g_47175c;
 extern int   g_hp;              /* 0..99 */
-extern DWORD g_464bac, g_464bb0;
+LOCAL DWORD g_464bac, g_464bb0;
 extern int   g_444010[];
 
 void view_change(int a, int b, int c, int d, int e);

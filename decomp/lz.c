@@ -5,7 +5,7 @@
 // SYMBOL 0x461B98 g_lz_ring
 
 extern int  g_lz_bits[8];       /* 1, 2, 4 .. 128 */
-extern BYTE g_lz_ring[2048];
+LOCAL BYTE g_lz_ring[2048];
 
 /* A packed entry: its packed size (these 8 bytes included), its full size, then groups
  * of a flag byte and 8 items, lowest bit first. Bit 1: one byte. Bit 0: a copy from the

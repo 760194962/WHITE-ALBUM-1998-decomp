@@ -20,10 +20,10 @@ typedef struct {
 } FontNames;
 
 extern char      g_font_name[32];
-extern char     *g_font_list;
-extern int       g_font_n;
-extern int       g_font_on;         /* a font of ours is in the window's DC */
-extern HGDIOBJ   g_font_old;
+LOCAL char     *g_font_list;
+LOCAL int       g_font_n;
+LOCAL int       g_font_on;         /* a font of ours is in the window's DC */
+LOCAL HGDIOBJ   g_font_old;
 extern int       g_font_new;        /* chosen, not made yet */
 extern HINSTANCE g_instance;
 extern int       g_font_size, g_font_descent;

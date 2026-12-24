@@ -30,11 +30,11 @@
 // SYMBOL 0x472AD8 g_screen_w
 // SYMBOL 0x472AE4 g_screen_h
 
-extern char   g_keys[256];
-extern BYTE   g_input;              /* held: 1 up, 2 right, 4 down, 8 left, 0x10 cancel, 0x20 enter, 0x40 space */
-extern BYTE   g_input_down, g_input_up;     /* pressed and let go since the last input_take */
-extern int    g_input_off[8];       /* not held at the last look */
-extern int    g_input_step[8];      /* 1 held, 2 let go */
+LOCAL char   g_keys[256];
+LOCAL BYTE   g_input;              /* held: 1 up, 2 right, 4 down, 8 left, 0x10 cancel, 0x20 enter, 0x40 space */
+LOCAL BYTE   g_input_down, g_input_up;     /* pressed and let go since the last input_take */
+LOCAL int    g_input_off[8];       /* not held at the last look */
+LOCAL int    g_input_step[8];      /* 1 held, 2 let go */
 extern int    g_input_pad;          /* the mouse button on g_pad_areas gives the arrow keys */
 extern HANDLE g_input_lock;
 extern int    g_mouse_x, g_mouse_y, g_mouse_win_x, g_mouse_win_y;

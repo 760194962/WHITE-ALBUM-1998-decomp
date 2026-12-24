@@ -63,14 +63,14 @@ typedef struct {            /* one of the eight */
 
 void demo_keys(int, int, int, int, int, int, int);
 int sys_menu(int);
-extern int g_457e60;
-extern int g_457e70;
-extern int g_457e74;
-extern int g_457fa0;
-extern int g_457fa4;
-extern int g_457fa8;
-extern int g_457fb8;
-extern int g_457fbc;
+static int g_457e60;
+static int g_457e70;
+static int g_457e74;
+static int g_457fa0;
+static int g_457fa4;
+static int g_457fa8;
+static int g_457fb8;
+static int g_457fbc;
 extern int g_467de4;
 extern int g_467e0c;
 extern int g_4684f4;
@@ -85,11 +85,11 @@ extern int g_talk_n[8][8][3];
 extern BYTE g_up;
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
-extern Spot g_spots[8];
+static Spot g_spots[8];
 extern int *g_442188[8];
 extern int g_4421a8[8], g_4421c8[8], g_442128[8], g_442148[8], g_4421e8[8], g_442168[8], g_44b4e0[], g_44b500[][3][5];
-extern Data g_457f98, g_457e58, g_457e50, g_457fb0, g_457e68;
-extern DWORD g_457fc0;
+static Data g_457f98, g_457e58, g_457e50, g_457fb0, g_457e68;
+static DWORD g_457fc0;
 extern int g_442208[], g_442228[], g_442258[], g_442298[], g_4422d8[], g_442300[];
 
 

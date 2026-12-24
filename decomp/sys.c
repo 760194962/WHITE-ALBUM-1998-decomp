@@ -28,12 +28,12 @@ extern int   g_full_screen, g_cursor_on;
 extern int   g_dirty_x0;            /* part of the screen to draw, -1 for all */
 extern DWORD g_frame_ms;
 extern int   g_cd_open, g_cd_playing;
-extern BYTE *g_light_pal;
-extern int   g_light[256];          /* light of the colours, 25500 for white */
-extern int   g_light_sorted[256], g_light_order[256];   /* the same from dark to light, and their numbers */
-extern int   g_hue_kind[256], g_hue_code8[256], g_hue_code4[256], g_hue_code2[256];
-extern int g_rand;
-extern int g_rand_hour, g_rand_minute, g_rand_second, g_rand_ms;
+LOCAL BYTE *g_light_pal;
+LOCAL int   g_light[256];          /* light of the colours, 25500 for white */
+LOCAL int   g_light_sorted[256], g_light_order[256];   /* the same from dark to light, and their numbers */
+LOCAL int   g_hue_kind[256], g_hue_code8[256], g_hue_code4[256], g_hue_code2[256];
+LOCAL int g_rand;
+LOCAL int g_rand_hour, g_rand_minute, g_rand_second, g_rand_ms;
 
 /* mode 0: start from the clock, 1: stir the clock in, 2: next number. Never returns 0
  * unless the clock makes it so. */

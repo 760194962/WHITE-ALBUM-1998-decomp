@@ -36,28 +36,28 @@
 // SYMBOL 0x467DE4 g_467de4
 // SYMBOL 0x4684F4 g_4684f4
 
-extern int g_4596f4, g_4596f0;
+static int g_4596f4, g_4596f0;
 extern int g_442e70[], g_442ff0[];
 void state_update(void);
-extern int g_4596b0;
-extern int g_4596b4;
-extern int g_4596ec;
-extern int g_4596f8;
-extern int g_459708;
-extern int g_45970c;
-extern int g_459714;
-extern int g_45971c;
-extern int g_459724;
-extern int g_459728;
+static int g_4596b0;
+static int g_4596b4;
+static int g_4596ec;
+static int g_4596f8;
+static int g_459708;
+static int g_45970c;
+static int g_459714;
+static int g_45971c;
+static int g_459724;
+static int g_459728;
 extern int g_467de4;
 extern int g_4684f4;
 extern int g_no_wait;
-extern int g_4596ac, g_4596a8;
-extern int *g_459718, *g_459710;
-extern BYTE *g_459720;
-extern Pict g_459658, g_4596b8;
-extern Data g_4596a0, g_459690, g_459700;
-extern DWORD g_45972c;
+static int g_4596ac, g_4596a8;
+static int *g_459718, *g_459710;
+static BYTE *g_459720;
+static Pict g_459658, g_4596b8;
+static Data g_4596a0, g_459690, g_459700;
+static DWORD g_45972c;
 
 void state_free(void);
 void state_date(int a1);
@@ -71,7 +71,7 @@ void state_slide(int on, int now);
 // SYMBOL 0x459698 g_459698
 extern int g_442ad0[], g_442df0[], g_4425c0[], g_442600[], g_443170[];
 extern int *g_442b10[], *g_442e30[];
-extern int g_459698;
+static int g_459698;
 
 
 // FUNCTION 0x422E10

@@ -15,10 +15,10 @@ typedef struct {
 } Letter;
 
 extern MAT2         g_letter_matrix;
-static BYTE         g_letter_bits[5000];
-static Letter       g_letter;
+LOCAL BYTE         g_letter_bits[5000];
+LOCAL Letter       g_letter;
 extern int          g_font_descent;
-static GLYPHMETRICS g_letter_metrics;
+LOCAL GLYPHMETRICS g_letter_metrics;
 
 /* -1 leaves a value as it is */
 // FUNCTION 0x42EC60

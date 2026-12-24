@@ -58,14 +58,14 @@ typedef struct {
 // SYMBOL 0x4689A0 g_dither
 // SYMBOL 0x474340 g_474340
 
-extern int g_458080[3][8];
+static int g_458080[3][8];
 extern int g_45804c;
 extern int g_458054;
-extern int g_458074;
-extern int g_458078;
-extern int g_4580b0[];
-extern TextBox g_4581c8;
-extern int g_459330;
+static int g_458074;
+static int g_458078;
+static int g_4580b0[12];
+static TextBox g_4581c8;
+static int g_459330;
 extern int g_467de4;
 extern int g_dither;
 extern Data g_474340[10];
@@ -74,9 +74,9 @@ extern int g_mouse_y;
 extern int g_no_wait;
 extern Cell g_cells[77];
 extern int g_442340[], g_442350[], g_cells_x[3][8], g_442370[], g_442390[], g_4582a0[], g_grid[2][7];
-extern Data g_458008[8];
-extern Pict g_458350[7];
-extern Layer g_4581a8;
+static Data g_458008[8];
+static Pict g_458350[7];
+static Layer g_4581a8;
 extern char *g_44bd48[];
 extern int g_457fcc, g_457fc8, g_458050, g_458048, g_4581a0, g_45829c, g_458340, g_458348;
 extern int g_458058[7], g_4580e0[7], g_458100[], g_day_wday[], g_4423b0[];

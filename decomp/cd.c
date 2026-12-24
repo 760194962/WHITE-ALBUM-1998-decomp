@@ -39,12 +39,12 @@ typedef struct {
 extern MCIDEVICEID g_cd_dev;        /* -1: not open */
 extern int         g_cd_numbers[];  /* track of the disc for each tune */
 extern char        g_cd_text[], g_cd_title[];
-extern int         g_cd_track, g_cd_again, g_4623a0;
-extern DWORD       g_46239c;
-extern int         g_cd_was_out;    /* the drive was open */
-extern HGLOBAL     g_cd_lens_mem;
-extern CdTime     *g_cd_lens;       /* of each track */
-extern int         g_vol_kept;
+LOCAL int         g_cd_track, g_cd_again, g_4623a0;
+LOCAL DWORD       g_46239c;
+LOCAL int         g_cd_was_out;    /* the drive was open */
+LOCAL HGLOBAL     g_cd_lens_mem;
+LOCAL CdTime     *g_cd_lens;       /* of each track */
+LOCAL int         g_vol_kept;
 extern int         g_467dd8;
 extern HANDLE      g_cd_lock;
 extern int         g_cd_playing;    /* 0 no, 1 yes, 2 paused */

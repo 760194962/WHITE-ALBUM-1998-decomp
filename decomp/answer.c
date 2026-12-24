@@ -18,7 +18,7 @@
 // SYMBOL 0x4684F8 g_4684f8
 // SYMBOL 0x4747A4 g_4747a4
 
-extern int g_459338;
+static int g_459338;
 extern int g_467de4;
 extern int g_4684f4;
 extern int g_4684f8;
@@ -31,8 +31,8 @@ extern int g_mouse_y;
 extern BYTE g_up;
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
-extern Layer g_4593b0, g_459340[2], g_459378[2];
-extern TextBox g_4593d0, g_4594a8, g_459580;
+static Layer g_4593b0, g_459340[2], g_459378[2];
+static TextBox g_4593d0, g_4594a8, g_459580;
 
 
 // FUNCTION 0x4227F0

@@ -25,11 +25,11 @@ typedef struct {
     WAVEHDR head;
 } Wave;
 
-extern Wave     g_waves[100];
-extern Wave     g_wave;             /* the one being played */
-extern HWAVEOUT g_wave_out;
-extern int      g_wave_sent;
-extern int      g_wave_rank;
+LOCAL Wave     g_waves[100];
+LOCAL Wave     g_wave;             /* the one being played */
+LOCAL HWAVEOUT g_wave_out;
+LOCAL int      g_wave_sent;
+LOCAL int      g_wave_rank;
 extern int      g_wave_have;
 extern int      g_wave_state;       /* 1 playing, 2 stopping, 3 done */
 extern int      g_wave_allowed;

@@ -108,6 +108,7 @@ versions of the import libraries. Its report lists that.
 - What only one file uses is `static` there (it lies in the part of the memory where the linker
   puts each file's own). With `extern` in its place the compiler takes other registers, and reads
   a value again from somewhere else: `chara_change` and `letter_get` came out right only so.
+  With all but two of the others changed as well (`LOCAL` where `check.c` needs to reach them) every function stayed the same.
 - `day_from` and `state_update` leave a variable without a value for input that should not occur.
 - Tables are copied byte by byte in a loop, which the compiler turns into a copy of its own;
   `memcpy` gives other registers.

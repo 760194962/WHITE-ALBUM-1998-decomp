@@ -12,7 +12,7 @@
 // SYMBOL 0x43D020 g_43d020
 // SYMBOL 0x44E640 g_logo
 
-extern Pict g_logo;
+static Pict g_logo;
 extern short g_43d020[];
 extern int g_screen_w, g_screen_h;
 extern BYTE g_clear_colour;

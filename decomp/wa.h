@@ -46,6 +46,13 @@ MCIERROR WINAPI chk_mciSendCommandA(MCIDEVICEID dev, UINT msg, DWORD how, DWORD 
 
 #define GMEM_SHARED (GMEM_DDESHARE | GMEM_MOVEABLE | GMEM_ZEROINIT)   /* 0x2042, on every allocation */
 
+/* A variable of one file. check.c sets and compares some, so there they are its own. */
+#ifdef WA_CHECK
+#define LOCAL extern
+#else
+#define LOCAL static
+#endif
+
 typedef struct {            /* entry of a .pak directory, sorted by name */
     char  name[16];
     DWORD size;             /* bytes in the file; 0 for an empty entry */

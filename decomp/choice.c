@@ -35,11 +35,11 @@
 
 void demo_keys(int, int, int, int, int, int, int);
 int sys_menu(int);
-extern int g_453668;
-extern int g_4539c8;
-extern TextBox g_453ab0;
-extern int g_453b2c;
-extern TextBox g_453b88;
+static int g_453668;
+static int g_4539c8;
+static TextBox g_453ab0;
+static int g_453b2c;
+static TextBox g_453b88;
 extern int g_467de4;
 extern int g_467e00;
 extern int g_467e0c;
@@ -53,7 +53,7 @@ extern int g_mouse_y;
 void input_reset(int pad);
 extern TextBox g_453478, g_453740, g_453818, g_4538f0;
 extern Layer g_453550, g_453378, g_453720, g_453670[3], g_4536c8[3];
-extern Layer g_4539d0[4], g_453a40[4];
+static Layer g_4539d0[4], g_453a40[4];
 extern int g_4415a8[];
 // SYMBOL 0x417DE0 talk_log
 // SYMBOL 0x4183A0 talk_redraw

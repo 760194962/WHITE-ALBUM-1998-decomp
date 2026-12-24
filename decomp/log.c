@@ -26,8 +26,8 @@ extern BYTE   *g_log, *g_log_p;     /* begin, end */
 extern int    *g_log_index;         /* where each page begins */
 extern UINT    g_log_n;
 extern int     g_log_max, g_log_room;
-extern int     g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y;    /* as written last */
-extern int     g_log_named;
+LOCAL int     g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y;    /* as written last */
+LOCAL int     g_log_named;
 extern int     g_467dfc, g_471338;
 extern int     g_font_size;
 

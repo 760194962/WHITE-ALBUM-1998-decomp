@@ -11,12 +11,12 @@
 // SYMBOL 0x468288 g_pak_res
 // SYMBOL 0x468500 g_msg
 
-extern OFSTRUCT  g_pak_of;
-extern HFILE     g_pak_file;    /* the archive pak_open left open, with its directory */
-extern HGLOBAL   g_pak_dir_mem;
-extern PakEntry *g_pak_dir;
-extern DWORD     g_pak_count;
-extern DWORD     g_pak_dir_size;
+LOCAL OFSTRUCT  g_pak_of;
+LOCAL HFILE     g_pak_file;    /* the archive pak_open left open, with its directory */
+LOCAL HGLOBAL   g_pak_dir_mem;
+LOCAL PakEntry *g_pak_dir;
+LOCAL DWORD     g_pak_count;
+LOCAL DWORD     g_pak_dir_size;
 extern HGLOBAL   g_pak_res;     /* an archive in the exe's resources: Ver.2.01 has none */
 
 #define MSG_TITLE     "\314\247\262\331\322\257\276\260\274\336"                       /* ファイルメッセージ, half-width */

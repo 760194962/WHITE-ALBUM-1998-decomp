@@ -21,7 +21,7 @@
 void nothing(void);
 void logo(void);
 void game_loop(void);
-extern int g_459730;
+static int g_459730;
 extern int g_459734;
 extern int g_467e0c;
 extern int g_4684ec;

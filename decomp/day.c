@@ -25,7 +25,7 @@
 extern int  g_days_11[], g_days_12[], g_days_1[], g_days_2[];
 extern char g_place_open[4][8][12];
 extern int  g_place_weight[8][12], g_who_weight[8], g_bit[8], g_talk_n[8][8][3];
-extern int  g_talks_left, g_who_out[8], g_place_out[8][12];
+LOCAL int  g_talks_left, g_who_out[8], g_place_out[8][12];
 
 int is_free(int who, int day, int n, int a);
 int love_over(int a, int b, int c);
