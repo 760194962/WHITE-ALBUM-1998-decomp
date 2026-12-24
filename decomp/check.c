@@ -195,7 +195,7 @@ int g_log_size, g_log_colour, g_log_shade, g_log_x, g_log_y, g_log_named, g_467d
 MAT2 g_letter_matrix; BYTE g_letter_bits[5000], g_letter[5000]; GLYPHMETRICS g_letter_metrics;
 
 int g_464bb4, g_468904, g_471380, g_471384, g_471388, g_471420, g_471424, g_471428, g_hp, g_471754, g_47175c, g_today;
-DWORD g_464bac, g_464bb0; int g_444010[12]; int g_day_month[120], g_day_wday[120], g_day_mday[120], g_day_from, g_days[50];
+DWORD g_464bac, g_464bb0; int g_tag_view_hours[12]; int g_day_month[120], g_day_wday[120], g_day_mday[120], g_day_from, g_days[50];
 char *g_wday_name[7], g_names[2][14]; int g_person[8 * 70];
 
 /* The original */
@@ -1122,7 +1122,7 @@ static void check_message(void)
         *(BYTE *)g_called[i].at = 0xe9;
         *(DWORD *)(g_called[i].at + 1) = (DWORD)g_called[i].f - g_called[i].at - 5;
     }
-    memcpy(g_444010, IMG(0x444010), sizeof g_444010);  memcpy(g_cd_numbers, IMG(0x443bd0), sizeof g_cd_numbers);
+    memcpy(g_tag_view_hours, IMG(0x444010), sizeof g_tag_view_hours);  memcpy(g_cd_numbers, IMG(0x443bd0), sizeof g_cd_numbers);
     memcpy(g_day_month, IMG(0x44b6e0), sizeof g_day_month); memcpy(g_day_wday, IMG(0x44b8c0), sizeof g_day_wday);
     memcpy(g_day_mday, IMG(0x44baa0), sizeof g_day_mday); memcpy(g_wday_name, IMG(0x44bc80), sizeof g_wday_name);
     strcpy(g_names[0], "\223\241\210\344"); strcpy(g_names[1], "\223\176\226\347\202\240"); memcpy(IMG(0x4716a8), g_names, sizeof g_names);

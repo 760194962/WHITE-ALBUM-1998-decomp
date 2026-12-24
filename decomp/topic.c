@@ -16,25 +16,25 @@ typedef struct {            /* one of the eight */
 
 // SYMBOL 0x406C60 demo_keys
 // SYMBOL 0x419D10 sys_menu
-// SYMBOL 0x441F28 g_441f28
-// SYMBOL 0x442128 g_442128
-// SYMBOL 0x442148 g_442148
-// SYMBOL 0x442168 g_442168
-// SYMBOL 0x442188 g_442188
-// SYMBOL 0x4421A8 g_4421a8
-// SYMBOL 0x4421C8 g_4421c8
-// SYMBOL 0x4421E8 g_4421e8
-// SYMBOL 0x442208 g_442208
-// SYMBOL 0x442228 g_442228
-// SYMBOL 0x442258 g_442258
-// SYMBOL 0x442298 g_442298
-// SYMBOL 0x4422D8 g_4422d8
-// SYMBOL 0x442300 g_442300
-// SYMBOL 0x442340 g_442340
-// SYMBOL 0x442350 g_442350
-// SYMBOL 0x4423B0 g_4423b0
-// SYMBOL 0x44B4E0 g_44b4e0
-// SYMBOL 0x44B500 g_44b500
+// SYMBOL 0x441F28 g_op_pics
+// SYMBOL 0x442128 g_spot_shut
+// SYMBOL 0x442148 g_spot_chosen
+// SYMBOL 0x442168 g_spot_steps
+// SYMBOL 0x442188 g_spot_pics
+// SYMBOL 0x4421A8 g_spot_x
+// SYMBOL 0x4421C8 g_spot_y
+// SYMBOL 0x4421E8 g_spot_mark
+// SYMBOL 0x442208 g_topic_demo_0
+// SYMBOL 0x442228 g_topic_demo_1
+// SYMBOL 0x442258 g_topic_demo_2
+// SYMBOL 0x442298 g_topic_demo_3
+// SYMBOL 0x4422D8 g_topic_demo_4
+// SYMBOL 0x442300 g_topic_demo_5
+// SYMBOL 0x442340 g_week_cols_x
+// SYMBOL 0x442350 g_week_rows_y
+// SYMBOL 0x4423B0 g_week_kinds
+// SYMBOL 0x44B4E0 g_spot_kinds
+// SYMBOL 0x44B500 g_spot_scenes
 // SYMBOL 0x44B8C0 g_day_wday
 // SYMBOL 0x4579A8 g_4579a8
 // SYMBOL 0x457E50 g_457e50
@@ -86,11 +86,11 @@ extern BYTE g_up;
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
 static Spot g_spots[8];
-extern int *g_442188[8];
-extern int g_4421a8[8], g_4421c8[8], g_442128[8], g_442148[8], g_4421e8[8], g_442168[8], g_44b4e0[], g_44b500[][3][5];
+extern int *g_spot_pics[8];
+extern int g_spot_x[8], g_spot_y[8], g_spot_shut[8], g_spot_chosen[8], g_spot_mark[8], g_spot_steps[8], g_spot_kinds[], g_spot_scenes[][3][5];
 static Data g_457f98, g_457e58, g_457e50, g_457fb0, g_457e68;
 static DWORD g_457fc0;
-extern int g_442208[], g_442228[], g_442258[], g_442298[], g_4422d8[], g_442300[];
+extern int g_topic_demo_0[], g_topic_demo_1[], g_topic_demo_2[], g_topic_demo_3[], g_topic_demo_4[], g_topic_demo_5[];
 
 
 // FUNCTION 0x41F170
@@ -136,15 +136,15 @@ void topic_draw(void)
         if (g_457fb8 <= 0) item_draw(&g_457f98, g_457e70 + 1, 494, 20, 1, 0, -1);
         else if (g_457fb8 < 8) item_draw(&g_457f98, g_457e70 + 1, 494, 20, 1, g_457fb8, 0);
         for (i = 0; i < 8; i++) {
-            if (g_spots[i].frame >= 5) item_draw(&g_457fb0, 4, g_4421a8[i], g_4421c8[i], 1, 0, -1);
-            else if (g_spots[i].frame >= 0) item_draw(&g_457fb0, g_spots[i].frame, g_4421a8[i], g_4421c8[i], 1, 0, -1);
-            if (g_spots[i].shut) n = g_442128[i];
-            else if (i == g_457fa8) n = g_442148[i];
+            if (g_spots[i].frame >= 5) item_draw(&g_457fb0, 4, g_spot_x[i], g_spot_y[i], 1, 0, -1);
+            else if (g_spots[i].frame >= 0) item_draw(&g_457fb0, g_spots[i].frame, g_spot_x[i], g_spot_y[i], 1, 0, -1);
+            if (g_spots[i].shut) n = g_spot_shut[i];
+            else if (i == g_457fa8) n = g_spot_chosen[i];
             else n = g_spots[i].pic;
-            if (g_spots[i].fade <= 0) item_draw(&g_457e50, n, g_4421a8[i], g_4421c8[i], 0, 0, -1);
-            else if (g_spots[i].fade < 8) item_draw(&g_457e50, n, g_4421a8[i], g_4421c8[i], 0, g_spots[i].fade, 0);
+            if (g_spots[i].fade <= 0) item_draw(&g_457e50, n, g_spot_x[i], g_spot_y[i], 0, 0, -1);
+            else if (g_spots[i].fade < 8) item_draw(&g_457e50, n, g_spot_x[i], g_spot_y[i], 0, g_spots[i].fade, 0);
         }
-        if (g_457fbc && g_457e70 != -1) item_draw(&g_457e68, g_4421e8[g_457e60], g_4421a8[g_457e70], g_4421c8[g_457e70], 1, 0, -1);
+        if (g_457fbc && g_457e70 != -1) item_draw(&g_457e68, g_spot_mark[g_457e60], g_spot_x[g_457e70], g_spot_y[g_457e70], 1, 0, -1);
     }
 }
 
@@ -156,7 +156,7 @@ void topic_find(void)
     g_457fb8 = -1;
     g_457fa4 = -1;
     for (i = 0; i < 8; i++) {
-        g_spots[i].pic = g_442188[i][0];
+        g_spots[i].pic = g_spot_pics[i][0];
         g_spots[i].step = 0;
         g_spots[i].shut = 1;
         g_spots[i].fade = -1;
@@ -168,8 +168,8 @@ void topic_find(void)
                     g_spots[i].group = j;
                     g_spots[i].number = k;
                     g_spots[i].shut = 0;
-                    g_spots[i].kind = g_44b4e0[g_game.who];
-                    g_spots[i].scene = g_44b500[i][j][k];
+                    g_spots[i].kind = g_spot_kinds[g_game.who];
+                    g_spots[i].scene = g_spot_scenes[i][j][k];
                     break;
                 }
             }
@@ -188,11 +188,11 @@ void topic_move(void)
         for (i = 0; i < 8; i++) {
             if (g_457e74 == i) {
                 g_spots[i].step++;
-                if (g_spots[i].step == g_442168[i]) g_spots[i].step = 0;
-                g_spots[i].pic = g_442188[i][g_spots[i].step];
+                if (g_spots[i].step == g_spot_steps[i]) g_spots[i].step = 0;
+                g_spots[i].pic = g_spot_pics[i][g_spots[i].step];
             } else {
                 g_spots[i].step = 0;
-                g_spots[i].pic = g_442188[i][0];
+                g_spots[i].pic = g_spot_pics[i][0];
             }
         }
         g_457e60++;
@@ -282,7 +282,7 @@ void topic_test(int on)
         topic_clear();
         topic_load();
         for (i = 0; i < 8; i++) {
-            g_spots[i].pic = g_442188[i][0];
+            g_spots[i].pic = g_spot_pics[i][0];
             g_spots[i].step = 0;
             g_spots[i].shut = 0;
             g_spots[i].fade = -1;
@@ -309,13 +309,13 @@ int topic_mouse(void)
     x = g_mouse_x;
     y = g_mouse_y;
     for (i = 0; i < 8; i++) {
-        if (x >= g_4421a8[i] && x <= g_4421a8[i] + 64 && y >= g_4421c8[i] && y <= g_4421c8[i] + 56) {
+        if (x >= g_spot_x[i] && x <= g_spot_x[i] + 64 && y >= g_spot_y[i] && y <= g_spot_y[i] + 56) {
             g_457e70 = i;
             g_457e74 = i;
         }
     }
     for (i = 0; i < 8; i++) {
-        if (g_spots[i].shut == 0 && x >= g_4421a8[i] && x <= g_4421a8[i] + 64 && y >= g_4421c8[i] && y <= g_4421c8[i] + 56) return i;
+        if (g_spots[i].shut == 0 && x >= g_spot_x[i] && x <= g_spot_x[i] + 64 && y >= g_spot_y[i] && y <= g_spot_y[i] + 56) return i;
     }
     return -1;
 }
@@ -528,7 +528,7 @@ void topic_demo(int n)
     topic_clear();
     topic_load();
     for (i = 0; i < 8; i++) {
-        g_spots[i].pic = g_442188[i][0];
+        g_spots[i].pic = g_spot_pics[i][0];
         g_spots[i].step = 0;
         g_spots[i].shut = 0;
         g_spots[i].fade = -1;
@@ -536,13 +536,13 @@ void topic_demo(int n)
     }
     topic_open();
     switch (n) {
-    case 1: g_game.at_471760 = topic_wait_demo(g_442228); break;
-    case 2: g_game.at_471760 = topic_wait_demo(g_442258); break;
-    case 3: g_game.at_471760 = topic_wait_demo(g_442298); break;
-    case 4: g_game.at_471760 = topic_wait_demo(g_4422d8); break;
-    case 5: g_game.at_471760 = topic_wait_demo(g_442300); break;
-    case 0: g_game.at_471760 = topic_wait_demo(g_442208); break;
-    default: g_game.at_471760 = topic_wait_demo(g_442208); break;
+    case 1: g_game.at_471760 = topic_wait_demo(g_topic_demo_1); break;
+    case 2: g_game.at_471760 = topic_wait_demo(g_topic_demo_2); break;
+    case 3: g_game.at_471760 = topic_wait_demo(g_topic_demo_3); break;
+    case 4: g_game.at_471760 = topic_wait_demo(g_topic_demo_4); break;
+    case 5: g_game.at_471760 = topic_wait_demo(g_topic_demo_5); break;
+    case 0: g_game.at_471760 = topic_wait_demo(g_topic_demo_0); break;
+    default: g_game.at_471760 = topic_wait_demo(g_topic_demo_0); break;
     }
     topic_close();
     topic_free();

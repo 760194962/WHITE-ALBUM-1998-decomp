@@ -7,14 +7,14 @@
 #include "frame.h"
 
 // SYMBOL 0x419D10 sys_menu
-// SYMBOL 0x4411BC g_4411bc
-// SYMBOL 0x441298 g_441298
-// SYMBOL 0x441370 g_441370
-// SYMBOL 0x441398 g_441398
-// SYMBOL 0x4413F8 g_4413f8
-// SYMBOL 0x441458 g_441458
-// SYMBOL 0x4414B8 g_4414b8
-// SYMBOL 0x44BCF0 g_44bcf0
+// SYMBOL 0x4411BC g_talk_wait_pics
+// SYMBOL 0x441298 g_talk_speeds
+// SYMBOL 0x441370 g_talk_other_names
+// SYMBOL 0x441398 g_talk_corner_x
+// SYMBOL 0x4413F8 g_talk_corner_x2
+// SYMBOL 0x441458 g_talk_corner_y
+// SYMBOL 0x4414B8 g_talk_corner_y2
+// SYMBOL 0x44BCF0 g_talk_names
 // SYMBOL 0x453268 g_453268
 // SYMBOL 0x453278 g_453278
 // SYMBOL 0x45327C g_45327c
@@ -53,11 +53,11 @@
 // SYMBOL 0x4747A8 g_4747a8
 // SYMBOL 0x4755C0 g_4755c0
 
-extern int g_4411bc[];
-extern int g_441398[];
-extern int g_4413f8[];
-extern int g_441458[];
-extern int g_4414b8[];
+extern int g_talk_wait_pics[];
+extern int g_talk_corner_x[];
+extern int g_talk_corner_x2[];
+extern int g_talk_corner_y[];
+extern int g_talk_corner_y2[];
 static Data g_453268[2];
 static int g_453278;
 static int g_45327c;
@@ -96,10 +96,10 @@ extern BYTE g_up;
 int cd_before(DWORD t);
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
-extern int g_441298[];
+extern int g_talk_speeds[];
 extern TextBox g_453478, g_453740, g_453818, g_4538f0;
 extern Layer g_453550, g_453378, g_453720, g_453670[3], g_4536c8[3];
-extern BYTE *g_44bcf0[], *g_441370[];
+extern BYTE *g_talk_names[], *g_talk_other_names[];
 
 void talk_say(int a1);
 void talk_wait_draw(void);
@@ -284,12 +284,12 @@ void talk_text(TextBox *b)
             if (timer_wait(g_453474, t) == 0) {
                 if (g_453278 == 54) {
                     g_453278 = 1;
-                    g_453474 = g_441298[0];
+                    g_453474 = g_talk_speeds[0];
                 } else if (g_453278 == 0) {
                     g_453278 = 8;
-                    g_453474 = g_441298[7];
+                    g_453474 = g_talk_speeds[7];
                 } else {
-                    g_453278++; g_453474 = g_441298[g_453278 - 1];
+                    g_453278++; g_453474 = g_talk_speeds[g_453278 - 1];
                 }
                 timer_start(&t);
             }
@@ -366,7 +366,7 @@ void talk_text_log(TextBox *b)
                 g_4712e0 = 0;
                 talk_redraw_left();
                 g_453278 = 8;
-                g_453474 = g_441298[7];
+                g_453474 = g_talk_speeds[7];
                 g_453374 = 1;
             } else if (b->key) {
                 b->key = 0;
@@ -410,7 +410,7 @@ void talk_text_log(TextBox *b)
                     g_46b1a8 = page == g_log_n ? 0 : 2;
                     talk_redraw_left();
                     g_453278 = 8;
-                    g_453474 = g_441298[7];
+                    g_453474 = g_talk_speeds[7];
                     g_453374 = 0;
                 } else {
                     sound_play(2, 0);
@@ -455,7 +455,7 @@ void talk_text_log(TextBox *b)
                     g_468280 = page == 0 ? 0 : 2;
                     talk_redraw_left();
                     g_453278 = 8;
-                    g_453474 = g_441298[7];
+                    g_453474 = g_talk_speeds[7];
                     g_453374 = 0;
                 } else {
                     sound_play(2, 0);
@@ -524,12 +524,12 @@ void talk_text_log(TextBox *b)
             if (timer_wait(g_453474, t) == 0) {
                 if (g_453278 == 54) {
                     g_453278 = 1;
-                    g_453474 = g_441298[0];
+                    g_453474 = g_talk_speeds[0];
                 } else if (g_453278 == 0) {
                     g_453278 = 8;
-                    g_453474 = g_441298[7];
+                    g_453474 = g_talk_speeds[7];
                 } else {
-                    g_453278++; g_453474 = g_441298[g_453278 - 1];
+                    g_453278++; g_453474 = g_talk_speeds[g_453278 - 1];
                 }
                 timer_start(&t);
             }
@@ -672,7 +672,7 @@ void talk_name(int who, int on)
                     g_467dfc = 1;
                     g_45327c = 1;
                 } else {
-                    text_draw(g_44bcf0[who], 0, 0, 1, 2, 24, &g_453378, 1);
+                    text_draw(g_talk_names[who], 0, 0, 1, 2, 24, &g_453378, 1);
                     if (g_game.at_471394 != -1 && who == g_game.at_471394 / 100 % 10 && g_4684ec == 0) {
                         g_467dfc = 1;
                         g_45327c = 2;
@@ -683,7 +683,7 @@ void talk_name(int who, int on)
                 }
             } else {
                 if (who - 9 < 8) {
-                    text_draw(g_441370[who - 9], 0, 0, 1, 2, 24, &g_453378, 1);
+                    text_draw(g_talk_other_names[who - 9], 0, 0, 1, 2, 24, &g_453378, 1);
                     g_467dfc = 1;
                     g_45327c = 1;
                 } else {
@@ -713,7 +713,7 @@ void talk_draw(void)
         } else {
             if (g_45327c == 2) {
                 for (i = 0; i < 24; i++) {
-                    box_dither(g_441398[i] + 97, g_441458[i] + 334, g_4413f8[i] + 97, g_4414b8[i] + 334, g_dither);
+                    box_dither(g_talk_corner_x[i] + 97, g_talk_corner_y[i] + 334, g_talk_corner_x2[i] + 97, g_talk_corner_y2[i] + 334, g_dither);
                 }
             }
         }
@@ -734,7 +734,7 @@ void talk_draw(void)
 // FUNCTION 0x418360
 void talk_wait_draw(void)
 {
-    if (g_453374 && g_453278) item_draw(&g_453268[1], g_4411bc[g_453278], g_45346c, g_453470, 1, 0, -1);
+    if (g_453374 && g_453278) item_draw(&g_453268[1], g_talk_wait_pics[g_453278], g_45346c, g_453470, 1, 0, -1);
 }
 
 // FUNCTION 0x4183A0

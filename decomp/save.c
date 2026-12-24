@@ -15,15 +15,15 @@ typedef struct {
 } Slot;
 
 // SYMBOL 0x41A070 notice
-// SYMBOL 0x4403A0 g_4403a0
-// SYMBOL 0x4403AC g_4403ac
-// SYMBOL 0x4403B0 g_4403b0
-// SYMBOL 0x4403C8 g_4403c8
-// SYMBOL 0x4404C8 g_4404c8
-// SYMBOL 0x4404D4 g_4404d4
-// SYMBOL 0x4404D8 g_4404d8
-// SYMBOL 0x4404E0 g_4404e0
-// SYMBOL 0x4404E8 g_4404e8
+// SYMBOL 0x4403A0 g_save_titles
+// SYMBOL 0x4403AC g_save_none
+// SYMBOL 0x4403B0 g_save_rows_y
+// SYMBOL 0x4403C8 g_save_slots_y
+// SYMBOL 0x4404C8 g_sure_titles
+// SYMBOL 0x4404D4 g_sure_none
+// SYMBOL 0x4404D8 g_sure_asks
+// SYMBOL 0x4404E0 g_sure_words
+// SYMBOL 0x4404E8 g_sure_words_y
 // SYMBOL 0x4512E8 g_4512e8
 // SYMBOL 0x4512EC g_4512ec
 // SYMBOL 0x4512F0 g_4512f0
@@ -57,12 +57,12 @@ typedef struct {
 
 void notice(int);
 void sure_draw(void);
-extern int g_4403c8[];
-extern int g_4404c8[];
-extern int g_4404d4;
-extern int g_4404d8[];
-extern int g_4404e0[];
-extern int g_4404e8[];
+extern int g_save_slots_y[];
+extern int g_sure_titles[];
+extern int g_sure_none;
+extern int g_sure_asks[];
+extern int g_sure_words[];
+extern int g_sure_words_y[];
 static int g_4512e8;
 static int g_4512ec;
 static Pict g_4512f0;
@@ -101,9 +101,9 @@ int save_write(int n, void *data);
 void system_load(void);
 static Slot g_451348[5];
 static Layer g_451328, g_4518d0[5], g_451720[5], g_451840[5], g_451690[5], g_451960[5], g_4517b0[5];
-extern char *g_4403ac;
-extern char *g_4403a0[3];
-extern int g_4403b0[5];
+extern char *g_save_none;
+extern char *g_save_titles[3];
+extern int g_save_rows_y[5];
 
 void sure_clear(void);
 void sure_free(void);
@@ -175,19 +175,19 @@ void slot_make(int kind)
     char s[100];
     int i, w;
 
-    w = (str_size(g_4403a0[kind]) >> 1) * 24;
+    w = (str_size(g_save_titles[kind]) >> 1) * 24;
     layer_alloc(w, 24, &g_451328);
     g_451328.y = 32;
     g_451328.x = (640 - w) >> 1;
     g_451328.on = 1;
-    text_draw(g_4403a0[kind], 0, 0, 1, 2, 24, &g_451328, 1);
+    text_draw(g_save_titles[kind], 0, 0, 1, 2, 24, &g_451328, 1);
     for (i = 0; i < 5; i++) {
         str_format(s, "\202\265\202\250\202\350%!d", i + 1);
         w = (str_size(s) >> 1) * 24;
         layer_alloc(w, 24, &g_4518d0[i]);
         layer_alloc(w, 24, &g_451720[i]);
         g_4518d0[i].x = g_451720[i].x = 52;
-        g_4518d0[i].y = g_451720[i].y = g_4403b0[i] + 7;
+        g_4518d0[i].y = g_451720[i].y = g_save_rows_y[i] + 7;
         text_draw(s, 0, 0, 3, 2, 24, &g_4518d0[i], 1);
         text_draw(s, 0, 0, 1, 2, 24, &g_451720[i], 1);
         if (g_451348[i].used) {
@@ -197,7 +197,7 @@ void slot_make(int kind)
                 layer_alloc(w, 24, &g_451840[i]);
                 layer_alloc(w, 24, &g_451690[i]);
                 g_451840[i].x = g_451690[i].x = 172;
-                g_451840[i].y = g_451690[i].y = g_4403b0[i] + 7;
+                g_451840[i].y = g_451690[i].y = g_save_rows_y[i] + 7;
                 text_draw(s, 0, 0, 3, 2, 24, &g_451840[i], 1);
                 text_draw(s, 0, 0, 1, 2, 24, &g_451690[i], 1);
             } else {
@@ -208,13 +208,13 @@ void slot_make(int kind)
         if (g_451348[i].used) {
             str_format(s, "%!d\224\116%!02d\214\216%!02d\223\372%!02d\216\236%!02d\225\252", g_451348[i].date[0], g_451348[i].date[1], g_451348[i].date[2], g_451348[i].date[3], g_451348[i].date[4]);
         } else {
-            str_copy(s, g_4403ac);
+            str_copy(s, g_save_none);
         }
         w = (str_size(s) >> 1) * 24;
         layer_alloc(w, 24, &g_451960[i]);
         layer_alloc(w, 24, &g_4517b0[i]);
         g_451960[i].x = g_4517b0[i].x = 172;
-        g_451960[i].y = g_4517b0[i].y = g_4403b0[i] + 35;
+        g_451960[i].y = g_4517b0[i].y = g_save_rows_y[i] + 35;
         text_draw(s, 0, 0, 3, 2, 24, &g_451960[i], 1);
         text_draw(s, 0, 0, 1, 2, 24, &g_4517b0[i], 1);
     }
@@ -232,7 +232,7 @@ void slots_draw(void)
     if (g_4519ec) {
         layer_show(&g_451328);
         for (i = 0; i < 5; i++) {
-            y = g_4403b0[i];
+            y = g_save_rows_y[i];
             h = y + 65;
             if (g_4518d0[i].on) {
                 layer_show(&g_4518d0[i]);
@@ -286,7 +286,7 @@ int slots_mouse(void)
     int i;
 
     for (i = 0; i < 5; i++) {
-        if (g_mouse_x >= 44 && g_mouse_x <= 596 && g_mouse_y >= g_4403c8[i] && g_mouse_y <= g_4403c8[i] + 66) {
+        if (g_mouse_x >= 44 && g_mouse_x <= 596 && g_mouse_y >= g_save_slots_y[i] && g_mouse_y <= g_save_slots_y[i] + 66) {
             g_4512e8 = i;
             slots_light();
             return i;
@@ -499,18 +499,18 @@ void sure_make(int a1, int a2, int a3)
     char n[100];
     int i;
 
-    w = (str_size(g_4404d8[a2]) >> 1) * 24;
+    w = (str_size(g_sure_asks[a2]) >> 1) * 24;
     layer_alloc(w, 24, &g_451a98);
     g_451a98.on = 1;
     g_451a98.x = ((640 - w) >> 1);
     g_451a98.y = 285;
-    text_draw(g_4404d8[a2], 0, 0, 1, 2, 24, &g_451a98, 1);
-    w = (str_size(g_4404c8[a1]) >> 1) * 24;
+    text_draw(g_sure_asks[a2], 0, 0, 1, 2, 24, &g_451a98, 1);
+    w = (str_size(g_sure_titles[a1]) >> 1) * 24;
     layer_alloc(w, 24, &g_451a70);
     g_451a70.on = 1;
     g_451a70.x = ((640 - w) >> 1);
     g_451a70.y = 100;
-    text_draw(g_4404c8[a1], 0, 0, 1, 2, 24, &g_451a70, 1);
+    text_draw(g_sure_titles[a1], 0, 0, 1, 2, 24, &g_451a70, 1);
     str_format(n, "\202\265\202\250\202\350%!d", ((int *)a3)[0]);
     w = (str_size(n) >> 1) * 24;
     layer_alloc(w, 24, &g_451ad8);
@@ -530,7 +530,7 @@ void sure_make(int a1, int a2, int a3)
             str_format(n, "%!d\224\116%!02d\214\216%!02d\223\372%!02d\216\236%!02d\225\252", ((int *)a3)[2], ((int *)a3)[3], ((int *)a3)[4], ((int *)a3)[5], ((int *)a3)[6]);
         } else {
 L_4129d7:
-            str_copy(n, g_4404d4);
+            str_copy(n, g_sure_none);
         }
     } else {
         goto L_4129d7;
@@ -542,16 +542,16 @@ L_4129d7:
     g_451af8.y = 195;
     text_draw(n, 0, 0, 1, 2, 24, &g_451af8, 1);
     for (i = 0; i < 2; i++) {
-        w = (str_size(g_4404e0[i]) >> 1) * 24;
+        w = (str_size(g_sure_words[i]) >> 1) * 24;
         layer_alloc(w, 24, &g_451a38[i]);
         layer_alloc(w, 24, &g_451a00[i]);
         g_451a38[i].on = 1;
         g_451a00[i].x = ((640 - w) >> 1);
         g_451a38[i].x = g_451a00[i].x;
-        g_451a00[i].y = g_4404e8[i];
+        g_451a00[i].y = g_sure_words_y[i];
         g_451a38[i].y = g_451a00[i].y;
-        text_draw(g_4404e0[i], 0, 0, 1, 2, 24, &g_451a38[i], 1);
-        text_draw(g_4404e0[i], 0, 0, 3, 2, 24, &g_451a00[i], 1);
+        text_draw(g_sure_words[i], 0, 0, 1, 2, 24, &g_451a38[i], 1);
+        text_draw(g_sure_words[i], 0, 0, 3, 2, 24, &g_451a00[i], 1);
     }
 }
 

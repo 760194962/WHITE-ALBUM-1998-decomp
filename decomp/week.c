@@ -19,15 +19,15 @@ typedef struct {
     int what;               /* for a day: the place that was put there */
 } Cell;
 
-// SYMBOL 0x440280 g_440280
-// SYMBOL 0x442340 g_442340
-// SYMBOL 0x442350 g_442350
-// SYMBOL 0x442370 g_442370
-// SYMBOL 0x442390 g_442390
-// SYMBOL 0x4423B0 g_4423b0
-// SYMBOL 0x4425B4 g_4425b4
+// SYMBOL 0x440280 g_ask_change
+// SYMBOL 0x442340 g_week_cols_x
+// SYMBOL 0x442350 g_week_rows_y
+// SYMBOL 0x442370 g_week_mark
+// SYMBOL 0x442390 g_week_mark_all
+// SYMBOL 0x4423B0 g_week_kinds
+// SYMBOL 0x4425B4 g_ask_stop
 // SYMBOL 0x44B8C0 g_day_wday
-// SYMBOL 0x44BD48 g_44bd48
+// SYMBOL 0x44BD48 g_week_notes
 // SYMBOL 0x457FC8 g_457fc8
 // SYMBOL 0x457FCC g_457fcc
 // SYMBOL 0x457FD0 g_grid
@@ -73,14 +73,14 @@ extern int g_mouse_x;
 extern int g_mouse_y;
 extern int g_no_wait;
 extern Cell g_cells[77];
-extern int g_442340[], g_442350[], g_cells_x[3][8], g_442370[], g_442390[], g_4582a0[], g_grid[2][7];
+extern int g_week_cols_x[], g_week_rows_y[], g_cells_x[3][8], g_week_mark[], g_week_mark_all[], g_4582a0[], g_grid[2][7];
 static Data g_458008[8];
 static Pict g_458350[7];
 static Layer g_4581a8;
-extern char *g_44bd48[];
+extern char *g_week_notes[];
 extern int g_457fcc, g_457fc8, g_458050, g_458048, g_4581a0, g_45829c, g_458340, g_458348;
-extern int g_458058[7], g_4580e0[7], g_458100[], g_day_wday[], g_4423b0[];
-extern char g_440280[], g_4425b4[];
+extern int g_458058[7], g_4580e0[7], g_458100[], g_day_wday[], g_week_kinds[];
+extern char g_ask_change[], g_ask_stop[];
 // SYMBOL 0x421820 week_page
 // SYMBOL 0x432ED0 input_take
 // SYMBOL 0x432FF0 input_reset
@@ -192,8 +192,8 @@ int week_cell(int n, int list, int pic, int on, int help, int pick, int only, in
     g_cells[n].type = type;
     g_cells[n].col = col;
     g_cells[n].row = row;
-    g_cells[n].x = g_442340[col];
-    g_cells[n].y = g_442350[row];
+    g_cells[n].x = g_week_cols_x[col];
+    g_cells[n].y = g_week_rows_y[row];
     g_cells[n].what = what;
 }
 
@@ -271,7 +271,7 @@ void week_make(void)
     for (i = 0; i < 40; i++) {
         n = g_day_wday[g_game.days[i]] - 1;
         if (n == -1) n = 6;
-        week_cell(i + 37, 7, g_4423b0[i], 0, i + 70, 1, n, 0, 2, 0, -1);
+        week_cell(i + 37, 7, g_week_kinds[i], 0, i + 70, 1, n, 0, 2, 0, -1);
     }
 }
 
@@ -346,10 +346,10 @@ void week_draw(void)
     }
     now = week_today(g_458050);
     if (all && now != -1) {
-        item_draw(&g_458008[1], g_442370[g_45804c], g_cells[now].x - 5, g_cells[now].y - 5, 1, 0, -1);
+        item_draw(&g_458008[1], g_week_mark[g_45804c], g_cells[now].x - 5, g_cells[now].y - 5, 1, 0, -1);
         g_458048 = now;
     }
-    if (all && g_458050 != -1) item_draw(&g_458008[1], g_442390[g_45804c], g_cells[g_458050].x - 5, g_cells[g_458050].y - 5, 1, 0, -1);
+    if (all && g_458050 != -1) item_draw(&g_458008[1], g_week_mark_all[g_45804c], g_cells[g_458050].x - 5, g_cells[g_458050].y - 5, 1, 0, -1);
 }
 
 // FUNCTION 0x420B40
@@ -359,7 +359,7 @@ void week_open(void)
     DWORD old, now;
 
     for (i = 0; i < 3; i++) {
-        for (j = 0; j < 8; j++) g_cells_x[i][j] = j * 40 - g_442340[i] + 740;
+        for (j = 0; j < 8; j++) g_cells_x[i][j] = j * 40 - g_week_cols_x[i] + 740;
     }
     g_458074 = 1;
     timer_start(&old);
@@ -396,7 +396,7 @@ void week_close(void)
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 8; j++) {
             g_458080[i][j] = 0;
-            to[i][j] = 740 - g_442340[i];
+            to[i][j] = 740 - g_week_cols_x[i];
         }
     }
     timer_start(&old);
@@ -408,12 +408,12 @@ void week_close(void)
         for (j = 0; j < 8; j++) {
             g_458080[0][j] = g_458080[0][0] - j * 40;
             if (g_458080[0][j] > 0) {
-                x = g_442340[0];
-                if (x + g_458080[0][j] > g_442340[1]) {
-                    g_458080[1][j] = g_442340[0] - g_442340[1] + g_458080[0][j];
+                x = g_week_cols_x[0];
+                if (x + g_458080[0][j] > g_week_cols_x[1]) {
+                    g_458080[1][j] = g_week_cols_x[0] - g_week_cols_x[1] + g_458080[0][j];
                 }
-                if (g_442340[0] + g_458080[0][j] > g_442340[2]) {
-                    d = g_442340[0] - g_442340[2];
+                if (g_week_cols_x[0] + g_458080[0][j] > g_week_cols_x[2]) {
+                    d = g_week_cols_x[0] - g_week_cols_x[2];
                     g_458080[2][j] = g_458080[0][j] + d;
                 }
             } else {
@@ -507,9 +507,9 @@ int week_ask(int n)
     sound_play(6, 0);
     what -= 37;
     week_help(-1, -1);
-    answer_text(0, g_44bd48[what]);
-    answer_text(1, g_440280);
-    answer_text(2, g_4425b4);
+    answer_text(0, g_week_notes[what]);
+    answer_text(1, g_ask_change);
+    answer_text(2, g_ask_stop);
     if (answer_run(1) == 0) {
         g_game.at_471ce8[what] = 2;
         return 1;

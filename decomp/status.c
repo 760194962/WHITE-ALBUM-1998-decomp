@@ -6,10 +6,10 @@
 #include "effect.h"
 #include "frame.h"
 
-// SYMBOL 0x442B10 g_442b10
-// SYMBOL 0x442E30 g_442e30
-// SYMBOL 0x442E70 g_442e70
-// SYMBOL 0x442FF0 g_442ff0
+// SYMBOL 0x442B10 g_figure_steps
+// SYMBOL 0x442E30 g_mark_steps
+// SYMBOL 0x442E70 g_hp_x1
+// SYMBOL 0x442FF0 g_hp_x2
 // SYMBOL 0x459658 g_459658
 // SYMBOL 0x459690 g_459690
 // SYMBOL 0x4596A0 g_4596a0
@@ -37,7 +37,7 @@
 // SYMBOL 0x4684F4 g_4684f4
 
 static int g_4596f4, g_4596f0;
-extern int g_442e70[], g_442ff0[];
+extern int g_hp_x1[], g_hp_x2[];
 void state_update(void);
 static int g_4596b0;
 static int g_4596b4;
@@ -63,14 +63,14 @@ void state_free(void);
 void state_date(int a1);
 void state_slide(int on, int now);
 // SYMBOL 0x471360 g_game
-// SYMBOL 0x442AD0 g_442ad0
-// SYMBOL 0x442DF0 g_442df0
-// SYMBOL 0x4425C0 g_4425c0
-// SYMBOL 0x442600 g_442600
-// SYMBOL 0x443170 g_443170
+// SYMBOL 0x442AD0 g_figure_steps_n
+// SYMBOL 0x442DF0 g_mark_steps_n
+// SYMBOL 0x4425C0 g_figure_x
+// SYMBOL 0x442600 g_figure_y
+// SYMBOL 0x443170 g_figure_kind
 // SYMBOL 0x459698 g_459698
-extern int g_442ad0[], g_442df0[], g_4425c0[], g_442600[], g_443170[];
-extern int *g_442b10[], *g_442e30[];
+extern int g_figure_steps_n[], g_mark_steps_n[], g_figure_x[], g_figure_y[], g_figure_kind[];
+extern int *g_figure_steps[], *g_mark_steps[];
 static int g_459698;
 
 
@@ -161,14 +161,14 @@ void state_update(void)
     } else {
         n = (3 - g_game.hp / 25) * 4;
     }
-    g_459724 = g_442ad0[n];
-    g_459718 = g_442b10[n];
-    g_4596f8 = g_442df0[n];
-    g_459710 = g_442e30[n];
+    g_459724 = g_figure_steps_n[n];
+    g_459718 = g_figure_steps[n];
+    g_4596f8 = g_mark_steps_n[n];
+    g_459710 = g_mark_steps[n];
     if (n != g_459698 || g_459700.data == 0) {
-        g_4596f0 = g_4425c0[g_443170[n]];
-        g_4596f4 = g_442600[g_443170[n]];
-        data_load_n(&g_459700, "wapar.pak", "n2par%03d.gad", g_443170[n], 0);
+        g_4596f0 = g_figure_x[g_figure_kind[n]];
+        g_4596f4 = g_figure_y[g_figure_kind[n]];
+        data_load_n(&g_459700, "wapar.pak", "n2par%03d.gad", g_figure_kind[n], 0);
         g_459698 = n;
     }
 }
@@ -209,7 +209,7 @@ void state_draw(void)
     n = g_game.hp * 96 / 99;
     for (i = 0; i < n; i++) {
         y = 263 - i;
-        line_draw(g_4596a8 + g_442e70[i] + 34, g_4596ac + y, g_4596a8 + g_442ff0[i] + 34, g_4596ac + y, 35);
+        line_draw(g_4596a8 + g_hp_x1[i] + 34, g_4596ac + y, g_4596a8 + g_hp_x2[i] + 34, g_4596ac + y, 35);
     }
     item_draw(&g_4596a0, 0, g_4596a8 + 16, g_4596ac + 150, 1, 0, -1);
     item_draw(&g_459700, g_459728, g_4596a8 + g_4596f0, g_4596ac + g_4596f4, 1, 0, -1);

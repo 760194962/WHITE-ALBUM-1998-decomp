@@ -11,23 +11,23 @@
 #include "gallery.h"
 
 // SYMBOL 0x404DC0 view_change
-// SYMBOL 0x43D740 g_43d740
-// SYMBOL 0x43D790 g_43d790
-// SYMBOL 0x43D7B8 g_43d7b8
+// SYMBOL 0x43D740 g_album_grid
+// SYMBOL 0x43D790 g_album_grid_x
+// SYMBOL 0x43D7B8 g_album_grid_y
 // SYMBOL 0x43D970 g_chara_x
 // SYMBOL 0x43DFB0 g_chara_size
 // SYMBOL 0x43F8B0 g_pal_hour
 // SYMBOL 0x43F8C8 g_dress
-// SYMBOL 0x43F980 g_43f980
-// SYMBOL 0x43F998 g_43f998
-// SYMBOL 0x43F9B0 g_43f9b0
-// SYMBOL 0x43F9C8 g_43f9c8
-// SYMBOL 0x43F9E0 g_43f9e0
-// SYMBOL 0x43F9F8 g_43f9f8
-// SYMBOL 0x43FA10 g_43fa10
-// SYMBOL 0x43FA38 g_43fa38
-// SYMBOL 0x43FEF4 g_43fef4
-// SYMBOL 0x43FF50 g_43ff50
+// SYMBOL 0x43F980 g_cast_0
+// SYMBOL 0x43F998 g_cast_1
+// SYMBOL 0x43F9B0 g_cast_2
+// SYMBOL 0x43F9C8 g_cast_3
+// SYMBOL 0x43F9E0 g_cast_4
+// SYMBOL 0x43F9F8 g_cast_5
+// SYMBOL 0x43FA10 g_cast_6
+// SYMBOL 0x43FA38 g_cast_words
+// SYMBOL 0x43FEF4 g_staff_all
+// SYMBOL 0x43FF50 g_run_ms
 // SYMBOL 0x44F220 g_44f220
 // SYMBOL 0x44F248 g_44f248
 // SYMBOL 0x44F270 g_44f270
@@ -71,16 +71,16 @@
 
 void view_change(int, int, int, int, int);
 void cast_draw(void);
-extern int g_43f980;
-extern int g_43f998;
-extern int g_43f9b0;
-extern int g_43f9c8;
-extern int g_43f9e0;
-extern int g_43f9f8;
-extern int g_43fa10;
-extern int g_43fa38;
-extern int g_43fef4[];
-extern int g_43ff50[];
+extern int g_cast_0;
+extern int g_cast_1;
+extern int g_cast_2;
+extern int g_cast_3;
+extern int g_cast_4;
+extern int g_cast_5;
+extern int g_cast_6;
+extern int g_cast_words;
+extern int g_staff_all[];
+extern int g_run_ms[];
 static int g_44f270;
 extern int g_44f274;
 static int g_44f278;
@@ -134,9 +134,9 @@ extern int g_script[];
 extern HGLOBAL g_script_mem[];
 extern int *g_script_from;
 extern int *g_script_at;
-extern int g_43d740[][5];
-extern int g_43d790[];
-extern int g_43d7b8[];
+extern int g_album_grid[][5];
+extern int g_album_grid_x[];
+extern int g_album_grid_y[];
 
 void cast_clear(void);
 void cast_free(void);
@@ -603,28 +603,28 @@ void cast_one(int a1, int a2, int a3, int a4)
 // FUNCTION 0x407C70
 void cast_run(void)
 {
-    words_load_all(&g_43fa38);
+    words_load_all(&g_cast_words);
     view_change(0, 3, 3, 2, 3);
-    cast_load_all(&g_43f980);
+    cast_load_all(&g_cast_0);
     cast_two(0, 1);
     view_change(1, 3, 3, 2, 3);
-    cast_load_all(&g_43f998);
+    cast_load_all(&g_cast_1);
     cast_two(2, 3);
     view_change(2, 3, 3, 2, 3);
-    cast_load_all(&g_43f9b0);
+    cast_load_all(&g_cast_2);
     cast_two(4, 5);
     view_change(3, 3, 3, 2, 3);
-    cast_load_all(&g_43f9c8);
+    cast_load_all(&g_cast_3);
     cast_two(6, 7);
     view_change(4, 3, 3, 2, 3);
-    cast_load_all(&g_43f9e0);
+    cast_load_all(&g_cast_4);
     cast_two(8, 9);
     view_change(5, 3, 3, 2, 3);
-    cast_load_all(&g_43f9f8);
+    cast_load_all(&g_cast_5);
     cast_two(10, 11);
     cast_move(0, 0);
     view_change(6, 3, 3, 2, 3);
-    cast_load_all(&g_43fa10);
+    cast_load_all(&g_cast_6);
     cast_one(0, 130, 12, 13);
     view_change(7, 3, 3, 2, 3);
     cast_one(1, -130, 14, 15);
@@ -710,7 +710,7 @@ L_407faf:
 // FUNCTION 0x408000
 void staff_run(int a1)
 {
-    staff_load_all(g_43fef4[a1]);
+    staff_load_all(g_staff_all[a1]);
     timer_start(&g_450c68);
     g_44f810 = 1;
     g_44f4e8 = 0;
@@ -1104,7 +1104,7 @@ int run_step(void)
     }
     if (g_451244 == 0) return 0;
     ret = 0;
-    if (timer_wait(g_43ff50[g_45123c], g_451240) == 0) {
+    if (timer_wait(g_run_ms[g_45123c], g_451240) == 0) {
         timer_start(&g_451240);
         ret = 1;
         g_45123c++;

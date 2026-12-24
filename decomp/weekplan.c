@@ -32,8 +32,8 @@ typedef struct {
 // SYMBOL 0x421180 week_keys
 // SYMBOL 0x4212B0 week_wait
 // SYMBOL 0x423600 state_slide
-// SYMBOL 0x442354 g_442354
-// SYMBOL 0x442450 g_442450
+// SYMBOL 0x442354 g_week_page_y
+// SYMBOL 0x442450 g_week_demo_keys
 // SYMBOL 0x457FC8 g_457fc8
 // SYMBOL 0x457FCC g_457fcc
 // SYMBOL 0x457FD0 g_grid
@@ -64,10 +64,10 @@ extern int g_4684f8;
 extern int g_font_new;
 void input_reset(int pad);
 extern Cell g_cells[77];
-extern int g_442354[], g_4582a0[], g_grid[2][7];
+extern int g_week_page_y[], g_4582a0[], g_grid[2][7];
 extern int g_457fcc, g_457fc8, g_458050, g_4581a0, g_45829c, g_458340, g_458344, g_458348;
 extern int g_458100[];
-extern int g_442450[];
+extern int g_week_demo_keys[];
 void week_end(void);
 void week_load(void);
 int week_place(int n);
@@ -132,7 +132,7 @@ void week_page(int mode)
         j = 0;
         for (i = g_458348; i < g_45829c; i++) {
             g_cells[g_4582a0[i] + 37].on = 1;
-            g_cells[g_4582a0[i] + 37].y = g_442354[j];
+            g_cells[g_4582a0[i] + 37].y = g_week_page_y[j];
             g_cells[g_4582a0[i] + 37].row = j + 1;
             j++;
             if (j == n) break;
@@ -507,7 +507,7 @@ void week_demo(int *keys)
     a = 0;
     c = 0;
     b = 0;
-    if (keys == 0) keys = g_442450;
+    if (keys == 0) keys = g_week_demo_keys;
     g_4581a0 = 12;
     while (1) {
         if (week_can(g_4581a0) && g_cells[g_4581a0].on) break;

@@ -6,18 +6,18 @@
 #include "effect.h"
 #include "frame.h"
 
-// SYMBOL 0x4416C8 g_4416c8
-// SYMBOL 0x4416D8 g_4416d8
-// SYMBOL 0x4416E8 g_4416e8
-// SYMBOL 0x4416F8 g_4416f8
-// SYMBOL 0x441770 g_441770
-// SYMBOL 0x4417F0 g_4417f0
-// SYMBOL 0x441870 g_441870
-// SYMBOL 0x4418F0 g_4418f0
-// SYMBOL 0x441970 g_441970
-// SYMBOL 0x4419F0 g_4419f0
-// SYMBOL 0x441A68 g_441a68
-// SYMBOL 0x441AE8 g_441ae8
+// SYMBOL 0x4416C8 g_tunes_titles
+// SYMBOL 0x4416D8 g_tunes_titles_y
+// SYMBOL 0x4416E8 g_tunes_labels
+// SYMBOL 0x4416F8 g_tunes_lyrics
+// SYMBOL 0x441770 g_tunes_music
+// SYMBOL 0x4417F0 g_tunes_names
+// SYMBOL 0x441870 g_tunes_words
+// SYMBOL 0x4418F0 g_tunes_x
+// SYMBOL 0x441970 g_tunes_y
+// SYMBOL 0x4419F0 g_tunes_grid
+// SYMBOL 0x441A68 g_tunes_grid_x
+// SYMBOL 0x441AE8 g_tunes_grid_y
 // SYMBOL 0x453EB0 g_453eb0
 // SYMBOL 0x453EB8 g_453eb8
 // SYMBOL 0x453EF0 g_453ef0
@@ -38,17 +38,17 @@
 // SYMBOL 0x454A88 g_454a88
 // SYMBOL 0x454D28 g_454d28
 
-extern int g_4416c8[];
-extern int g_4416d8[];
-extern int g_4416e8[];
-extern int g_4416f8[];
-extern int g_441770[];
-extern int g_4417f0[];
-extern int g_441870[];
-extern int g_4418f0[];
-extern int g_441970[];
-extern int g_441a68[];
-extern int g_441ae8[];
+extern int g_tunes_titles[];
+extern int g_tunes_titles_y[];
+extern int g_tunes_labels[];
+extern int g_tunes_lyrics[];
+extern int g_tunes_music[];
+extern int g_tunes_names[];
+extern int g_tunes_words[];
+extern int g_tunes_x[];
+extern int g_tunes_y[];
+extern int g_tunes_grid_x[];
+extern int g_tunes_grid_y[];
 static int g_453eb0;
 static Pict g_453eb8;
 static int g_453ef0;
@@ -75,7 +75,7 @@ extern int g_mouse_y;
 extern int g_part;
 extern BYTE g_up;
 void input_take(BYTE *held, BYTE *down, BYTE *up);
-extern int g_4419f0[3][10];
+extern int g_tunes_grid[3][10];
 
 void tunes_clear(void);
 void tunes_free(void);
@@ -181,42 +181,42 @@ void tunes_make(void)
     int i, k, j, l;
 
     for (i = 0; i < 3; i++) {
-        w = (str_size(g_4416c8[i]) >> 1) * 24;
+        w = (str_size(g_tunes_titles[i]) >> 1) * 24;
         layer_alloc(w, 24, &g_4549d8[i]);
         g_4549d8[i].on = 1;
         g_4549d8[i].x = ((640 - w) >> 1);
-        g_4549d8[i].y = g_4416d8[i];
-        text_draw(g_4416c8[i], 0, 0, 1, 2, 24, &g_4549d8[i], 1);
+        g_4549d8[i].y = g_tunes_titles_y[i];
+        text_draw(g_tunes_titles[i], 0, 0, 1, 2, 24, &g_4549d8[i], 1);
     }
     g_4549d8[1].x = 120;
     g_4549d8[2].x = 120;
     for (k = 0; k < 3; k++) {
-        w = (str_size(g_4416e8[k]) >> 1) * 24;
+        w = (str_size(g_tunes_labels[k]) >> 1) * 24;
         layer_alloc(w, 24, &g_454a30[k]);
-        text_draw(g_4416e8[k], 0, 0, 1, 2, 24, &g_454a30[k], 1);
+        text_draw(g_tunes_labels[k], 0, 0, 1, 2, 24, &g_454a30[k], 1);
     }
     for (j = 0; j < 24; j++) {
-        w = (str_size(g_4416f8[j]) >> 1) * 24;
+        w = (str_size(g_tunes_lyrics[j]) >> 1) * 24;
         layer_alloc(w, 24, &g_453f00[j]);
-        text_draw(g_4416f8[j], 0, 0, 1, 2, 24, &g_453f00[j], 1);
-        w = (str_size(g_441770[j]) >> 1) * 24;
+        text_draw(g_tunes_lyrics[j], 0, 0, 1, 2, 24, &g_453f00[j], 1);
+        w = (str_size(g_tunes_music[j]) >> 1) * 24;
         layer_alloc(w, 24, &g_454a88[j]);
-        text_draw(g_441770[j], 0, 0, 1, 2, 24, &g_454a88[j], 1);
-        w = (str_size(g_4417f0[j]) >> 1) * 24;
+        text_draw(g_tunes_music[j], 0, 0, 1, 2, 24, &g_454a88[j], 1);
+        w = (str_size(g_tunes_names[j]) >> 1) * 24;
         layer_alloc(w, 24, &g_4541b0[j]);
-        text_draw(g_4417f0[j], 0, 0, 1, 2, 24, &g_4541b0[j], 1);
+        text_draw(g_tunes_names[j], 0, 0, 1, 2, 24, &g_4541b0[j], 1);
     }
     for (l = 0; l < 25; l++) {
-        w = (str_size(g_441870[l]) >> 1) * 24;
+        w = (str_size(g_tunes_words[l]) >> 1) * 24;
         layer_alloc(w, 24, &g_454718[l]);
         layer_alloc(w, 24, &g_454458[l]);
         g_454718[l].on = 1;
-        g_454458[l].x = g_4418f0[l];
+        g_454458[l].x = g_tunes_x[l];
         g_454718[l].x = g_454458[l].x;
-        g_454458[l].y = g_441970[l];
+        g_454458[l].y = g_tunes_y[l];
         g_454718[l].y = g_454458[l].y;
-        text_draw(g_441870[l], 0, 0, 1, 2, 24, &g_454718[l], 1);
-        text_draw(g_441870[l], 0, 0, 3, 2, 24, &g_454458[l], 1);
+        text_draw(g_tunes_words[l], 0, 0, 1, 2, 24, &g_454718[l], 1);
+        text_draw(g_tunes_words[l], 0, 0, 3, 2, 24, &g_454458[l], 1);
     }
 }
 
@@ -330,17 +330,17 @@ void tunes_keys(void)
         if (g_4541a0 == -1) {
             g_453ef4 = 0;
             g_453ef0 = 0;
-            g_4541a0 = g_4419f0[0][0];
+            g_4541a0 = g_tunes_grid[0][0];
         } else {
-            x = g_441a68[g_4541a0];
-            y = g_441ae8[g_4541a0];
+            x = g_tunes_grid_x[g_4541a0];
+            y = g_tunes_grid_y[g_4541a0];
             g_453ef4 = x;
             do {
                 y--;
                 if (y < 0) y = 2;
-            } while (g_4419f0[y][x] == -1);
+            } while (g_tunes_grid[y][x] == -1);
             g_453ef0 = y;
-            g_4541a0 = g_4419f0[y][x];
+            g_4541a0 = g_tunes_grid[y][x];
         }
     }
     if (g_up & 4) {
@@ -348,17 +348,17 @@ void tunes_keys(void)
         if (g_4541a0 == -1) {
             g_453ef4 = 0;
             g_453ef0 = 0;
-            g_4541a0 = g_4419f0[0][0];
+            g_4541a0 = g_tunes_grid[0][0];
         } else {
-            x = g_441a68[g_4541a0];
-            y = g_441ae8[g_4541a0];
+            x = g_tunes_grid_x[g_4541a0];
+            y = g_tunes_grid_y[g_4541a0];
             g_453ef4 = x;
             do {
                 y++;
                 if (y > 2) y = 0;
-            } while (g_4419f0[y][x] == -1);
+            } while (g_tunes_grid[y][x] == -1);
             g_453ef0 = y;
-            g_4541a0 = g_4419f0[y][x];
+            g_4541a0 = g_tunes_grid[y][x];
         }
     }
     if (g_up & 8) {
@@ -366,17 +366,17 @@ void tunes_keys(void)
         if (g_4541a0 == -1) {
             g_453ef4 = 0;
             g_453ef0 = 0;
-            g_4541a0 = g_4419f0[0][0];
+            g_4541a0 = g_tunes_grid[0][0];
         } else {
-            x = g_441a68[g_4541a0];
-            y = g_441ae8[g_4541a0];
+            x = g_tunes_grid_x[g_4541a0];
+            y = g_tunes_grid_y[g_4541a0];
             g_453ef0 = y;
             do {
                 x--;
                 if (x < 0) x = 9;
-            } while (g_4419f0[y][x] == -1);
+            } while (g_tunes_grid[y][x] == -1);
             g_453ef4 = x;
-            g_4541a0 = g_4419f0[y][x];
+            g_4541a0 = g_tunes_grid[y][x];
         }
     }
     if (g_up & 2) {
@@ -384,17 +384,17 @@ void tunes_keys(void)
         if (g_4541a0 == -1) {
             g_453ef4 = 0;
             g_453ef0 = 0;
-            g_4541a0 = g_4419f0[0][0];
+            g_4541a0 = g_tunes_grid[0][0];
         } else {
-            x = g_441a68[g_4541a0];
-            y = g_441ae8[g_4541a0];
+            x = g_tunes_grid_x[g_4541a0];
+            y = g_tunes_grid_y[g_4541a0];
             g_453ef0 = y;
             do {
                 x++;
                 if (x > 9) x = 0;
-            } while (g_4419f0[y][x] == -1);
+            } while (g_tunes_grid[y][x] == -1);
             g_453ef4 = x;
-            g_4541a0 = g_4419f0[y][x];
+            g_4541a0 = g_tunes_grid[y][x];
         }
     }
 }

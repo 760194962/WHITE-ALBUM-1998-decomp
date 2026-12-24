@@ -9,11 +9,11 @@
 #include "weather.h"
 #include "gallery.h"
 
-// SYMBOL 0x43D020 g_43d020
+// SYMBOL 0x43D020 g_shine_steps
 // SYMBOL 0x44E640 g_logo
 
 static Pict g_logo;
-extern short g_43d020[];
+extern short g_shine_steps[];
 extern int g_screen_w, g_screen_h;
 extern BYTE g_clear_colour;
 extern int g_pal_animate, g_frame_ms, g_dirty_x0;
@@ -141,9 +141,9 @@ void logo_shine(BYTE *c, int n)
         n /= 10;
         if (n < 5) {
             n *= 3;
-            c[0] += g_43d020[n];
-            c[1] += g_43d020[n + 1];
-            c[2] += g_43d020[n + 2];
+            c[0] += g_shine_steps[n];
+            c[1] += g_shine_steps[n + 1];
+            c[2] += g_shine_steps[n + 2];
         }
     }
 }

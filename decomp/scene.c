@@ -15,8 +15,8 @@
 // SYMBOL 0x423A50 state_reload
 // SYMBOL 0x440168 g_love_reward
 // SYMBOL 0x440298 g_promise_who
-// SYMBOL 0x440338 g_440338
-// SYMBOL 0x440348 g_440348
+// SYMBOL 0x440338 g_days_no_promise
+// SYMBOL 0x440348 g_days_promise_once
 // SYMBOL 0x440388 g_love_steps
 // SYMBOL 0x44B0C0 g_talk_steps
 // SYMBOL 0x44BD24 g_plan_text
@@ -30,8 +30,8 @@ void at_750_add(int);
 void state_reload(void);
 extern int g_love_reward[];
 extern int g_promise_who[];
-extern int g_440338[];
-extern int g_440348[];
+extern int g_days_no_promise[];
+extern int g_days_promise_once[];
 extern int g_love_steps[];
 extern int g_plan_text[];
 extern int g_day_mday[];
@@ -473,10 +473,10 @@ void promises_find(void)
     for (i = 0; i < 8; i++) g_game.people[i].promise = -1;
     for (i = 0; i < 40; i++) {
         for (j = 0; j < 3; j++) {
-            if (i == g_440338[j]) break;
+            if (i == g_days_no_promise[j]) break;
         }
         for (k = 0; k < 15; k++) {
-            if (i == g_440348[k] && g_game.days[i] < g_game.date.today) break;
+            if (i == g_days_promise_once[k] && g_game.days[i] < g_game.date.today) break;
         }
         if (j == 3 && k == 15) {
             switch (g_game.at_471ce8[i]) {

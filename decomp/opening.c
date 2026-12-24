@@ -14,8 +14,8 @@ typedef struct {            /* a picture, and how it changes */
 } Change;
 
 // SYMBOL 0x438BE0 nothing
-// SYMBOL 0x441EA8 g_441ea8
-// SYMBOL 0x441EE8 g_441ee8
+// SYMBOL 0x441EA8 g_op_letter_pics
+// SYMBOL 0x441EE8 g_op_ms
 // SYMBOL 0x4579A8 g_4579a8
 // SYMBOL 0x4579B0 g_4579b0
 // SYMBOL 0x457AE8 g_457ae8
@@ -35,7 +35,7 @@ typedef struct {            /* a picture, and how it changes */
 // SYMBOL 0x457E44 g_457e44
 // SYMBOL 0x457E48 g_457e48
 // SYMBOL 0x457E4C g_457e4c
-// SYMBOL 0x441F28 g_441f28
+// SYMBOL 0x441F28 g_op_pics
 // SYMBOL 0x416200 wipe_pict
 // SYMBOL 0x4327B0 pict_show
 // SYMBOL 0x4684F4 g_4684f4
@@ -59,8 +59,8 @@ int cd_before(DWORD t);
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
 static Change g_457d28[10];
-extern int g_441f28[5];          /* which text is shown at each stage */
-extern int g_441ea8[16], g_441ee8[16];
+extern int g_op_pics[5];          /* which text is shown at each stage */
+extern int g_op_letter_pics[16], g_op_ms[16];
 static int g_457e44, g_457e48, g_457d10, g_457d14, g_457d18, g_457d1c, g_457d20, g_457e40, g_457cf8, g_457cfc, g_457d00, g_457d04, g_457d08;
 static BYTE g_457ae8;
 void wipe_color(BYTE c, int kind, int n, int dir, int at_4, int at_5, int at_6);
@@ -576,8 +576,8 @@ int op_dancers(int from, int to)
     stage = 0;
     last = 0;
     i = 0;
-    g_457af0[1].data = g_4579b0[g_441ea8[0]].data;
-    g_457d28[1].n = g_441ea8[0] + 21;
+    g_457af0[1].data = g_4579b0[g_op_letter_pics[0]].data;
+    g_457d28[1].n = g_op_letter_pics[0] + 21;
     op_next(0, 1, 2);
     g_457af0[1].pattern = -1;
     g_457af0[1].under = -1;
@@ -588,14 +588,14 @@ int op_dancers(int from, int to)
     g_457af0[2].under = i;
     g_457af0[2].on = 1;
     while (1) {
-        if (timer_wait(g_441ee8[i], old) == 0) {
+        if (timer_wait(g_op_ms[i], old) == 0) {
             g_457af0[2].data = g_457af0[1].data;
             g_457d28[2].n = g_457d28[1].n;
             timer_start(&old);
             i++;
             if (i == 16) i = 0;
-            g_457af0[1].data = g_4579b0[g_441ea8[i]].data;
-            g_457d28[1].n = g_441ea8[i] + 21;
+            g_457af0[1].data = g_4579b0[g_op_letter_pics[i]].data;
+            g_457d28[1].n = g_op_letter_pics[i] + 21;
             g_4684f4 = 1;
         }
         if (stage == 0) {
@@ -873,9 +873,9 @@ void op_draw(void)
                 pict_show(&g_457af0[i]);
                 if (g_457d28[i].n >= 21 && g_457d28[i].n <= 25) {
                     if (g_457af0[i].pattern != -1)
-                        item_draw(&g_4579a8, g_441f28[g_457e4c] * 5 - 21 + g_457d28[i].n, 240, 64, 0, g_457af0[i].pattern, 0);
+                        item_draw(&g_4579a8, g_op_pics[g_457e4c] * 5 - 21 + g_457d28[i].n, 240, 64, 0, g_457af0[i].pattern, 0);
                     else
-                        item_draw(&g_4579a8, g_441f28[g_457e4c] * 5 - 21 + g_457d28[i].n, 240, 64, 0, -1, -1);
+                        item_draw(&g_4579a8, g_op_pics[g_457e4c] * 5 - 21 + g_457d28[i].n, 240, 64, 0, -1, -1);
                 }
             } else {
                 g_457af0[i].under = 0;

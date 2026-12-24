@@ -14,20 +14,20 @@
 // SYMBOL 0x435AD0 pal_mask_all
 // SYMBOL 0x435AF0 pal_mask_range
 // SYMBOL 0x435C40 pal_tint_next
-// SYMBOL 0x441610 g_441610
-// SYMBOL 0x44166C g_44166c
-// SYMBOL 0x44167C g_44167c
-// SYMBOL 0x441694 g_441694
+// SYMBOL 0x441610 g_sys_to_title
+// SYMBOL 0x44166C g_cg_kept_new
+// SYMBOL 0x44167C g_cg_kept_before
+// SYMBOL 0x441694 g_cg_kept_full
 // SYMBOL 0x467DE4 g_467de4
 // SYMBOL 0x4684F8 g_4684f8
 // SYMBOL 0x4712FC g_4712fc
-// SYMBOL 0x4415E0 g_4415e0
-// SYMBOL 0x4415F8 g_4415f8
-// SYMBOL 0x4416AC g_4416ac
-// SYMBOL 0x4416B0 g_4416b0
-// SYMBOL 0x4416B4 g_4416b4
-// SYMBOL 0x4416B8 g_4416b8
-// SYMBOL 0x4416C0 g_4416c0
+// SYMBOL 0x4415E0 g_sys_words
+// SYMBOL 0x4415F8 g_sys_words_y
+// SYMBOL 0x4416AC g_notice_y
+// SYMBOL 0x4416B0 g_really_title
+// SYMBOL 0x4416B4 g_really_title_y
+// SYMBOL 0x4416B8 g_really_words
+// SYMBOL 0x4416C0 g_really_words_y
 // SYMBOL 0x453C60 g_453c60
 // SYMBOL 0x453C68 g_453c68
 // SYMBOL 0x453D10 g_453d10
@@ -48,12 +48,12 @@
 // SYMBOL 0x455F50 g_455f50
 // SYMBOL 0x4684F4 g_4684f4
 
-extern int g_4415f8[];
-extern int g_4416ac;
-extern int g_4416b0[];
-extern int g_4416b4[];
-extern int g_4416b8[];
-extern int g_4416c0[];
+extern int g_sys_words_y[];
+extern int g_notice_y;
+extern int g_really_title[];
+extern int g_really_title_y[];
+extern int g_really_words[];
+extern int g_really_words_y[];
 static int g_453c60;
 static int g_453db8;
 static int g_453dc0;
@@ -78,12 +78,12 @@ extern BYTE g_up;
 void input_reset(int pad);
 void input_take(BYTE *held, BYTE *down, BYTE *up);
 static Layer g_453c68[6], g_453d10[6];
-extern BYTE *g_4415e0[6];
+extern BYTE *g_sys_words[6];
 
-extern char g_441610[];           /* back to the title */
-extern char g_44166c[];           /* it was put into the album */
-extern char g_44167c[];           /* it is there already */
-extern char g_441694[];           /* there is no more room */
+extern char g_sys_to_title[];           /* back to the title */
+extern char g_cg_kept_new[];           /* it was put into the album */
+extern char g_cg_kept_before[];           /* it is there already */
+extern char g_cg_kept_full[];           /* there is no more room */
 extern int g_467de4;
 extern int g_4684f8;
 extern int g_4712fc;
@@ -125,13 +125,13 @@ void sys_make(void)
     int i, w;
 
     for (i = 0; i < 6; i++) {
-        w = (str_size(g_4415e0[i]) >> 1) * 24;
+        w = (str_size(g_sys_words[i]) >> 1) * 24;
         layer_alloc(w, 24, &g_453c68[i]);
         layer_alloc(w, 24, &g_453d10[i]);
         g_453c68[i].x = g_453d10[i].x = (640 - w) >> 1;
         g_453c68[i].y = g_453d10[i].y = i * 48 + 128;
-        text_draw(g_4415e0[i], 0, 0, 3, 2, 24, &g_453c68[i], 1);
-        text_draw(g_4415e0[i], 0, 0, 1, 2, 24, &g_453d10[i], 1);
+        text_draw(g_sys_words[i], 0, 0, 3, 2, 24, &g_453c68[i], 1);
+        text_draw(g_sys_words[i], 0, 0, 1, 2, 24, &g_453d10[i], 1);
     }
 }
 
@@ -171,7 +171,7 @@ int sys_mouse(void)
     int i;
 
     for (i = 0; i < 6; i++) {
-        if (g_mouse_x >= 212 && g_mouse_x <= 428 && g_mouse_y >= g_4415f8[i] && g_mouse_y <= g_4415f8[i] + 24) {
+        if (g_mouse_x >= 212 && g_mouse_x <= 428 && g_mouse_y >= g_sys_words_y[i] && g_mouse_y <= g_sys_words_y[i] + 24) {
             g_453c60 = i;
             sys_light();
             return i;
@@ -330,19 +330,19 @@ again:
         g_453db8 = 0;
         switch (cg_keep(1)) {
         case 0:
-            notice((int)g_44166c);
+            notice((int)g_cg_kept_new);
             break;
         case 1:
-            notice((int)g_44167c);
+            notice((int)g_cg_kept_before);
             break;
         case 2:
-            notice((int)g_441694);
+            notice((int)g_cg_kept_full);
             break;
         }
         break;
     case 5:
         g_453db8 = 0;
-        if (really((int)g_441610)) {
+        if (really((int)g_sys_to_title)) {
             g_4684f8 = 1;
             return 1;
         }
@@ -389,7 +389,7 @@ void notice_make(int a1)
     layer_alloc((n >> 1) * 24, 24, &g_453dc8);
     g_453dc8.on = 1;
     g_453dc8.x = ((-(n >> 1) * 24 + 640) >> 1);
-    g_453dc8.y = g_4416ac;
+    g_453dc8.y = g_notice_y;
     text_draw(a1, 0, 0, 1, 2, 24, &g_453dc8, 1);
 }
 
@@ -443,24 +443,24 @@ void really_make(int a1)
     g_453e90.y = 80;
     text_draw(a1, 0, 0, 1, 2, 24, &g_453e90, 1);
     for (i = 0; i < 1; i++) {
-        m = str_size(g_4416b0[i]);
+        m = str_size(g_really_title[i]);
         layer_alloc((m >> 1) * 24, 24, &g_453e70[i]);
         g_453e70[i].on = 1;
         g_453e70[i].x = ((-(m >> 1) * 24 + 640) >> 1);
-        g_453e70[i].y = g_4416b4[i];
-        text_draw(g_4416b0[i], 0, 0, 1, 2, 24, &g_453e70[i], 1);
+        g_453e70[i].y = g_really_title_y[i];
+        text_draw(g_really_title[i], 0, 0, 1, 2, 24, &g_453e70[i], 1);
     }
     for (k = 0; k < 2; k++) {
-        c = str_size(g_4416b8[k]);
+        c = str_size(g_really_words[k]);
         layer_alloc((c >> 1) * 24, 24, &g_453e30[k]);
         layer_alloc((c >> 1) * 24, 24, &g_453df8[k]);
         g_453e30[k].on = 1;
         g_453df8[k].x = ((-(c >> 1) * 24 + 640) >> 1);
         g_453e30[k].x = g_453df8[k].x;
-        g_453df8[k].y = g_4416c0[k];
+        g_453df8[k].y = g_really_words_y[k];
         g_453e30[k].y = g_453df8[k].y;
-        text_draw(g_4416b8[k], 0, 0, 1, 2, 24, &g_453e30[k], 1);
-        text_draw(g_4416b8[k], 0, 0, 3, 2, 24, &g_453df8[k], 1);
+        text_draw(g_really_words[k], 0, 0, 1, 2, 24, &g_453e30[k], 1);
+        text_draw(g_really_words[k], 0, 0, 3, 2, 24, &g_453df8[k], 1);
     }
 }
 

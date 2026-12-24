@@ -39,7 +39,7 @@
 // SYMBOL 0x423A00 at_750_sub
 // SYMBOL 0x423A30 at_750_set
 // SYMBOL 0x438BE0 f_438be0
-// SYMBOL 0x444010 g_444010
+// SYMBOL 0x444010 g_tag_view_hours
 // SYMBOL 0x464BAC g_464bac
 // SYMBOL 0x464BB0 g_464bb0
 // SYMBOL 0x464BB4 g_464bb4
@@ -82,7 +82,7 @@ extern Person g_person[8];
 extern int   g_464bb4, g_468904, g_471380, g_471384, g_471388, g_471420, g_471424, g_471428, g_471754, g_47175c;
 extern int   g_hp;              /* 0..99 */
 LOCAL DWORD g_464bac, g_464bb0;
-extern int   g_444010[];
+extern int   g_tag_view_hours[];
 
 void view_change(int a, int b, int c, int d, int e);
 void view_over(int a, int b, int c);
@@ -300,9 +300,9 @@ int tag_run(BYTE *s)
         k = numbers_read(s, a, 3);
         if (k) {
             n += k;
-            if (g_471384 || g_471380 != a[0] * 1000 + g_444010[g_47175c] || a[1] == 0 || a[2] == 0) {
+            if (g_471384 || g_471380 != a[0] * 1000 + g_tag_view_hours[g_47175c] || a[1] == 0 || a[2] == 0) {
                 talk_close();
-                view_change(a[0] * 1000 + g_444010[g_47175c], a[1], a[2], 2, 0);
+                view_change(a[0] * 1000 + g_tag_view_hours[g_47175c], a[1], a[2], 2, 0);
                 state_show(1);
             }
         }

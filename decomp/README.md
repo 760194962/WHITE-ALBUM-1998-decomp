@@ -10,7 +10,7 @@ turns into the same bytes as in the exe.
 | File | Functions | Contents |
 |---|---|---|
 | `text.c` | 9 | Shift-JIS strings, the program's own `printf` |
-| `data.c` | 0 | the tables and texts of the game |
+| `data.c` | 0 | the tables and texts of the game, named after the screen and what they hold (`_x`, `_y` places, `_grid` where the keys go, `_words` texts); a name with `t_` is reached only through another table |
 | `lz.c` | 1 | unpacking (LZSS) |
 | `pak.c` | 9 | loose files, `.pak` archives |
 | `pict.c` | 10 | pictures with their place on the screen, loaded data files |

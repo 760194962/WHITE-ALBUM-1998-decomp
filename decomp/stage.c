@@ -4,23 +4,23 @@
 #include "effect.h"
 #include "frame.h"
 
-// SYMBOL 0x4400C8 g_4400c8
-// SYMBOL 0x4400E0 g_4400e0
-// SYMBOL 0x4400F8 g_4400f8
-// SYMBOL 0x440138 g_440138
-// SYMBOL 0x440150 g_440150
-// SYMBOL 0x440164 g_440164
+// SYMBOL 0x4400C8 g_shake_n
+// SYMBOL 0x4400E0 g_shake_x
+// SYMBOL 0x4400F8 g_shake_y
+// SYMBOL 0x440138 g_show_7_n
+// SYMBOL 0x440150 g_show_7_all
+// SYMBOL 0x440164 g_show_2_to
 // SYMBOL 0x44B0C0 g_talk_steps
 // SYMBOL 0x4512E0 g_4512e0
 // SYMBOL 0x4512E4 g_4512e4
 // SYMBOL 0x468900 g_468900
 
-extern int g_4400c8[];
-extern int g_4400e0[];
-extern int g_4400f8[];
-extern int g_440138[];
-extern int g_440150[];
-extern int g_440164[];
+extern int g_shake_n[];
+extern int g_shake_x[];
+extern int g_shake_y[];
+extern int g_show_7_n[];
+extern int g_show_7_all[];
+extern int g_show_2_to[];
 static int g_4512e0[1];
 static int g_4512e4[1];
 extern int g_468900;
@@ -38,9 +38,9 @@ void screen_shake(int n)
     int i, m, *x, *y;
 
     if (n > 4) n = 4;
-    m = g_4400c8[n];
-    x = (int *)g_4400e0[n];
-    y = (int *)g_4400f8[n];
+    m = g_shake_n[n];
+    x = (int *)g_shake_x[n];
+    y = (int *)g_shake_y[n];
     i = 0;
     n = 0;
     while (1) {
@@ -424,8 +424,8 @@ void show_7_shake(int n)
     else if (n > 4) m = 4;
     else m = n;
     g_game.effect = 7;
-    p = (int *)g_440150[m];
-    for (i = 0; i < g_440138[m]; p++, i++) {
+    p = (int *)g_show_7_all[m];
+    for (i = 0; i < g_show_7_n[m]; p++, i++) {
         effect_run(0, 0, *p, 30, -1, 0);
         effect_run(0, *p, 0, 30, -1, 1);
     }
@@ -442,8 +442,8 @@ void show_2_once(int unused)
     g_game.at_4713fc = 320;
     g_game.at_471400 = 240;
     for (i = 0; i < 1; i++) {
-        effect_run(0, g_4512e0[i], g_440164[i], 1, -1, 0);
-        effect_run(0, g_440164[i], g_4512e4[i], 2, -1, 1);
+        effect_run(0, g_4512e0[i], g_show_2_to[i], 1, -1, 0);
+        effect_run(0, g_show_2_to[i], g_4512e4[i], 2, -1, 1);
     }
     g_game.effect = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
