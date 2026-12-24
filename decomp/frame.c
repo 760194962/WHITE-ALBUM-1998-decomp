@@ -105,7 +105,7 @@ extern BYTE g_patterns[104][256], g_dither[], g_light_tones[], g_tones[8][256], 
 extern int  g_panels_on, g_fast_palette, g_text_seen, g_view_next[], g_wave_state, g_pal_state, g_frame_whole, g_frame_ms, g_fast_back, g_part;
 extern int  g_skip_read, g_dirty_x0, g_dirty_y0, g_dirty_x1, g_dirty_y1;
 #ifdef WA_PORT
-extern int  g_menu_quiet;           /* src/port/overlay.c */
+extern int  g_menu_quiet, g_skip_unread;     /* src/port/overlay.c */
 #endif
 extern int  g_view_wipe_kind, g_view_wipe_n, g_view_wipe_dir, g_view_wipe_4, g_view_wipe_5, g_view_wipe_6;
 extern int  g_fade_wipe_kind, g_fade_wipe_n, g_fade_wipe_dir, g_fade_wipe_4, g_fade_wipe_5, g_fade_wipe_6;
@@ -235,7 +235,11 @@ void frame_draw(void)
 // FUNCTION 0x424C20
 void frame_show(int x0, int y0, int x1, int y1, int draw, int ms)
 {
+#ifdef WA_PORT      /* set to skip unread text too, the port's skipping does */
+    if ((g_text_seen || g_skip_unread) && g_skip_read) {
+#else
     if (g_text_seen && g_skip_read) {
+#endif
         if (!g_skipping)
             g_frame_dirty = 1;
         g_skipping = 1;

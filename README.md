@@ -76,8 +76,9 @@ Drawn over the game; while one is open the game hears no keys.
   (unread text too) and the weather.
 
 Default keys: Enter OK, Esc cancel, Backspace right click, left Ctrl hold to
-skip, A auto-read. Skip and auto-read press OK for you while the game waits
-on a message, so choices and menus still stop them.
+skip, A auto-read. Skipping is the game's own (its right-click menu has it for
+read text): changes of the picture go by as fast as the text. Auto-read presses OK for
+you while the game waits on a message. Choices and menus stop both.
 On the text, any button but hold to skip turns auto-read off; it is also off
 after a return to the title and at each start. OK, cancel or hide stops a
 running skip mode and does nothing else. The skip mode also ends at unread

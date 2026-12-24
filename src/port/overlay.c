@@ -1,8 +1,9 @@
 /* The port's menus over the game (see overlay.h).
  *
  * Nothing here draws into the game or changes how it runs, except what the
- * menus are for: skip and auto-read press Enter for the player while the game
- * waits in its message loop, and the debug menu (debug.c) writes the game's own
+ * menus are for: skipping switches on the game's own skipping of read text,
+ * auto-read presses Enter for the player while the game waits in its message
+ * loop, and the debug menu (debug.c) writes the game's own
  * variables or calls its own functions at a safe point, the keyboard poll of
  * the game.
  */
@@ -20,11 +21,12 @@
 /* ---- the game's own state (decomp/) ---- */
 extern int g_talk_wait_at;                  /* not 0 while a message waits for the click */
 extern int g_text_seen;                     /* the message on the screen was read before */
+extern int g_skip_read;                     /* the game's own skipping of read text, from its right-click menu */
 extern int g_no_weather, g_fast_palette, g_fast_back, g_fast_chara, g_fast_message, g_frame_dirty;
 extern int g_menu_at, g_order_at, g_album_at, g_ask_at, g_slots_at, g_sure_at, g_yesno_at, g_blood_at, g_sum_at, g_birth_at, g_tunes_at,
            g_kana_at, g_choice_at, g_pick_at, g_sys_at, g_really_at, g_topic_at, g_week_at, g_answer_at, g_title_at;
 /* the loops that ask for input; only their addresses count here */
-extern void talk_text_log(), logo(), cd_vol_fade_out(), volume_fade_out();
+extern void talk_text_log(), talk_item(), end_run(), logo(), cd_vol_fade_out(), volume_fade_out();
 extern void menu_wait(), order_wait(), album_wait(), ask_wait(), slots_wait(), sure_wait(), yesno_wait(), blood_wait(), sum_wait(), birth_wait(), tunes_wait(),
            kana_wait(), choice_wait_log(), pick_wait(), sys_wait(), really_wait(), topic_wait(), week_wait(), answer_wait(), title_choose(), wait_bare();
 
@@ -449,7 +451,7 @@ int ov_event(const SDL_Event *e) {
  * something is pointing (as lvns3), the game is told of a Down: its own code then lights the first
  * item that can be chosen, before the menu is drawn for the first time, and sound_play leaves out
  * the sound. In yes / no it is the No, so that OK twice confirms nothing, but the Yes for loading. */
-int g_menu_quiet, g_sure_loads;
+int g_menu_quiet, g_sure_loads, g_skip_unread;
 void menu_light_first(uint8_t *up) {
     static int menu = -1, tried;
     static uint32_t t;
@@ -500,7 +502,7 @@ static void logo_poll(uint8_t keys[256]) {
 }
 
 void ov_poll(uint8_t keys[256]) {
-    static int busy, phase;
+    static int busy, s_skipping;
     static uint32_t wait_t0;
     static int auto_press;
     if (busy) return;
@@ -544,11 +546,14 @@ void ov_poll(uint8_t keys[256]) {
     int seen = g_text_seen != 0;
     /* The skip mode ends at unread text, a choice or any other menu (as lvns3), and does not start again by itself */
     if (s_menu >= 0 || (in_msg && g_talk_wait_at && !seen && !s_skip_all)) s_skip_mode = 0;
-    if (in_msg && (dbg_force_skip || ((s_skip_held || s_skip_mode) && (s_skip_all || seen)) || (s_seen_fast && seen))) {   /* Enter pressed and let go on every other poll */
-        phase ^= 1;
-        if (phase) keys[0x0d] = (uint8_t)(0x80 | (keys[0x0d] & 1));
-        wait_t0 = 0;
-    } else if (in_msg && s_auto && g_talk_wait_at) {
+    /* The game skips a message with all that happens in it: text, changes of the picture, waits.
+       The staff roll has its own way out */
+    int skip = s_story && s_menu < 0 && !running(end_run) && (dbg_force_skip || s_skip_held || s_skip_mode || s_seen_fast);
+    g_skip_unread = skip && running(talk_item) && (dbg_force_skip || (s_skip_all && (s_skip_held || s_skip_mode)));
+    if (skip) g_skip_read = s_skipping = 1;
+    else if (s_skipping) g_skip_read = s_skipping = 0;     /* not when the player chose it in the game's menu */
+    if (skip && (seen || g_skip_unread)) wait_t0 = 0;
+    else if (in_msg && s_auto && g_talk_wait_at) {
         uint32_t now = SDL_GetTicks();
         if (auto_press) { auto_press = 0; wait_t0 = now; }
         else if (!wait_t0) wait_t0 = now;
