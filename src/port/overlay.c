@@ -270,8 +270,8 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
 }
 
 /* ---- the game's side of the bindings ---- */
-static int s_stick_used;                 /* the left stick is the pointer (until the real mouse moves) */
-static float s_ax, s_ay;                 /* left stick, -1..1 */
+static int s_stick[2][2];                /* the left and the right stick: x, y */
+static int s_stick_dir[2] = { -1, -1 };  /* the arrow each one gives: 0 up, 1 down, 2 left, 3 right, -1 none */
 static int s_zr, s_zl;                   /* the triggers, held past half-way */
 static int s_mouse_used;                 /* the mouse came last, not a key or button */
 
@@ -334,7 +334,7 @@ static void action(int act, int down) {
     }
     if (down && act != ACT_SKIP && act != ACT_AUTO) auto_off();   /* the skip mode's button too */
     switch (act) {
-    case ACT_OK: if (s_stick_used) rc_lclick(down); else rc_vk(0x0d, down); break;
+    case ACT_OK: rc_vk(0x0d, down); break;
     case ACT_CLICK: rc_vk(0x25, down); break;   /* the left arrow: the previous text */
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
@@ -347,6 +347,27 @@ static void action(int act, int down) {
     case ACT_SKIP: s_skip_held = down; break;
     case ACT_SKIPTOG: if (down) { s_skip_mode = !s_skip_mode; snprintf(s_status, sizeof s_status, "SKIP MODE %s", s_skip_mode ? "ON" : "OFF"); } break;
     case ACT_AUTO: if (down) { s_auto = !s_auto; snprintf(s_status, sizeof s_status, "AUTO-READ %s", s_auto ? "ON" : "OFF"); } break;
+    }
+}
+
+/* Both sticks are the d-pad: one arrow at a time, from half-way out until it comes back to a third,
+ * or until the stick lies clearly more in another direction. */
+static void stick(int which, int axis, int value) {
+    s_stick[which][axis] = value;
+    int x = s_stick[which][0], y = s_stick[which][1], ax = abs(x), ay = abs(y), was = s_stick_dir[which], dir = was;
+    int along = was < 0 ? 0 : was < 2 ? (was == 0 ? -y : y) : (was == 2 ? -x : x), across = was < 2 ? ax : ay;
+    if (was < 0 || along < 11000 || (across > 16000 && across > along + along / 2))
+        dir = (ax > ay ? ax : ay) <= 16000 ? -1 : ax > ay ? (x < 0 ? 2 : 3) : (y < 0 ? 0 : 1);
+    if (dir == was) return;
+    s_stick_dir[which] = dir;
+    if (s_capture) return;               /* a button is being chosen, and the arrows cannot be */
+    for (int down = 0; down < 2; down++) {
+        int d = down ? dir : was;
+        if (d < 0) continue;
+        SDL_Event be; memset(&be, 0, sizeof be);
+        be.type = down ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
+        be.cbutton.button = (Uint8)(SDL_CONTROLLER_BUTTON_DPAD_UP + d);
+        ov_event(&be);
     }
 }
 
@@ -411,7 +432,6 @@ int ov_event(const SDL_Event *e) {
             }
             return 1;
         }
-        if (down && b >= SDL_CONTROLLER_BUTTON_DPAD_UP && b <= SDL_CONTROLLER_BUTTON_DPAD_RIGHT) s_stick_used = 0;   /* the d-pad hides the pointer */
         switch (b) {
         case SDL_CONTROLLER_BUTTON_DPAD_UP: rc_vk(0x26, down); return 1;
         case SDL_CONTROLLER_BUTTON_DPAD_DOWN: rc_vk(0x28, down); return 1;
@@ -424,8 +444,6 @@ int ov_event(const SDL_Event *e) {
         return 1;
     }
     case SDL_CONTROLLERAXISMOTION: {
-        float v = e->caxis.value / 32767.0f;
-        if (v > -0.25f && v < 0.25f) v = 0;
         if (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT || e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT) {
             /* a trigger past half-way is a button */
             int *st = e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? &s_zr : &s_zl;
@@ -440,8 +458,12 @@ int ov_event(const SDL_Event *e) {
             }
             return 1;
         }
-        if (e->caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) s_ax = v;
-        else if (e->caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) s_ay = v;
+        switch (e->caxis.axis) {
+        case SDL_CONTROLLER_AXIS_LEFTX: stick(0, 0, e->caxis.value); break;
+        case SDL_CONTROLLER_AXIS_LEFTY: stick(0, 1, e->caxis.value); break;
+        case SDL_CONTROLLER_AXIS_RIGHTX: stick(1, 0, e->caxis.value); break;
+        case SDL_CONTROLLER_AXIS_RIGHTY: stick(1, 1, e->caxis.value); break;
+        }
         return 1;
     }
     case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEWHEEL:
@@ -452,7 +474,6 @@ int ov_event(const SDL_Event *e) {
             if (left && down && skip_stop()) { s_eaten[ACT_COUNT] = 1; return 1; }
             if (down) auto_off();
         }
-        if (e->type == SDL_MOUSEMOTION && !(s_ax || s_ay)) s_stick_used = 0;
         return ov_is_open();
     default:
         return 0;
@@ -471,7 +492,7 @@ void menu_light_first(uint8_t *up) {
     g_menu_quiet = 0;
     find_menu();
     if (s_menu != menu) { menu = s_menu; tried = 0; }
-    if (s_menu < 0 || k_menus[s_menu].kind == M_NONE || s_mouse_used || s_stick_used || *k_menus[s_menu].sel != -1 || *up) return;
+    if (s_menu < 0 || k_menus[s_menu].kind == M_NONE || s_mouse_used || *k_menus[s_menu].sel != -1 || *up) return;
     if (k_menus[s_menu].kind == M_YESNO) {
         *k_menus[s_menu].sel = !(k_menus[s_menu].loop == (void *)sure_wait && g_sure_loads);
         return;
@@ -490,7 +511,7 @@ static void pad_repeat(void) {
     static uint32_t next;
     uint32_t now = SDL_GetTicks();
     int h = -1;
-    for (int i = 0; i < 4 && s_ctl; i++) if (SDL_GameControllerGetButton(s_ctl, b[i])) h = i;
+    for (int i = 0; i < 4 && s_ctl; i++) if (SDL_GameControllerGetButton(s_ctl, b[i]) || s_stick_dir[0] == i || s_stick_dir[1] == i) h = i;
     if (h != held) { held = h; next = now + 400; }
     else if (h >= 0 && (int32_t)(now - next) >= 0) { next = now + 60; debug_input(h); }
 }
@@ -539,18 +560,6 @@ void ov_poll(uint8_t keys[256]) {
     if (ov_is_open()) { memset(keys, 0, 256); return; }
     logo_poll(keys);
     busy = 1;
-
-    uint32_t tnow = SDL_GetTicks();
-    static uint32_t last_t;
-    if (s_ax || s_ay) {   /* the left stick moves the pointer, ~420 px/s at full tilt */
-        static float fx, fy;
-        if (!s_stick_used) { int mx, my; rc_mouse_get(&mx, &my); fx = (float)mx; fy = (float)my; s_stick_used = 1; }
-        uint32_t dt = tnow - last_t; if (dt > 50) dt = 50;
-        fx += s_ax * (float)dt * 0.42f; fy += s_ay * (float)dt * 0.42f;
-        if (fx < 0) fx = 0; if (fx > 639) fx = 639; if (fy < 0) fy = 0; if (fy > 479) fy = 479;
-        rc_mouse_move((int)fx, (int)fy);
-    }
-    last_t = tnow;
 
     find_menu();
     int in_msg = s_menu < 0 && !s_fading && running(talk_text_log);   /* not in a menu opened over the text */
@@ -685,25 +694,12 @@ static void items(uint32_t *p, char lines[][80], int n, int y0, int dy, uint32_t
     }
 }
 
-int ov_cursor_active(void) { return s_stick_used; }
-
-static void draw_pointer(uint32_t *p) {   /* a small arrow where the stick has put the pointer */
-    int x0, y0; rc_mouse_get(&x0, &y0);
-    for (int r = 0; r < 14; r++)
-        for (int c = 0; c <= r * 2 / 3 && c < 9; c++) {
-            int x = x0 + c, y = y0 + r;
-            if (x < 0 || x > 639 || y < 0 || y > 479) continue;
-            p[y * 640 + x] = (c == 0 || c == r * 2 / 3 || r == 13) ? 0xff000000u : 0xffffffffu;
-        }
-}
-
 static char s_notice[64];
 static uint32_t s_notice_at;
 void ov_notice(const char *msg) { snprintf(s_notice, sizeof s_notice, "%s", msg); s_notice_at = SDL_GetTicks(); }
 int ov_notice_active(void) { return s_notice[0] != 0; }
 
 void ov_draw(uint32_t *p) {
-    if (s_stick_used) draw_pointer(p);
     if (s_notice[0] && SDL_GetTicks() - s_notice_at > 6000) s_notice[0] = 0;
     if (s_notice[0]) {
         int w = (int)strlen(s_notice) * 12, x = (640 - w) / 2;
