@@ -162,8 +162,13 @@ static const char *key_name(int sc) {
 
 /* ---- opening and closing ---- */
 static uint8_t s_eaten[ACT_COUNT + 1];   /* a press that only stopped the skip mode, until its release; the last: the left button */
-#define SET_ORIG 8
-#define SET_CTL 9
+enum {                                   /* the lines of the settings; the Switch has no window to choose */
+    SET_BGM, SET_SE, SET_AUTO, SET_AUTO_MS, SET_SKIP, SET_SEEN, SET_SCALE,
+#ifndef __SWITCH__
+    SET_FULL,
+#endif
+    SET_ORIG, SET_CTL, N_SET
+};
 static int s_set_cur;                    /* where the settings were left, for the next time (until the program ends) */
 static void leave_view(void) {
     if (s_view == V_SETTINGS) s_set_cur = s_cur;
@@ -181,7 +186,6 @@ static void open_view(int v) {
 }
 
 /* ---- menu input: 0 up 1 down 2 left 3 right 4 ok 5 cancel 6 page- 7 page+ ---- */
-#define N_SET 10
 #define N_CTL (ACT_COUNT + 2)
 static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_ORIG + 1; }
 static const char *const k_scale_names[3] = { "4:3 FIT (SMOOTH)", "4:3 FIT (SHARP)", "INTEGER (PIXEL)" };
@@ -189,14 +193,16 @@ static const char *const k_scale_names[3] = { "4:3 FIT (SMOOTH)", "4:3 FIT (SHAR
 static void adjust(int step) {   /* left/right on the current item */
     if (s_view == V_SETTINGS) {
         switch (s_cur) {
-        case 0: s_bgm = clampi(s_bgm + step * 5, 0, 100); rc_apply_volume(); break;
-        case 1: s_se = clampi(s_se + step * 5, 0, 100); rc_apply_volume(); break;
-        case 2: s_auto = !s_auto; break;
-        case 3: s_auto_ms = clampi(s_auto_ms + (step > 0 ? 500 : -500), 500, 10000); break;
-        case 4: s_skip_all = !s_skip_all; break;
-        case 5: s_seen_fast = !s_seen_fast; break;
-        case 6: s_scale = (s_scale + (step > 0 ? 1 : 2)) % 3; rc_apply_video(); break;
-        case 7: s_full = !s_full; rc_apply_video(); break;
+        case SET_BGM: s_bgm = clampi(s_bgm + step * 5, 0, 100); rc_apply_volume(); break;
+        case SET_SE: s_se = clampi(s_se + step * 5, 0, 100); rc_apply_volume(); break;
+        case SET_AUTO: s_auto = !s_auto; break;
+        case SET_AUTO_MS: s_auto_ms = clampi(s_auto_ms + (step > 0 ? 500 : -500), 500, 10000); break;
+        case SET_SKIP: s_skip_all = !s_skip_all; break;
+        case SET_SEEN: s_seen_fast = !s_seen_fast; break;
+        case SET_SCALE: s_scale = (s_scale + (step > 0 ? 1 : 2)) % 3; rc_apply_video(); break;
+#ifndef __SWITCH__
+        case SET_FULL: s_full = !s_full; rc_apply_video(); break;
+#endif
         default: return;
         }
         cfg_save();
@@ -715,16 +721,18 @@ void ov_draw(uint32_t *p) {
     if (s_view == V_DEBUG) { dbg_draw(p, rect); return; }
     if (s_view == V_SETTINGS) {
         text(p, 40, 36, "PORT SETTINGS (F1 / START)", 0xff66ddffu);
-        snprintf(lines[0], 80, "BGM VOLUME  : <%3d%%>", s_bgm);
-        snprintf(lines[1], 80, "SE VOLUME   : <%3d%%>", s_se);
-        snprintf(lines[2], 80, "AUTO-READ   : <%s>", s_auto ? "ON" : "OFF");
-        snprintf(lines[3], 80, "AUTO SPEED  : <%d.%d SEC>", s_auto_ms / 1000, s_auto_ms % 1000 / 100);
-        snprintf(lines[4], 80, "SKIP MODE   : <%s>", s_skip_all ? "ALL (UNREAD OK)" : "SEEN ONLY");
-        snprintf(lines[5], 80, "SEEN TEXT   : <%s>", s_seen_fast ? "FAST" : "NORMAL");
-        snprintf(lines[6], 80, "SCALE MODE  : <%s>", k_scale_names[s_scale]);
-        snprintf(lines[7], 80, "FULLSCREEN  : <%s>", s_full ? "ON" : "OFF");
-        snprintf(lines[8], 80, "GAME OPTIONS: [OPEN]");
-        snprintf(lines[9], 80, "CONTROLS    : [CONFIGURE]");
+        snprintf(lines[SET_BGM], 80, "BGM VOLUME  : <%3d%%>", s_bgm);
+        snprintf(lines[SET_SE], 80, "SE VOLUME   : <%3d%%>", s_se);
+        snprintf(lines[SET_AUTO], 80, "AUTO-READ   : <%s>", s_auto ? "ON" : "OFF");
+        snprintf(lines[SET_AUTO_MS], 80, "AUTO SPEED  : <%d.%d SEC>", s_auto_ms / 1000, s_auto_ms % 1000 / 100);
+        snprintf(lines[SET_SKIP], 80, "SKIP MODE   : <%s>", s_skip_all ? "ALL (UNREAD OK)" : "SEEN ONLY");
+        snprintf(lines[SET_SEEN], 80, "SEEN TEXT   : <%s>", s_seen_fast ? "FAST" : "NORMAL");
+        snprintf(lines[SET_SCALE], 80, "SCALE MODE  : <%s>", k_scale_names[s_scale]);
+#ifndef __SWITCH__
+        snprintf(lines[SET_FULL], 80, "FULLSCREEN  : <%s>", s_full ? "ON" : "OFF");
+#endif
+        snprintf(lines[SET_ORIG], 80, "GAME OPTIONS: [OPEN]");
+        snprintf(lines[SET_CTL], 80, "CONTROLS    : [CONFIGURE]");
         items(p, lines, N_SET, 70, 30, 0x225588);
         text(p, 40, 408, "UP/DOWN:SELECT LEFT/RIGHT:CHANGE ESC:CLOSE", 0xff88aabbu);
     } else if (s_view == V_ORIG) {
