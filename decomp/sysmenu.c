@@ -92,6 +92,9 @@ int slots_run(int kind, int unused);
 void tint_next(int on);
 void notice(ADDR text);
 int really(ADDR text);
+#ifdef WA_PORT
+extern int g_sys_saves;                 /* src/port/overlay.c */
+#endif
 void notice_clear(void);
 void notice_free(void);
 void notice_draw(void);
@@ -285,6 +288,12 @@ int sys_menu(int in_scene)
     sys_clear();
     sys_make();
     g_sys_at = -1;
+#ifdef WA_PORT
+    if (g_sys_saves) {                  /* the port's save button: straight to the save screen */
+        g_sys_saves = 0;
+        slots_run(1, 0);
+    } else
+#endif
     do {
         sys_light();
         g_sys_shown = 1;

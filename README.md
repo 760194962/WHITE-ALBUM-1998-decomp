@@ -66,7 +66,8 @@ Drawn over the game; while one is open the game hears no keys.
   original's own five options (no rain or snow, fast palette, background,
   character and message),
   scaling (smooth, sharp, integer), fullscreen (not on the Switch), and the controls: OK, cancel,
-  right click, hold to skip and auto-read, each on a key and a pad button.
+  right click, save, hold to skip and auto-read, each on a key and a pad button.
+  Save (pad X) opens the save screen wherever the right-click menu would open.
   Both sticks work as the d-pad.
   Saved in `<save>/recomp.cfg`.
 - **F9 / pad ZL+ZR+Start (Plus): debug menu** (`src/port/debug.c`) — the makers left the

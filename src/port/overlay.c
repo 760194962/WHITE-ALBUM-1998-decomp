@@ -25,6 +25,7 @@ extern int g_skip_read;                     /* the game's own skipping of read t
 extern int g_no_weather, g_fast_palette, g_fast_back, g_fast_chara, g_fast_message, g_frame_dirty;
 extern int g_menu_at, g_order_at, g_album_at, g_ask_at, g_slots_at, g_sure_at, g_yesno_at, g_blood_at, g_sum_at, g_birth_at, g_tunes_at,
            g_kana_at, g_choice_at, g_pick_at, g_sys_at, g_really_at, g_topic_at, g_week_at, g_answer_at, g_title_at;
+extern int g_right_button_on, g_week_mode;  /* the right-click menu may open; the plan's sub-menu is open */
 /* the loops that ask for input; only their addresses count here */
 extern void talk_text_log(), talk_item(), end_run(), logo(), cd_vol_fade_out(), volume_fade_out();
 extern void menu_wait(), order_wait(), album_wait(), ask_wait(), slots_wait(), sure_wait(), yesno_wait(), blood_wait(), sum_wait(), birth_wait(), tunes_wait(),
@@ -36,8 +37,8 @@ static int running(void *fn) {              /* the function is on the way to her
 }
 
 /* ---- actions and their bindings ---- */
-enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_CLICK, ACT_SKIPTOG, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "LEFT KEY (BACK)", "SKIP MODE" };
+enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_SAVE, ACT_SKIPTOG, ACT_COUNT };
+static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "SAVE", "SKIP MODE" };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
                                               SDL_SCANCODE_H, -1, SDL_SCANCODE_TAB };
 #define PAD_ZR 64   /* the triggers, as button codes of their own */
@@ -327,6 +328,17 @@ static int skip_stop(void) {             /* 1: text was running by in the skip m
     return 1;
 }
 
+/* The save button: a right click that opens the save screen in place of the game's menu (sys_menu),
+ * so it works where that menu does, and saves as that menu does.  Set at the button's release, which
+ * is what the game acts on, and taken back by the next press of anything, should no menu have come. */
+int g_sys_saves;
+static int save_ok(void) {
+    if (!g_right_button_on || s_fading) return 0;
+    if (s_menu < 0) return running(talk_text_log);
+    void *l = k_menus[s_menu].loop;
+    return l == (void *)choice_wait_log || l == (void *)pick_wait || l == (void *)topic_wait || (l == (void *)week_wait && !g_week_mode);
+}
+
 static void action(int act, int down) {
     if (act == ACT_OK || act == ACT_CANCEL || act == ACT_HIDE) {
         if (s_eaten[act]) { s_eaten[act] = (uint8_t)down; return; }
@@ -335,9 +347,14 @@ static void action(int act, int down) {
     if (down && act != ACT_SKIP && act != ACT_AUTO) auto_off();   /* the skip mode's button too */
     switch (act) {
     case ACT_OK: rc_vk(0x0d, down); break;
-    case ACT_CLICK: rc_vk(0x25, down); break;   /* the left arrow: the previous text */
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
+    case ACT_SAVE: {
+        static int on;
+        if (down) on = save_ok();
+        if (on) { rc_rclick(down); g_sys_saves = !down; }
+        break;
+    }
     case ACT_HIDE: {   /* Space is the game's own key for it; where there is no text to uncover, back out */
         static int vk;
         if (down) vk = (s_menu >= 0 && !k_menus[s_menu].hides) ? 0x1b : 0x20;
@@ -372,6 +389,7 @@ static void stick(int which, int axis, int value) {
 }
 
 int ov_event(const SDL_Event *e) {
+    if (e->type == SDL_KEYDOWN || e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_MOUSEBUTTONDOWN) g_sys_saves = 0;
     switch (e->type) {
     case SDL_CONTROLLERDEVICEADDED:
         if (!s_ctl) s_ctl = SDL_GameControllerOpen(e->cdevice.which);
