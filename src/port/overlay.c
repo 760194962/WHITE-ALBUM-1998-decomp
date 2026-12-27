@@ -25,7 +25,7 @@ extern int g_skip_read;                     /* the game's own skipping of read t
 extern int g_no_weather, g_fast_palette, g_fast_back, g_fast_chara, g_fast_message, g_frame_dirty;
 extern int g_menu_at, g_order_at, g_album_at, g_ask_at, g_slots_at, g_sure_at, g_yesno_at, g_blood_at, g_sum_at, g_birth_at, g_tunes_at,
            g_kana_at, g_choice_at, g_pick_at, g_sys_at, g_really_at, g_topic_at, g_week_at, g_answer_at, g_title_at;
-extern int g_right_button_on, g_week_mode;  /* the right-click menu may open; the plan's sub-menu is open */
+extern int g_right_button_on;               /* the right-click menu may open */
 /* the loops that ask for input; only their addresses count here */
 extern void talk_text_log(), talk_item(), end_run(), logo(), cd_vol_fade_out(), volume_fade_out();
 extern void menu_wait(), order_wait(), album_wait(), ask_wait(), slots_wait(), sure_wait(), yesno_wait(), blood_wait(), sum_wait(), birth_wait(), tunes_wait(),
@@ -37,16 +37,16 @@ static int running(void *fn) {              /* the function is on the way to her
 }
 
 /* ---- actions and their bindings ---- */
-enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_SAVE, ACT_SKIPTOG, ACT_LOG, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "SAVE", "SKIP MODE", "MESSAGE LOG" };
+enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_LOG, ACT_SKIPTOG, ACT_COUNT };
+static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "MESSAGE LOG", "SKIP MODE" };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
-                                              SDL_SCANCODE_H, -1, SDL_SCANCODE_TAB, SDL_SCANCODE_B };
+                                              SDL_SCANCODE_H, SDL_SCANCODE_B, SDL_SCANCODE_TAB };
 #define PAD_ZR 64   /* the triggers, as button codes of their own */
 #define PAD_ZL 65
 static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_CONTROLLER_BUTTON_Y,
                                               PAD_ZR, SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
-                                              SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_BACK, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_X };
-#define CFG_VER 4   /* bindings saved before 3 are dropped; 3 had saving on X, and no message log */
+                                              SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER };
+#define CFG_VER 5   /* bindings saved before 3 are dropped; 3 had another action in the message log's place, 4 had the log as number 8 */
 
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
@@ -119,6 +119,10 @@ void ov_init(const char *save_dir) {
         memcpy(kk, s_key, sizeof kk); memcpy(pp, s_pad, sizeof pp);
         while (fgets(line, sizeof line, f)) {
             char k[32]; int v, i;
+            if (sscanf(line, "%3[a-z]8=%d", k, &v) == 2) {   /* version 4: after number 6, so it stays */
+                if (!strcmp(k, "key")) s_key[ACT_LOG] = v; else if (!strcmp(k, "pad")) s_pad[ACT_LOG] = v;
+                continue;
+            }
             if (sscanf(line, "%31[^=]=%d", k, &v) != 2) continue;
             if (!strcmp(k, "ver")) { ver = v; continue; }
             for (i = 0; i < N_ORIG; i++) if (!strcmp(k, k_orig[i].cfg)) { s_orig[i] = v != 0; s_orig_set[i] = 1; }
@@ -134,13 +138,9 @@ void ov_init(const char *save_dir) {
         }
         fclose(f);
         if (ver < 3) { memcpy(s_key, kk, sizeof kk); memcpy(s_pad, pp, sizeof pp); }   /* the old layout: defaults again */
-        else if (ver == 3) {
-            if (s_pad[ACT_SAVE] == SDL_CONTROLLER_BUTTON_X) s_pad[ACT_SAVE] = SDL_CONTROLLER_BUTTON_BACK;
-            for (int i = 0; i < ACT_LOG; i++) {   /* what the player put on a button or key stays there */
-                if (s_pad[i] == s_pad[ACT_LOG]) s_pad[ACT_LOG] = -1;
-                if (s_key[i] == s_key[ACT_LOG]) s_key[ACT_LOG] = -1;
-                if (i != ACT_SAVE && s_pad[i] == SDL_CONTROLLER_BUTTON_BACK && s_pad[ACT_SAVE] == s_pad[i]) s_pad[ACT_SAVE] = -1;
-            }
+        else if (ver == 3 && s_key[ACT_LOG] < 0) {   /* had no key; what the player put on this one stays there */
+            s_key[ACT_LOG] = kk[ACT_LOG];
+            for (int i = 0; i < ACT_COUNT; i++) if (i != ACT_LOG && s_key[i] == kk[ACT_LOG]) s_key[ACT_LOG] = -1;
         }
     }
     rc_apply_video();
@@ -337,16 +337,16 @@ static int skip_stop(void) {             /* 1: text was running by in the skip m
     return 1;
 }
 
-/* The buttons for saving (1) and for the message log (2): a right click that opens their screen in
- * place of the game's menu (sys_menu), so they work where that menu does, and saving is as from there.
- * Set at the button's release, which is what the game acts on, and taken back by the next press of
- * anything, should no menu have come. */
-int g_sys_opens;
-static int sys_ok(void) {
-    if (!g_right_button_on || s_fading) return 0;
+/* The button for the message log: a right click that opens it in place of the game's menu
+ * (sys_menu), where that menu darkens the picture, so not over the week's plan.  Set at the button's
+ * release, which is what the game acts on, and taken back by the next press of anything, should no
+ * menu have come. */
+int g_sys_log;
+static int log_ok(void) {
+    if (!g_right_button_on || s_fading || !hist_any()) return 0;
     if (s_menu < 0) return running(talk_text_log);
     void *l = k_menus[s_menu].loop;
-    return l == (void *)choice_wait_log || l == (void *)pick_wait || l == (void *)topic_wait || (l == (void *)week_wait && !g_week_mode);
+    return l == (void *)choice_wait_log || l == (void *)pick_wait || l == (void *)topic_wait;
 }
 
 static void action(int act, int down) {
@@ -359,13 +359,11 @@ static void action(int act, int down) {
     case ACT_OK: rc_vk(0x0d, down); break;
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
-    case ACT_SAVE: case ACT_LOG: {
-        static int on[2];
-        int log = act == ACT_LOG, closes = s_menu >= 0 && k_menus[s_menu].loop == (void *)hist_run;
-        /* not over the week's plan, which the game does not darken under its menu */
-        if (down) on[log] = log && closes ? 2 : sys_ok() && (!log || (hist_any() && !(s_menu >= 0 && k_menus[s_menu].loop == (void *)week_wait)));
-        if (on[log] == 2) rc_vk(0x1b, down);
-        else if (on[log]) { rc_rclick(down); g_sys_opens = down ? 0 : 1 + log; }
+    case ACT_LOG: {
+        static int on;                   /* 1 opens it, 2 closes it */
+        if (down) on = s_menu >= 0 && k_menus[s_menu].loop == (void *)hist_run ? 2 : log_ok();
+        if (on == 2) rc_vk(0x1b, down);
+        else if (on) { rc_rclick(down); g_sys_log = !down; }
         break;
     }
     case ACT_HIDE: {   /* Space is the game's own key for it; where there is no text to uncover, back out */
@@ -402,7 +400,7 @@ static void stick(int which, int axis, int value) {
 }
 
 int ov_event(const SDL_Event *e) {
-    if (e->type == SDL_KEYDOWN || e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_MOUSEBUTTONDOWN) g_sys_opens = 0;
+    if (e->type == SDL_KEYDOWN || e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_MOUSEBUTTONDOWN) g_sys_log = 0;
     switch (e->type) {
     case SDL_CONTROLLERDEVICEADDED:
         if (!s_ctl) s_ctl = SDL_GameControllerOpen(e->cdevice.which);

@@ -93,7 +93,7 @@ void tint_next(int on);
 void notice(ADDR text);
 int really(ADDR text);
 #ifdef WA_PORT
-extern int g_sys_opens;                 /* src/port/overlay.c */
+extern int g_sys_log;                   /* src/port/overlay.c */
 void hist_run(void);                    /* src/port/history.c */
 void hist_draw(void);
 #endif
@@ -280,9 +280,6 @@ int sys_wait(int back)
 int sys_menu(int in_scene)
 {
     int done;
-#ifdef WA_PORT
-    int i;
-#endif
 
     g_panels_on = 0;
     frame_show(-1, 0, 0, 0, 1, 0);
@@ -297,11 +294,9 @@ int sys_menu(int in_scene)
     sys_make();
     g_sys_at = -1;
 #ifdef WA_PORT
-    if (g_sys_opens) {                  /* the port's buttons: 1 straight to the save screen, 2 the messages */
-        i = g_sys_opens;
-        g_sys_opens = 0;
-        if (i == 1) slots_run(1, 0);
-        else hist_run();
+    if (g_sys_log) {                    /* the port's button for the messages read so far */
+        g_sys_log = 0;
+        hist_run();
     } else
 #endif
     do {

@@ -66,8 +66,7 @@ Drawn over the game; while one is open the game hears no keys.
   original's own five options (no rain or snow, fast palette, background,
   character and message),
   scaling (smooth, sharp, integer), fullscreen (not on the Switch), and the controls: OK, cancel,
-  right click, save, message log, hold to skip and auto-read, each on a key and a pad button.
-  Save (pad Minus) opens the save screen wherever the right-click menu would open.
+  right click, message log, hold to skip and auto-read, each on a key and a pad button.
   Both sticks work as the d-pad.
   Saved in `<save>/recomp.cfg`.
 - **B / pad X: message log** (`src/port/history.c`) — the messages read so far, with who said
