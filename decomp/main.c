@@ -197,6 +197,21 @@ void parts_exit(void)
     g_end_on = 0;
 }
 
+#ifdef WA_PORT
+extern int g_title_at;
+void hist_clear(void);                  /* src/port/history.c */
+
+static int saves_any(void)
+{
+    Game g;
+    int i;
+
+    for (i = 0; i < 5; i++)
+        if (save_load(i, &g) && g.head[0]) return 1;
+    return 0;
+}
+#endif
+
 // FUNCTION 0x423C30
 void main_run(void)
 {
@@ -223,6 +238,7 @@ void main_run(void)
     while (1) {
 #ifdef WA_PORT
         hist_clear();
+        if (saves_any()) g_title_at = 1;    /* the title opens on going on with a save */
 #endif
         parts_exit();
         parts_init();
