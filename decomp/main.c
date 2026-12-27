@@ -221,6 +221,9 @@ void main_run(void)
     }
 #endif
     while (1) {
+#ifdef WA_PORT
+        hist_clear();
+#endif
         parts_exit();
         parts_init();
         done = 0;

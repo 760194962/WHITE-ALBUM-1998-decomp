@@ -20,6 +20,12 @@ void ov_poll(uint8_t keys[256]);
 void ov_notice(const char *msg);    /* a line at the top of the picture for a few seconds */
 int  ov_notice_active(void);       /* keep repainting for it */
 
+/* history.c: the messages read so far */
+void hist_clear(void);
+int  hist_any(void);
+void hist_run(void);               /* its screen */
+extern int g_hist_at;
+
 int  ov_scale_mode(void);          /* 0 smooth, 1 sharp, 2 integer */
 int  ov_fullscreen(void);
 int  ov_bgm_pct(void);

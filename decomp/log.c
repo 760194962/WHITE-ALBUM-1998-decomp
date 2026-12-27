@@ -31,6 +31,10 @@ LOCAL int     g_log_named;
 extern int     g_talk_named, g_talk_name_who;
 extern int     g_font_size;
 
+#ifdef WA_PORT
+void hist_page(const unsigned char *page);      /* src/port/history.c */
+#endif
+
 #define PUT(c) *g_log_p = c; g_log_p++
 
 // FUNCTION 0x42D850
@@ -190,6 +194,9 @@ void log_page(void)
     PUT('e');
     PUT('}');
     PUT(0);
+#ifdef WA_PORT
+    hist_page(g_log + g_log_index[g_log_n]);
+#endif
     g_log_n++;
     g_log_index[g_log_n] = g_log_p - g_log;
     PUT('{');

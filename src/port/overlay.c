@@ -37,16 +37,16 @@ static int running(void *fn) {              /* the function is on the way to her
 }
 
 /* ---- actions and their bindings ---- */
-enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_SAVE, ACT_SKIPTOG, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "SAVE", "SKIP MODE" };
+enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_SAVE, ACT_SKIPTOG, ACT_LOG, ACT_COUNT };
+static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "SAVE", "SKIP MODE", "MESSAGE LOG" };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
-                                              SDL_SCANCODE_H, -1, SDL_SCANCODE_TAB };
+                                              SDL_SCANCODE_H, -1, SDL_SCANCODE_TAB, SDL_SCANCODE_B };
 #define PAD_ZR 64   /* the triggers, as button codes of their own */
 #define PAD_ZL 65
 static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_CONTROLLER_BUTTON_Y,
                                               PAD_ZR, SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
-                                              SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER };
-#define CFG_VER 3   /* bindings saved by an older layout are dropped */
+                                              SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_BACK, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_X };
+#define CFG_VER 4   /* bindings saved before 3 are dropped; 3 had saving on X, and no message log */
 
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
@@ -133,7 +133,15 @@ void ov_init(const char *save_dir) {
             else if (sscanf(k, "pad%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_pad[i] = v;
         }
         fclose(f);
-        if (ver < CFG_VER) { memcpy(s_key, kk, sizeof kk); memcpy(s_pad, pp, sizeof pp); }   /* the old layout: defaults again */
+        if (ver < 3) { memcpy(s_key, kk, sizeof kk); memcpy(s_pad, pp, sizeof pp); }   /* the old layout: defaults again */
+        else if (ver == 3) {
+            if (s_pad[ACT_SAVE] == SDL_CONTROLLER_BUTTON_X) s_pad[ACT_SAVE] = SDL_CONTROLLER_BUTTON_BACK;
+            for (int i = 0; i < ACT_LOG; i++) {   /* what the player put on a button or key stays there */
+                if (s_pad[i] == s_pad[ACT_LOG]) s_pad[ACT_LOG] = -1;
+                if (s_key[i] == s_key[ACT_LOG]) s_key[ACT_LOG] = -1;
+                if (i != ACT_SAVE && s_pad[i] == SDL_CONTROLLER_BUTTON_BACK && s_pad[ACT_SAVE] == s_pad[i]) s_pad[ACT_SAVE] = -1;
+            }
+        }
     }
     rc_apply_video();
     rc_apply_volume();
@@ -298,6 +306,7 @@ static const struct { void *loop; uint32_t exe; int *sel; int kind, hides; } k_m
     { pick_wait, 0x419750, &g_pick_at, M_NONE, 1 },
     { sys_wait, 0x419bd0, &g_sys_at, M_LIST, 0 },   /* the right-click menu */
     { really_wait, 0x41a550, &g_really_at, M_YESNO, 0 },
+    { hist_run, 1, &g_hist_at, M_NONE, 0 },   /* history.c, not in the exe */
     { topic_wait, 0x41fa00, &g_topic_at, M_LIST, 1 },   /* the conversation panel */
     { week_wait, 0x4212b0, &g_week_at, M_LIST, 1 },   /* the week's plan and its sub-menu */
     { answer_wait, 0x422c20, &g_answer_at, M_NONE, 1 },   /* a choice asked over the plan (break a promise?): never lit, as above */
@@ -328,11 +337,12 @@ static int skip_stop(void) {             /* 1: text was running by in the skip m
     return 1;
 }
 
-/* The save button: a right click that opens the save screen in place of the game's menu (sys_menu),
- * so it works where that menu does, and saves as that menu does.  Set at the button's release, which
- * is what the game acts on, and taken back by the next press of anything, should no menu have come. */
-int g_sys_saves;
-static int save_ok(void) {
+/* The buttons for saving (1) and for the message log (2): a right click that opens their screen in
+ * place of the game's menu (sys_menu), so they work where that menu does, and saving is as from there.
+ * Set at the button's release, which is what the game acts on, and taken back by the next press of
+ * anything, should no menu have come. */
+int g_sys_opens;
+static int sys_ok(void) {
     if (!g_right_button_on || s_fading) return 0;
     if (s_menu < 0) return running(talk_text_log);
     void *l = k_menus[s_menu].loop;
@@ -349,10 +359,13 @@ static void action(int act, int down) {
     case ACT_OK: rc_vk(0x0d, down); break;
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
-    case ACT_SAVE: {
-        static int on;
-        if (down) on = save_ok();
-        if (on) { rc_rclick(down); g_sys_saves = !down; }
+    case ACT_SAVE: case ACT_LOG: {
+        static int on[2];
+        int log = act == ACT_LOG, closes = s_menu >= 0 && k_menus[s_menu].loop == (void *)hist_run;
+        /* not over the week's plan, which the game does not darken under its menu */
+        if (down) on[log] = log && closes ? 2 : sys_ok() && (!log || (hist_any() && !(s_menu >= 0 && k_menus[s_menu].loop == (void *)week_wait)));
+        if (on[log] == 2) rc_vk(0x1b, down);
+        else if (on[log]) { rc_rclick(down); g_sys_opens = down ? 0 : 1 + log; }
         break;
     }
     case ACT_HIDE: {   /* Space is the game's own key for it; where there is no text to uncover, back out */
@@ -389,7 +402,7 @@ static void stick(int which, int axis, int value) {
 }
 
 int ov_event(const SDL_Event *e) {
-    if (e->type == SDL_KEYDOWN || e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_MOUSEBUTTONDOWN) g_sys_saves = 0;
+    if (e->type == SDL_KEYDOWN || e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_MOUSEBUTTONDOWN) g_sys_opens = 0;
     switch (e->type) {
     case SDL_CONTROLLERDEVICEADDED:
         if (!s_ctl) s_ctl = SDL_GameControllerOpen(e->cdevice.which);
@@ -725,7 +738,7 @@ void ov_draw(uint32_t *p) {
         text(p, x, 5, s_notice, 0xffffffffu);
     }
     if (!ov_is_open()) return;   /* skip and auto-read show nothing: the game looks as it did */
-    char lines[10][80];
+    char lines[N_CTL > N_SET ? N_CTL : N_SET][80];
     rect(p, 24, 24, 616, 456, 0x101828, 228);
     rect(p, 24, 24, 616, 26, 0x66ccff, 256);
     rect(p, 24, 454, 616, 456, 0x66ccff, 256);
@@ -763,7 +776,7 @@ void ov_draw(uint32_t *p) {
         }
         snprintf(lines[ACT_COUNT], 80, "RESET DEFAULTS");
         snprintf(lines[ACT_COUNT + 1], 80, "BACK");
-        items(p, lines, N_CTL, 90, 30, s_capture ? 0x663355 : 0x225588);
+        items(p, lines, N_CTL, 86, 26, s_capture ? 0x663355 : 0x225588);
         text(p, 40, 408, "ARROWS, F1, F9, ESC, START ARE FIXED", 0xff88aabbu);
     }
     if (s_status[0]) text(p, 40, 380, s_status, 0xffffcc44u);

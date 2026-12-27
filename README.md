@@ -66,10 +66,15 @@ Drawn over the game; while one is open the game hears no keys.
   original's own five options (no rain or snow, fast palette, background,
   character and message),
   scaling (smooth, sharp, integer), fullscreen (not on the Switch), and the controls: OK, cancel,
-  right click, save, hold to skip and auto-read, each on a key and a pad button.
-  Save (pad X) opens the save screen wherever the right-click menu would open.
+  right click, save, message log, hold to skip and auto-read, each on a key and a pad button.
+  Save (pad Minus) opens the save screen wherever the right-click menu would open.
   Both sticks work as the d-pad.
   Saved in `<save>/recomp.cfg`.
+- **B / pad X: message log** (`src/port/history.c`) — the messages read so far, with who said
+  them, in the game's own letters over the darkened picture. Up and down go by a message, left
+  and right by a screen, cancel leaves. It opens on the text, a choice or the conversation
+  panel, goes back over earlier scenes too (the original's own paging does not), and is
+  emptied at the title and by loading. Nothing of it is kept in the saves.
 - **F9 / pad ZL+ZR+Start (Plus): debug menu** (`src/port/debug.c`) — the makers left the
   names of their debug menu in the exe's resources (`MENU_DEBUG` in `decomp/game.rc`),
   but not the code behind it. This one has their pages, filled with what the game

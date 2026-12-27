@@ -22,7 +22,7 @@ APP_VERSION := 2.0.1
 # folders share names (font.c, main.c), so each folder's objects have a letter of their own.
 ROOT       := $(if $(filter $(BUILD),$(notdir $(CURDIR))),$(CURDIR)/..,$(CURDIR))
 GAME_FILES := $(filter-out check.c,$(notdir $(wildcard $(ROOT)/decomp/*.c)))
-HOST_FILES := vars.c win32.c overlay.c debug.c main.c
+HOST_FILES := vars.c win32.c overlay.c debug.c history.c main.c
 PORT_FILES := disc.c audio.c font.c
 
 # See CMakeLists.txt for what the game's 1998 C needs from the compiler. char is unsigned on ARM

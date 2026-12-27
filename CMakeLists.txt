@@ -39,6 +39,7 @@ add_executable(white-album
     src/port/win32.c
     src/port/overlay.c
     src/port/debug.c
+    src/port/history.c
     src/port/main.c
     port/disc.c
     port/audio.c
@@ -46,7 +47,7 @@ add_executable(white-album
 )
 target_include_directories(white-album PRIVATE src/port ${WA_INCLUDES})
 # port/font.c is for the system's own windows.h, where there is one
-set_property(SOURCE src/port/win32.c src/port/overlay.c src/port/debug.c src/port/main.c
+set_property(SOURCE src/port/win32.c src/port/overlay.c src/port/debug.c src/port/history.c src/port/main.c
     PROPERTY INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/src/port/win32")
 target_compile_options(white-album PRIVATE -w -fsigned-char -fms-extensions -fno-strict-aliasing)
 target_compile_definitions(white-album PRIVATE WA_PORT WA_C ADDR=intptr_t)
