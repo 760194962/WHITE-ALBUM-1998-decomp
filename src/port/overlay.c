@@ -39,7 +39,10 @@ static int running(void *fn) {              /* the function is on the way to her
 
 /* ---- actions and their bindings ---- */
 enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_LOG, ACT_SKIPTOG, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "HIDE TEXT", "TEXT LOG", "SKIP MODE" };
+static const char *const k_act_names[2][ACT_COUNT] = {   /* by s_lang */
+    { "決定", "キャンセル", "ゲームメニュー", "押している間早送り", "自動送り", "画面上のものを消す", "メッセージ履歴", "スキップ切り替え" },
+    { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "HIDE TEXT", "TEXT LOG", "SKIP MODE" },
+};
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
                                               SDL_SCANCODE_H, SDL_SCANCODE_B, SDL_SCANCODE_TAB };
 #define PAD_ZR 64   /* the triggers, as button codes of their own */
@@ -59,15 +62,17 @@ static int s_scale = 0, s_full = 0;
 #endif
 static int s_key[ACT_COUNT], s_pad[ACT_COUNT];
 static char s_cfg[1100];
+static int s_lang;                       /* of the settings: 0 Japanese, 1 English */
+#define T(en, jp) (s_lang ? (en) : (jp))
 
 /* The game's own five options (its menu bar, which the port does not show). */
 #define N_ORIG 5
-static const struct { const char *cfg, *label; int *on, *dirty; } k_orig[N_ORIG] = {
-    { "no_weather",  "NO RAIN OR SNOW", &g_no_weather, &g_frame_dirty },
-    { "fast_pal",    "FAST PALETTE", &g_fast_palette, 0 },
-    { "fast_bg",     "FAST BACKGROUND", &g_fast_back, 0 },
-    { "fast_chara",  "FAST CHARACTER", &g_fast_chara, 0 },
-    { "fast_message","FAST MESSAGE", &g_fast_message, 0 },
+static const struct { const char *cfg, *label, *jp; int *on, *dirty; } k_orig[N_ORIG] = {   /* jp: as the game's menu bar has them */
+    { "no_weather",  "NO RAIN OR SNOW", "雨と雪の効果なし", &g_no_weather, &g_frame_dirty },
+    { "fast_pal",    "FAST PALETTE", "パレットの変更を速く", &g_fast_palette, 0 },
+    { "fast_bg",     "FAST BACKGROUND", "背景の表示を速く", &g_fast_back, 0 },
+    { "fast_chara",  "FAST CHARACTER", "キャラクタの表示を速く", &g_fast_chara, 0 },
+    { "fast_message","FAST MESSAGE", "メッセージの表示を速く", &g_fast_message, 0 },
 };
 static int s_orig[N_ORIG], s_orig_set[N_ORIG];   /* set: chosen here, else the game's value stays */
 static int s_skip_all, s_seen_fast;
@@ -97,7 +102,7 @@ static void cfg_save(void) {
     FILE *f = rc_save_open(s_cfg, "w");
     if (!f) return;
     fprintf(f, "bgm=%d\nse=%d\nauto_ms=%d\nscale=%d\nfullscreen=%d\n", s_bgm, s_se, s_auto_ms, s_scale, s_full);
-    fprintf(f, "skip_all=%d\nseen_fast=%d\nver=%d\n", s_skip_all, s_seen_fast, CFG_VER);
+    fprintf(f, "skip_all=%d\nseen_fast=%d\nlang=%d\nver=%d\n", s_skip_all, s_seen_fast, s_lang, CFG_VER);
     for (int i = 0; i < N_ORIG; i++) if (s_orig_set[i]) fprintf(f, "%s=%d\n", k_orig[i].cfg, s_orig[i]);
     for (int i = 0; i < ACT_COUNT; i++) fprintf(f, "key%d=%d\npad%d=%d\n", i, s_key[i], i, s_pad[i]);
     rc_save_close(f, s_cfg);
@@ -134,6 +139,7 @@ void ov_init(const char *save_dir) {
             else if (!strcmp(k, "fullscreen")) s_full = v != 0;
             else if (!strcmp(k, "skip_all")) s_skip_all = v != 0;
             else if (!strcmp(k, "seen_fast")) s_seen_fast = v != 0;
+            else if (!strcmp(k, "lang")) s_lang = v != 0;
             else if (sscanf(k, "key%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_key[i] = v;
             else if (sscanf(k, "pad%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_pad[i] = v;
         }
@@ -177,7 +183,7 @@ enum {                                   /* the lines of the settings; the Switc
 #ifndef __SWITCH__
     SET_FULL,
 #endif
-    SET_ORIG, SET_CTL, N_SET
+    SET_ORIG, SET_CTL, SET_LANG, N_SET
 };
 static int s_set_cur;                    /* where the settings were left, for the next time (until the program ends) */
 static void leave_view(void) {
@@ -198,7 +204,7 @@ static void open_view(int v) {
 /* ---- menu input: 0 up 1 down 2 left 3 right 4 ok 5 cancel 6 page- 7 page+ ---- */
 #define N_CTL (ACT_COUNT + 2)
 static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_ORIG + 1; }
-static const char *const k_scale_names[3] = { "SMOOTH", "SHARP", "INTEGER" };
+static const char *const k_scale_names[2][3] = { { "なめらか", "くっきり", "整数倍" }, { "SMOOTH", "SHARP", "INTEGER" } };
 
 static void adjust(int step) {   /* left/right on the current item */
     if (s_view == V_SETTINGS) {
@@ -210,6 +216,7 @@ static void adjust(int step) {   /* left/right on the current item */
         case SET_SKIP: s_skip_all = !s_skip_all; break;
         case SET_SEEN: s_seen_fast = !s_seen_fast; break;
         case SET_SCALE: s_scale = (s_scale + (step > 0 ? 1 : 2)) % 3; rc_apply_video(); break;
+        case SET_LANG: s_lang = !s_lang; break;
 #ifndef __SWITCH__
         case SET_FULL: s_full = !s_full; rc_apply_video(); break;
 #endif
@@ -238,7 +245,7 @@ static void activate(void) {
         else adjust(1);
     } else if (s_view == V_CONTROLS) {
         if (s_cur < ACT_COUNT) { s_capture = 1; s_status[0] = 0; }
-        else if (s_cur == ACT_COUNT) { binds_reset(); cfg_save(); snprintf(s_status, sizeof s_status, "CONTROLS RESET"); }
+        else if (s_cur == ACT_COUNT) { binds_reset(); cfg_save(); snprintf(s_status, sizeof s_status, "%s", T("CONTROLS RESET", "初期設定に戻しました")); }
         else { s_view = V_SETTINGS; s_cur = SET_CTL; s_status[0] = 0; }
     }
 }
@@ -274,12 +281,12 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
                      (code >= SDL_SCANCODE_RIGHT && code <= SDL_SCANCODE_UP))) ||
         (is_pad && (code == SDL_CONTROLLER_BUTTON_START ||
                     (code >= SDL_CONTROLLER_BUTTON_DPAD_UP && code <= SDL_CONTROLLER_BUTTON_DPAD_RIGHT)))) {
-        snprintf(s_status, sizeof s_status, "NOT CHANGED");
+        snprintf(s_status, sizeof s_status, "%s", T("NOT CHANGED", "変更できません"));
         return 1;
     }
     if (is_pad) s_pad[s_cur] = code; else s_key[s_cur] = code;
     cfg_save();
-    snprintf(s_status, sizeof s_status, "%s: %s", k_act_names[s_cur], is_pad ? pad_name(code) : key_name(code));
+    snprintf(s_status, sizeof s_status, "%s: %s", k_act_names[s_lang][s_cur], is_pad ? pad_name(code) : key_name(code));
     return 1;
 }
 
@@ -723,11 +730,22 @@ static void text(uint32_t *p, int x, int y, const char *s, uint32_t col) {
 /* The settings look like the game's own menus: the picture darkened, its letters in white with a
  * shadow, the lit line in the game's red, and nothing else. */
 static void say(uint32_t *p, int x, int y, const char *s, int lit) {
-    char t[80];
-    int i;
-    for (i = 0; s[i] && i < 79; i++) t[i] = (char)(s[i] >= 'a' && s[i] <= 'z' ? s[i] - 32 : s[i]);
-    t[i] = 0;
-    if (x < 0) x = (640 - i * 12) / 2;
+    char u[240], t[240];
+    int n = 0, w = 0;
+    for (; *s && n < 230; s++) {   /* capitals; in Japanese the Latin letters and figures as wide as the kana */
+        int c = (unsigned char)*s;
+        if (c >= 'a' && c <= 'z') c -= 32;
+        if (c < 0x80 && !s_lang) {
+            int cp = c == ' ' ? 0x3000 : 0xff00 + c - 0x20;
+            u[n++] = (char)(0xe0 | cp >> 12); u[n++] = (char)(0x80 | (cp >> 6 & 0x3f)); u[n++] = (char)(0x80 | (cp & 0x3f));
+        } else u[n++] = (char)c;
+    }
+    u[n] = 0;
+    wa_text_from_utf8(t, sizeof t, u);
+    for (const unsigned char *q = (const unsigned char *)t; *q; ) {
+        if (((*q >= 0x81 && *q <= 0x9f) || *q >= 0xe0) && q[1]) { w += 24; q += 2; } else { w += 12; q++; }
+    }
+    if (x < 0) x = (640 - w) / 2;
     wa_text_draw(p, 640, 480, x, y, t, -1, 24, 24, lit ? 0xffff7d7du : 0xffffffffu, 0xff000000u);
 }
 static void line(uint32_t *p, int i, int y, int x, const char *name, int vx, const char *value) {
@@ -759,43 +777,45 @@ void ov_draw(uint32_t *p) {
         return;
     }
     char v[32];
+    const char *on = T("ON", "する"), *off = T("OFF", "しない");
     rect(p, 0, 0, 640, 480, 0, DARK);
     if (s_view == V_SETTINGS) {
-        say(p, -1, 20, "PORT SETTINGS", 0);
+        say(p, -1, 20, T("PORT SETTINGS", "移植版の設定"), 0);
         for (int i = 0; i < N_SET; i++) {
             const char *name = "", *value = v;
             switch (i) {
-            case SET_BGM: name = "BGM VOLUME"; snprintf(v, sizeof v, "%d%%", s_bgm); break;
-            case SET_SE: name = "SE VOLUME"; snprintf(v, sizeof v, "%d%%", s_se); break;
-            case SET_AUTO: name = "AUTO-READ"; value = s_auto ? "ON" : "OFF"; break;
-            case SET_AUTO_MS: name = "AUTO SPEED"; snprintf(v, sizeof v, "%d.%d SEC", s_auto_ms / 1000, s_auto_ms % 1000 / 100); break;
-            case SET_SKIP: name = "SKIP MODE"; value = s_skip_all ? "ALL" : "SEEN ONLY"; break;
-            case SET_SEEN: name = "SEEN TEXT"; value = s_seen_fast ? "FAST" : "NORMAL"; break;
-            case SET_SCALE: name = "SCALE MODE"; value = k_scale_names[s_scale]; break;
+            case SET_BGM: name = T("BGM VOLUME", "BGMの音量"); snprintf(v, sizeof v, "%d%%", s_bgm); break;
+            case SET_SE: name = T("SE VOLUME", "効果音の音量"); snprintf(v, sizeof v, "%d%%", s_se); break;
+            case SET_AUTO: name = T("AUTO-READ", "自動送り"); value = s_auto ? on : off; break;
+            case SET_AUTO_MS: name = T("AUTO SPEED", "自動送りの待ち時間"); snprintf(v, sizeof v, T("%d.%d SEC", "%d.%d秒"), s_auto_ms / 1000, s_auto_ms % 1000 / 100); break;
+            case SET_SKIP: name = T("SKIP MODE", "スキップする文章"); value = s_skip_all ? T("ALL", "すべて") : T("SEEN ONLY", "見た文章だけ"); break;
+            case SET_SEEN: name = T("SEEN TEXT", "見た文章を速く"); value = s_seen_fast ? T("FAST", "する") : T("NORMAL", "しない"); break;
+            case SET_SCALE: name = T("SCALE MODE", "画面の拡大"); value = k_scale_names[s_lang][s_scale]; break;
 #ifndef __SWITCH__
-            case SET_FULL: name = "FULLSCREEN"; value = s_full ? "ON" : "OFF"; break;
+            case SET_FULL: name = T("FULLSCREEN", "フルスクリーン"); value = s_full ? on : off; break;
 #endif
-            case SET_ORIG: name = "GAME OPTIONS"; value = 0; break;
-            case SET_CTL: name = "CONTROLS"; value = 0; break;
+            case SET_ORIG: name = T("GAME OPTIONS", "ゲームの設定"); value = 0; break;
+            case SET_CTL: name = T("CONTROLS", "ボタンの設定"); value = 0; break;
+            case SET_LANG: name = T("LANGUAGE", "言語"); value = T("ENGLISH", "日本語"); break;
             }
             line(p, i, 66 + i * 36, 64, name, 368, value);
         }
     } else if (s_view == V_ORIG) {
-        say(p, -1, 20, "GAME OPTIONS", 0);
-        for (int i = 0; i < N_ORIG; i++) line(p, i, 110 + i * 44, 64, k_orig[i].label, 472, *k_orig[i].on ? "ON" : "OFF");
-        line(p, N_ORIG, 110 + N_ORIG * 44, 64, "BACK", 0, 0);
+        say(p, -1, 20, T("GAME OPTIONS", "ゲームの設定"), 0);
+        for (int i = 0; i < N_ORIG; i++) line(p, i, 110 + i * 44, 64, T(k_orig[i].label, k_orig[i].jp), 472, *k_orig[i].on ? on : off);
+        line(p, N_ORIG, 110 + N_ORIG * 44, 64, T("BACK", "戻る"), 0, 0);
     } else if (s_view == V_CONTROLS) {
-        say(p, -1, 20, "CONTROLS", 0);
-        say(p, 288, 62, "KEYBOARD", 0);
-        say(p, 528, 62, "PAD", 0);
+        say(p, -1, 20, T("CONTROLS", "ボタンの設定"), 0);
+        say(p, 288, 62, T("KEYBOARD", "キーボード"), 0);
+        say(p, 528, 62, T("PAD", "パッド"), 0);
         for (int i = 0; i < ACT_COUNT; i++) {
             int y = 100 + i * 34;
-            if (s_capture && i == s_cur) { line(p, i, y, 40, k_act_names[i], 288, "PRESS A KEY OR BUTTON"); continue; }
-            line(p, i, y, 40, k_act_names[i], 288, key_name(s_key[i]));
+            if (s_capture && i == s_cur) { line(p, i, y, 40, k_act_names[s_lang][i], 288, T("PRESS A KEY OR BUTTON", "キーかボタンを押してください")); continue; }
+            line(p, i, y, 40, k_act_names[s_lang][i], 288, key_name(s_key[i]));
             say(p, 528, y, pad_name(s_pad[i]), i == s_cur);
         }
-        line(p, ACT_COUNT, 100 + ACT_COUNT * 34, 40, "RESET", 0, 0);
-        line(p, ACT_COUNT + 1, 100 + (ACT_COUNT + 1) * 34, 40, "BACK", 0, 0);
+        line(p, ACT_COUNT, 100 + ACT_COUNT * 34, 40, T("RESET", "初期設定に戻す"), 0, 0);
+        line(p, ACT_COUNT + 1, 100 + (ACT_COUNT + 1) * 34, 40, T("BACK", "戻る"), 0, 0);
     }
     if (s_status[0]) say(p, -1, 446, s_status, 0);
 }

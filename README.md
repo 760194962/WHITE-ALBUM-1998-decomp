@@ -70,6 +70,7 @@ Drawn over the game; while one is open the game hears no keys.
   Both sticks work as the d-pad.
   It looks like the game's own menus: the picture darkened, the game's letters in white,
   the lit line in red; OK steps a value up and round, left and right change it both ways.
+  The last line chooses its language, Japanese (the default) or English.
   Saved in `<save>/recomp.cfg`.
 - **B / pad X: message log** (`src/port/history.c`) — the messages read so far, with who said
   them, in the game's own letters over the darkened picture. Up and down go by a message, left
