@@ -783,6 +783,11 @@ static void line(uint32_t *p, int i, int y, int x, const char *name, int vx, con
 #define ROW (N_SET > 12 ? 29 : 32)   /* from line to line; with the line for the window, closer */
 #define ROW0 52
 static int set_y(int i) { return ROW0 + i * ROW + (i > SET_LANG ? 10 : 0) + (i > SET_CTL ? 10 : 0); }   /* three groups */
+#ifdef __SWITCH__
+#define PRESS T("PRESS A BUTTON", "ボタンを押してください")
+#else
+#define PRESS T("PRESS A KEY OR BUTTON", "キーかボタンを押してください")
+#endif
 #define DARK 208   /* of 256: how far the picture goes to black behind the settings */
 static char s_notice[64];
 static uint32_t s_notice_at;
@@ -840,13 +845,19 @@ void ov_draw(uint32_t *p) {
         line(p, N_ORIG + 1, ROW0 + (N_ORIG + 1) * ROW, 64, T("BACK", "戻る"), 0, 0);
     } else if (s_view == V_CONTROLS) {
         say(p, -1, 20, T("CONTROLS", "ボタンの設定"), 0);
+#ifndef __SWITCH__                       /* the Switch shows its buttons alone: there is no keyboard to speak of */
         say(p, 288, 62, T("KEYBOARD", "キーボード"), 0);
         say(p, 528, 62, T("PAD", "パッド"), 0);
+#endif
         for (int i = 0; i < ACT_COUNT; i++) {
             int y = 100 + i * 34;
-            if (s_capture && i == s_cur) { line(p, i, y, 40, k_act_names[s_lang][i], 288, T("PRESS A KEY OR BUTTON", "キーかボタンを押してください")); continue; }
+            if (s_capture && i == s_cur) { line(p, i, y, 40, k_act_names[s_lang][i], 288, PRESS); continue; }
+#ifdef __SWITCH__
+            line(p, i, y, 40, k_act_names[s_lang][i], 288, pad_name(s_pad[i]));
+#else
             line(p, i, y, 40, k_act_names[s_lang][i], 288, key_name(s_key[i]));
             say(p, 528, y, pad_name(s_pad[i]), i == s_cur);
+#endif
         }
         line(p, ACT_COUNT, 100 + ACT_COUNT * 34, 40, T("RESET", "初期設定に戻す"), 0, 0);
         line(p, ACT_COUNT + 1, 100 + (ACT_COUNT + 1) * 34, 40, T("BACK", "戻る"), 0, 0);

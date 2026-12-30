@@ -100,7 +100,8 @@ Drawn over the game; while one is open the game hears no keys.
   original's own five options (no rain or snow, fast palette, background,
   character and message),
   scaling (smooth, sharp, integer), fullscreen (not on the Switch), and the controls: OK, cancel,
-  right click, message log, hold to skip and auto-read, each on a key and a pad button.
+  right click, message log, hold to skip and auto-read, each on a key and a pad button
+  (the Switch shows the buttons alone).
   Both sticks work as the d-pad.
   It looks like the game's own menus: the picture darkened, the game's letters in white,
   the lit line in red; OK steps a value up and round, left and right change it both ways.
