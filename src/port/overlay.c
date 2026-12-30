@@ -40,8 +40,8 @@ static int running(void *fn) {              /* the function is on the way to her
 /* ---- actions and their bindings ---- */
 enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_LOG, ACT_SKIPTOG, ACT_COUNT };
 static const char *const k_act_names[2][ACT_COUNT] = {   /* by s_lang */
-    { "決定", "キャンセル", "ゲームメニュー", "押している間早送り", "自動送り", "画面上のものを消す", "メッセージ履歴", "スキップ切り替え" },
-    { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "HIDE TEXT", "TEXT LOG", "SKIP MODE" },
+    { "決定", "キャンセル", "ゲームメニュー", "押している間早送り", "自動送り", "文字を消す、キャンセル", "メッセージ履歴", "スキップ切り替え" },
+    { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "HIDE TEXT, CANCEL", "TEXT LOG", "SKIP MODE" },
 };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
                                               SDL_SCANCODE_H, SDL_SCANCODE_B, SDL_SCANCODE_TAB };
@@ -162,6 +162,7 @@ void ov_init(const char *save_dir) {
             else if (sscanf(k, "pad%d", &i) == 1 && i >= 0 && i < ACT_COUNT) s_pad[i] = v;
         }
         fclose(f);
+        s_key[ACT_CANCEL] = k_key_default[ACT_CANCEL]; s_pad[ACT_CANCEL] = k_pad_default[ACT_CANCEL];   /* has no line to change it */
         if (ver < 3) { memcpy(s_key, kk, sizeof kk); memcpy(s_pad, pp, sizeof pp); }   /* the old layout: defaults again */
         else if (ver == 3 && s_key[ACT_LOG] < 0) {   /* had no key; what the player put on this one stays there */
             s_key[ACT_LOG] = kk[ACT_LOG];
@@ -222,7 +223,11 @@ static void open_view(int v) {
 }
 
 /* ---- menu input: 0 up 1 down 2 left 3 right 4 ok 5 cancel 6 page- 7 page+ ---- */
-#define N_CTL (ACT_COUNT + 2)
+/* The lines of the controls. Cancel has none: it is Escape, as in the game, and on the pad the
+ * button that hides the text is the cancel of every menu (as lvns3). */
+static const int k_ctl[] = { ACT_OK, ACT_HIDE, ACT_RCLICK, ACT_LOG, ACT_AUTO, ACT_SKIP, ACT_SKIPTOG };
+#define N_ROW ((int)(sizeof k_ctl / sizeof k_ctl[0]))
+#define N_CTL (N_ROW + 2)
 static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_ORIG + 2; }
 static const char *const k_scale_names[2][3] = { { "なめらか", "くっきり", "整数倍" }, { "SMOOTH", "SHARP", "INTEGER" } };
 
@@ -271,8 +276,8 @@ static void activate(void) {
         else if (s_cur == N_ORIG + 1) { s_view = V_SETTINGS; s_cur = SET_ORIG; s_status[0] = 0; }
         else adjust(1);
     } else if (s_view == V_CONTROLS) {
-        if (s_cur < ACT_COUNT) { s_capture = 1; s_status[0] = 0; }
-        else if (s_cur == ACT_COUNT) { binds_reset(); cfg_save(); snprintf(s_status, sizeof s_status, "%s", T("CONTROLS RESET", "初期設定に戻しました")); }
+        if (s_cur < N_ROW) { s_capture = 1; s_status[0] = 0; }
+        else if (s_cur == N_ROW) { binds_reset(); cfg_save(); snprintf(s_status, sizeof s_status, "%s", T("CONTROLS RESET", "初期設定に戻しました")); }
         else { s_view = V_SETTINGS; s_cur = SET_CTL; s_status[0] = 0; }
     }
 }
@@ -312,10 +317,11 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
         return 1;
     }
     int *b = is_pad ? s_pad : s_key;        /* what another action had goes to that one in exchange (as lvns3) */
-    for (int i = 0; i < ACT_COUNT; i++) if (i != s_cur && b[i] == code) b[i] = b[s_cur];
-    b[s_cur] = code;
+    int act = k_ctl[s_cur];
+    for (int i = 0; i < ACT_COUNT; i++) if (i != act && i != ACT_CANCEL && b[i] == code) b[i] = b[act];
+    b[act] = code;
     cfg_save();
-    snprintf(s_status, sizeof s_status, "%s: %s", k_act_names[s_lang][s_cur], is_pad ? pad_name(code) : key_name(code));
+    snprintf(s_status, sizeof s_status, "%s: %s", k_act_names[s_lang][act], is_pad ? pad_name(code) : key_name(code));
     return 1;
 }
 
@@ -845,22 +851,25 @@ void ov_draw(uint32_t *p) {
         line(p, N_ORIG + 1, ROW0 + (N_ORIG + 1) * ROW, 64, T("BACK", "戻る"), 0, 0);
     } else if (s_view == V_CONTROLS) {
         say(p, -1, 20, T("CONTROLS", "ボタンの設定"), 0);
-#ifndef __SWITCH__                       /* the Switch shows its buttons alone: there is no keyboard to speak of */
-        say(p, 288, 62, T("KEYBOARD", "キーボード"), 0);
-        say(p, 528, 62, T("PAD", "パッド"), 0);
-#endif
-        for (int i = 0; i < ACT_COUNT; i++) {
-            int y = 100 + i * 34;
-            if (s_capture && i == s_cur) { line(p, i, y, 40, k_act_names[s_lang][i], 288, PRESS); continue; }
-#ifdef __SWITCH__
-            line(p, i, y, 40, k_act_names[s_lang][i], 288, pad_name(s_pad[i]));
+#ifdef __SWITCH__                        /* the buttons alone, laid out as the other pages: there is no keyboard to speak of */
+        enum { CX = 64, CV = 368, CY = ROW0, CP = ROW };
 #else
-            line(p, i, y, 40, k_act_names[s_lang][i], 288, key_name(s_key[i]));
-            say(p, 528, y, pad_name(s_pad[i]), i == s_cur);
+        enum { CX = 24, CV = 304, CY = 100, CP = 34 };
+        say(p, CV, 62, T("KEYBOARD", "キーボード"), 0);
+        say(p, 544, 62, T("PAD", "パッド"), 0);
+#endif
+        for (int i = 0; i < N_ROW; i++) {
+            int y = CY + i * CP, a = k_ctl[i];
+            if (s_capture && i == s_cur) { line(p, i, y, CX, k_act_names[s_lang][a], CV, PRESS); continue; }
+#ifdef __SWITCH__
+            line(p, i, y, CX, k_act_names[s_lang][a], CV, pad_name(s_pad[a]));
+#else
+            line(p, i, y, CX, k_act_names[s_lang][a], CV, key_name(s_key[a]));
+            say(p, 544, y, pad_name(s_pad[a]), i == s_cur);
 #endif
         }
-        line(p, ACT_COUNT, 100 + ACT_COUNT * 34, 40, T("RESET", "初期設定に戻す"), 0, 0);
-        line(p, ACT_COUNT + 1, 100 + (ACT_COUNT + 1) * 34, 40, T("BACK", "戻る"), 0, 0);
+        line(p, N_ROW, CY + N_ROW * CP, CX, T("RESET", "初期設定に戻す"), 0, 0);
+        line(p, N_ROW + 1, CY + (N_ROW + 1) * CP, CX, T("BACK", "戻る"), 0, 0);
     }
     if (s_status[0]) say(p, -1, 454, s_status, 0);
 }
