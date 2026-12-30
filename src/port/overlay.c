@@ -53,14 +53,10 @@ static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_C
 #define CFG_VER 5   /* bindings saved before 3 are dropped; 3 had another action in the message log's place, 4 had the log as number 8 */
 
 /* ---- settings (saved in <save>/port.cfg) ---- */
-static int s_bgm = 100, s_se = 100;      /* percent */
+static int s_bgm, s_se;                  /* percent */
 #define AUTO_MS_MAX 5000                   /* the wait of auto-read: half a second to five (as lvns3) */
-static int s_auto = 0, s_auto_ms = 2000;   /* s_auto is not saved: each start is by hand */
-#ifdef __SWITCH__
-static int s_scale = 0, s_full = 1;
-#else
-static int s_scale = 0, s_full = 0;
-#endif
+static int s_auto, s_auto_ms;            /* s_auto is not saved: each start is by hand */
+static int s_scale, s_full;
 static int s_key[ACT_COUNT], s_pad[ACT_COUNT];
 static char s_cfg[1100];
 static int s_lang;                       /* of the settings: 0 Japanese, 1 English */
@@ -77,6 +73,20 @@ static const struct { const char *cfg, *label, *jp; int *on, *dirty; } k_orig[N_
 };
 static int s_orig[N_ORIG], s_orig_set[N_ORIG];   /* set: chosen here, else the game's value stays */
 static int s_skip_all, s_seen_fast;
+
+/* The values of the first page as they are with no file, and after its line that puts them back.
+ * Not the language, the bindings or the game's own options. */
+static void set_defaults(void) {
+    s_bgm = s_se = 100;
+    s_auto_ms = 2000;
+    s_skip_all = s_seen_fast = 0;
+    s_scale = 0;
+#ifdef __SWITCH__
+    s_full = 1;
+#else
+    s_full = 0;
+#endif
+}
 
 static void orig_apply(int i) {
     if (!s_orig_set[i]) return;
@@ -115,6 +125,7 @@ static void binds_reset(void) {
 }
 
 void ov_init(const char *save_dir) {
+    set_defaults();
     binds_reset();
     for (int i = 0; i < SDL_NumJoysticks() && !s_ctl; i++)   /* a pad already plugged in (the Switch's) */
         if (SDL_IsGameController(i)) s_ctl = SDL_GameControllerOpen(i);
@@ -191,7 +202,7 @@ enum {                                   /* the lines of the settings; the Switc
 #endif
     SET_LANG,                            /* so far the lines that left and right change */
     SET_ORIG, SET_CTL,                   /* pages of their own */
-    SET_BACK, N_SET
+    SET_RESET, SET_BACK, N_SET
 };
 static int s_set_cur;                    /* where the settings were left, for the next time (until the program ends) */
 static void leave_view(void) {
@@ -243,6 +254,10 @@ static void activate(void) {
     if (s_view == V_SETTINGS) {
         if (s_cur == SET_CTL) { s_view = V_CONTROLS; s_cur = 0; s_status[0] = 0; }
         else if (s_cur == SET_ORIG) { s_view = V_ORIG; s_cur = 0; s_status[0] = 0; }
+        else if (s_cur == SET_RESET) {
+            set_defaults(); rc_apply_volume(); rc_apply_video(); cfg_save();
+            snprintf(s_status, sizeof s_status, "%s", T("SETTINGS RESET", "初期設定に戻しました"));
+        }
         else if (s_cur == SET_BACK) { leave_view(); s_view = V_CLOSED; }
         /* the game's menus know only OK: it steps up, and from the top comes round to the bottom */
         else if (s_cur == SET_BGM && s_bgm >= 100) adjust(-20);
@@ -764,8 +779,8 @@ static void line(uint32_t *p, int i, int y, int x, const char *name, int vx, con
     if (value) say(p, vx, y, value, i == s_cur);
 }
 
-#define ROW (N_SET > 11 ? 32 : 36)   /* from line to line; with the line for the window, closer */
-#define ROW0 60
+#define ROW (N_SET > 12 ? 29 : 32)   /* from line to line; with the line for the window, closer */
+#define ROW0 52
 static int set_y(int i) { return ROW0 + i * ROW + (i > SET_LANG ? 10 : 0) + (i > SET_CTL ? 10 : 0); }   /* three groups */
 #define DARK 208   /* of 256: how far the picture goes to black behind the settings */
 static char s_notice[64];
@@ -811,10 +826,11 @@ void ov_draw(uint32_t *p) {
             case SET_ORIG: name = T("GAME OPTIONS", "ゲームの設定"); value = 0; break;
             case SET_CTL: name = T("CONTROLS", "ボタンの設定"); value = 0; break;
             case SET_LANG: name = T("LANGUAGE", "言語"); value = T("ENGLISH", "日本語"); break;
+            case SET_RESET: name = T("RESET", "初期設定に戻す"); value = 0; break;
             case SET_BACK: name = T("BACK", "戻る"); value = 0; break;
             }
             line(p, i, set_y(i), 64, name, 368, value);
-            if (i == SET_ORIG || i == SET_BACK) rect(p, 64, set_y(i) - 11, 576, set_y(i) - 10, 0xffffff, 112);
+            if (i == SET_ORIG || i == SET_RESET) rect(p, 64, set_y(i) - 11, 576, set_y(i) - 10, 0xffffff, 112);
         }
     } else if (s_view == V_ORIG) {
         say(p, -1, 20, T("GAME OPTIONS", "ゲームの設定"), 0);
@@ -833,5 +849,5 @@ void ov_draw(uint32_t *p) {
         line(p, ACT_COUNT, 100 + ACT_COUNT * 34, 40, T("RESET", "初期設定に戻す"), 0, 0);
         line(p, ACT_COUNT + 1, 100 + (ACT_COUNT + 1) * 34, 40, T("BACK", "戻る"), 0, 0);
     }
-    if (s_status[0]) say(p, -1, 446, s_status, 0);
+    if (s_status[0]) say(p, -1, 454, s_status, 0);
 }
