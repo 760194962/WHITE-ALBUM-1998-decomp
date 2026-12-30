@@ -61,7 +61,7 @@ It writes its saves and settings to `--save` (default
 
 Drawn over the game; while one is open the game hears no keys.
 
-- **F1 / pad Start: port settings** — BGM and SE volume, auto-read and its speed,
+- **F1 / pad Start: settings** — BGM and SE volume, auto-read and its wait (half a second to five),
   skip mode (seen only, the default, or all), seen text fast or normal, the
   original's own five options (no rain or snow, fast palette, background,
   character and message),
@@ -70,7 +70,10 @@ Drawn over the game; while one is open the game hears no keys.
   Both sticks work as the d-pad.
   It looks like the game's own menus: the picture darkened, the game's letters in white,
   the lit line in red; OK steps a value up and round, left and right change it both ways.
-  The last line chooses its language, Japanese (the default) or English.
+  The lines come in three groups: the values that left and right change, ending with the
+  language of the settings, Japanese (the default) or English; the two pages of their own, the
+  game's options and the controls; and the way back.
+  A key or button that another action already has changes places with the one it replaces.
   Saved in `<save>/recomp.cfg`.
 - **B / pad X: message log** (`src/port/history.c`) — the messages read so far, with who said
   them, in the game's own letters over the darkened picture. Up and down go by a message, left

@@ -54,6 +54,7 @@ static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_C
 
 /* ---- settings (saved in <save>/recomp.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
+#define AUTO_MS_MAX 5000                   /* the wait of auto-read: half a second to five (as lvns3) */
 static int s_auto = 0, s_auto_ms = 2000;   /* s_auto is not saved: each start is by hand */
 #ifdef __SWITCH__
 static int s_scale = 0, s_full = 1;
@@ -134,7 +135,7 @@ void ov_init(const char *save_dir) {
             for (i = 0; i < N_ORIG; i++) if (!strcmp(k, k_orig[i].cfg)) { s_orig[i] = v != 0; s_orig_set[i] = 1; }
             if (!strcmp(k, "bgm")) s_bgm = clampi(v, 0, 100);
             else if (!strcmp(k, "se")) s_se = clampi(v, 0, 100);
-            else if (!strcmp(k, "auto_ms")) s_auto_ms = clampi(v, 500, 10000);
+            else if (!strcmp(k, "auto_ms")) s_auto_ms = clampi(v, 500, AUTO_MS_MAX);
             else if (!strcmp(k, "scale")) s_scale = clampi(v, 0, 2);
             else if (!strcmp(k, "fullscreen")) s_full = v != 0;
             else if (!strcmp(k, "skip_all")) s_skip_all = v != 0;
@@ -183,11 +184,13 @@ enum {                                   /* the lines of the settings; the Switc
 #ifndef __SWITCH__
     SET_FULL,
 #endif
-    SET_ORIG, SET_CTL, SET_LANG, N_SET
+    SET_LANG,                            /* so far the lines that left and right change */
+    SET_ORIG, SET_CTL,                   /* pages of their own */
+    SET_BACK, N_SET
 };
 static int s_set_cur;                    /* where the settings were left, for the next time (until the program ends) */
 static void leave_view(void) {
-    if (s_view == V_SETTINGS) s_set_cur = s_cur;
+    if (s_view == V_SETTINGS) s_set_cur = s_cur == SET_BACK ? 0 : s_cur;
     else if (s_view == V_CONTROLS) s_set_cur = SET_CTL;
     else if (s_view == V_ORIG) s_set_cur = SET_ORIG;
 }
@@ -212,7 +215,7 @@ static void adjust(int step) {   /* left/right on the current item */
         case SET_BGM: s_bgm = clampi(s_bgm + step * 5, 0, 100); rc_apply_volume(); break;
         case SET_SE: s_se = clampi(s_se + step * 5, 0, 100); rc_apply_volume(); break;
         case SET_AUTO: s_auto = !s_auto; break;
-        case SET_AUTO_MS: s_auto_ms = clampi(s_auto_ms + (step > 0 ? 500 : -500), 500, 10000); break;
+        case SET_AUTO_MS: s_auto_ms = clampi(s_auto_ms + (step > 0 ? 500 : -500), 500, AUTO_MS_MAX); break;
         case SET_SKIP: s_skip_all = !s_skip_all; break;
         case SET_SEEN: s_seen_fast = !s_seen_fast; break;
         case SET_SCALE: s_scale = (s_scale + (step > 0 ? 1 : 2)) % 3; rc_apply_video(); break;
@@ -235,10 +238,11 @@ static void activate(void) {
     if (s_view == V_SETTINGS) {
         if (s_cur == SET_CTL) { s_view = V_CONTROLS; s_cur = 0; s_status[0] = 0; }
         else if (s_cur == SET_ORIG) { s_view = V_ORIG; s_cur = 0; s_status[0] = 0; }
+        else if (s_cur == SET_BACK) { leave_view(); s_view = V_CLOSED; }
         /* the game's menus know only OK: it steps up, and from the top comes round to the bottom */
         else if (s_cur == SET_BGM && s_bgm >= 100) adjust(-20);
         else if (s_cur == SET_SE && s_se >= 100) adjust(-20);
-        else if (s_cur == SET_AUTO_MS && s_auto_ms >= 10000) { s_auto_ms = 500; cfg_save(); }
+        else if (s_cur == SET_AUTO_MS && s_auto_ms >= AUTO_MS_MAX) { s_auto_ms = 500; cfg_save(); }
         else adjust(1);
     } else if (s_view == V_ORIG) {
         if (s_cur == N_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; }
@@ -284,7 +288,9 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
         snprintf(s_status, sizeof s_status, "%s", T("NOT CHANGED", "変更できません"));
         return 1;
     }
-    if (is_pad) s_pad[s_cur] = code; else s_key[s_cur] = code;
+    int *b = is_pad ? s_pad : s_key;        /* what another action had goes to that one in exchange (as lvns3) */
+    for (int i = 0; i < ACT_COUNT; i++) if (i != s_cur && b[i] == code) b[i] = b[s_cur];
+    b[s_cur] = code;
     cfg_save();
     snprintf(s_status, sizeof s_status, "%s: %s", k_act_names[s_lang][s_cur], is_pad ? pad_name(code) : key_name(code));
     return 1;
@@ -753,6 +759,9 @@ static void line(uint32_t *p, int i, int y, int x, const char *name, int vx, con
     if (value) say(p, vx, y, value, i == s_cur);
 }
 
+#define ROW (N_SET > 11 ? 32 : 36)   /* from line to line; with the line for the window, closer */
+#define ROW0 60
+static int set_y(int i) { return ROW0 + i * ROW + (i > SET_LANG ? 10 : 0) + (i > SET_CTL ? 10 : 0); }   /* three groups */
 #define DARK 208   /* of 256: how far the picture goes to black behind the settings */
 static char s_notice[64];
 static uint32_t s_notice_at;
@@ -797,13 +806,15 @@ void ov_draw(uint32_t *p) {
             case SET_ORIG: name = T("GAME OPTIONS", "ゲームの設定"); value = 0; break;
             case SET_CTL: name = T("CONTROLS", "ボタンの設定"); value = 0; break;
             case SET_LANG: name = T("LANGUAGE", "言語"); value = T("ENGLISH", "日本語"); break;
+            case SET_BACK: name = T("BACK", "戻る"); value = 0; break;
             }
-            line(p, i, 66 + i * 36, 64, name, 368, value);
+            line(p, i, set_y(i), 64, name, 368, value);
+            if (i == SET_ORIG || i == SET_BACK) rect(p, 64, set_y(i) - 11, 576, set_y(i) - 10, 0xffffff, 112);
         }
     } else if (s_view == V_ORIG) {
         say(p, -1, 20, T("GAME OPTIONS", "ゲームの設定"), 0);
-        for (int i = 0; i < N_ORIG; i++) line(p, i, 110 + i * 44, 64, T(k_orig[i].label, k_orig[i].jp), 472, *k_orig[i].on ? on : off);
-        line(p, N_ORIG, 110 + N_ORIG * 44, 64, T("BACK", "戻る"), 0, 0);
+        for (int i = 0; i < N_ORIG; i++) line(p, i, ROW0 + i * ROW, 64, T(k_orig[i].label, k_orig[i].jp), 368, *k_orig[i].on ? on : off);
+        line(p, N_ORIG, ROW0 + N_ORIG * ROW, 64, T("BACK", "戻る"), 0, 0);
     } else if (s_view == V_CONTROLS) {
         say(p, -1, 20, T("CONTROLS", "ボタンの設定"), 0);
         say(p, 288, 62, T("KEYBOARD", "キーボード"), 0);
