@@ -68,6 +68,8 @@ Drawn over the game; while one is open the game hears no keys.
   scaling (smooth, sharp, integer), fullscreen (not on the Switch), and the controls: OK, cancel,
   right click, message log, hold to skip and auto-read, each on a key and a pad button.
   Both sticks work as the d-pad.
+  It looks like the game's own menus: the picture darkened, the game's letters in white,
+  the lit line in red; OK steps a value up and round, left and right change it both ways.
   Saved in `<save>/recomp.cfg`.
 - **B / pad X: message log** (`src/port/history.c`) — the messages read so far, with who said
   them, in the game's own letters over the darkened picture. Up and down go by a message, left

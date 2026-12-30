@@ -10,6 +10,7 @@
 #include "overlay.h"
 #include "port.h"
 #include "audio.h"
+#include "font.h"
 #include "debug.h"
 #include "../../decomp/wa.h"
 #include "../../decomp/game.h"
@@ -38,7 +39,7 @@ static int running(void *fn) {              /* the function is on the way to her
 
 /* ---- actions and their bindings ---- */
 enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_LOG, ACT_SKIPTOG, ACT_COUNT };
-static const char *const k_act_names[ACT_COUNT] = { "OK / ENTER", "CANCEL / ESC", "GAME MENU", "HOLD TO SKIP", "AUTO-READ", "HIDE TEXT BOX", "MESSAGE LOG", "SKIP MODE" };
+static const char *const k_act_names[ACT_COUNT] = { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "HIDE TEXT", "TEXT LOG", "SKIP MODE" };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
                                               SDL_SCANCODE_H, SDL_SCANCODE_B, SDL_SCANCODE_TAB };
 #define PAD_ZR 64   /* the triggers, as button codes of their own */
@@ -62,11 +63,11 @@ static char s_cfg[1100];
 /* The game's own five options (its menu bar, which the port does not show). */
 #define N_ORIG 5
 static const struct { const char *cfg, *label; int *on, *dirty; } k_orig[N_ORIG] = {
-    { "no_weather",  "NO RAIN OR SNOW ", &g_no_weather, &g_frame_dirty },
-    { "fast_pal",    "FAST PALETTE    ", &g_fast_palette, 0 },
-    { "fast_bg",     "FAST BACKGROUND ", &g_fast_back, 0 },
-    { "fast_chara",  "FAST CHARACTER  ", &g_fast_chara, 0 },
-    { "fast_message","FAST MESSAGE    ", &g_fast_message, 0 },
+    { "no_weather",  "NO RAIN OR SNOW", &g_no_weather, &g_frame_dirty },
+    { "fast_pal",    "FAST PALETTE", &g_fast_palette, 0 },
+    { "fast_bg",     "FAST BACKGROUND", &g_fast_back, 0 },
+    { "fast_chara",  "FAST CHARACTER", &g_fast_chara, 0 },
+    { "fast_message","FAST MESSAGE", &g_fast_message, 0 },
 };
 static int s_orig[N_ORIG], s_orig_set[N_ORIG];   /* set: chosen here, else the game's value stays */
 static int s_skip_all, s_seen_fast;
@@ -197,7 +198,7 @@ static void open_view(int v) {
 /* ---- menu input: 0 up 1 down 2 left 3 right 4 ok 5 cancel 6 page- 7 page+ ---- */
 #define N_CTL (ACT_COUNT + 2)
 static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_ORIG + 1; }
-static const char *const k_scale_names[3] = { "4:3 FIT (SMOOTH)", "4:3 FIT (SHARP)", "INTEGER (PIXEL)" };
+static const char *const k_scale_names[3] = { "SMOOTH", "SHARP", "INTEGER" };
 
 static void adjust(int step) {   /* left/right on the current item */
     if (s_view == V_SETTINGS) {
@@ -227,12 +228,16 @@ static void activate(void) {
     if (s_view == V_SETTINGS) {
         if (s_cur == SET_CTL) { s_view = V_CONTROLS; s_cur = 0; s_status[0] = 0; }
         else if (s_cur == SET_ORIG) { s_view = V_ORIG; s_cur = 0; s_status[0] = 0; }
+        /* the game's menus know only OK: it steps up, and from the top comes round to the bottom */
+        else if (s_cur == SET_BGM && s_bgm >= 100) adjust(-20);
+        else if (s_cur == SET_SE && s_se >= 100) adjust(-20);
+        else if (s_cur == SET_AUTO_MS && s_auto_ms >= 10000) { s_auto_ms = 500; cfg_save(); }
         else adjust(1);
     } else if (s_view == V_ORIG) {
         if (s_cur == N_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; }
         else adjust(1);
     } else if (s_view == V_CONTROLS) {
-        if (s_cur < ACT_COUNT) { s_capture = 1; snprintf(s_status, sizeof s_status, "PRESS A KEY OR BUTTON (ESC: CANCEL)"); }
+        if (s_cur < ACT_COUNT) { s_capture = 1; s_status[0] = 0; }
         else if (s_cur == ACT_COUNT) { binds_reset(); cfg_save(); snprintf(s_status, sizeof s_status, "CONTROLS RESET"); }
         else { s_view = V_SETTINGS; s_cur = SET_CTL; s_status[0] = 0; }
     }
@@ -274,7 +279,7 @@ static int capture(int is_pad, int code) {   /* a new binding for the action und
     }
     if (is_pad) s_pad[s_cur] = code; else s_key[s_cur] = code;
     cfg_save();
-    snprintf(s_status, sizeof s_status, "%s -> %s", k_act_names[s_cur], is_pad ? pad_name(code) : key_name(code));
+    snprintf(s_status, sizeof s_status, "%s: %s", k_act_names[s_cur], is_pad ? pad_name(code) : key_name(code));
     return 1;
 }
 
@@ -715,14 +720,22 @@ static void text(uint32_t *p, int x, int y, const char *s, uint32_t col) {
     }
 }
 
-static void items(uint32_t *p, char lines[][80], int n, int y0, int dy, uint32_t sel_bg) {
-    for (int i = 0; i < n; i++) {
-        int y = y0 + i * dy;
-        if (i == s_cur) { rect(p, 34, y - 4, 606, y + 18, sel_bg, 220); text(p, 40, y, ">", 0xffffff66u); }
-        text(p, 56, y, lines[i], i == s_cur ? 0xffffffffu : 0xffaaaaaau);
-    }
+/* The settings look like the game's own menus: the picture darkened, its letters in white with a
+ * shadow, the lit line in the game's red, and nothing else. */
+static void say(uint32_t *p, int x, int y, const char *s, int lit) {
+    char t[80];
+    int i;
+    for (i = 0; s[i] && i < 79; i++) t[i] = (char)(s[i] >= 'a' && s[i] <= 'z' ? s[i] - 32 : s[i]);
+    t[i] = 0;
+    if (x < 0) x = (640 - i * 12) / 2;
+    wa_text_draw(p, 640, 480, x, y, t, -1, 24, 24, lit ? 0xffff7d7du : 0xffffffffu, 0xff000000u);
+}
+static void line(uint32_t *p, int i, int y, int x, const char *name, int vx, const char *value) {
+    say(p, x, y, name, i == s_cur);
+    if (value) say(p, vx, y, value, i == s_cur);
 }
 
+#define DARK 208   /* of 256: how far the picture goes to black behind the settings */
 static char s_notice[64];
 static uint32_t s_notice_at;
 void ov_notice(const char *msg) { snprintf(s_notice, sizeof s_notice, "%s", msg); s_notice_at = SDL_GetTicks(); }
@@ -736,47 +749,53 @@ void ov_draw(uint32_t *p) {
         text(p, x, 5, s_notice, 0xffffffffu);
     }
     if (!ov_is_open()) return;   /* skip and auto-read show nothing: the game looks as it did */
-    char lines[N_CTL > N_SET ? N_CTL : N_SET][80];
-    rect(p, 24, 24, 616, 456, 0x101828, 228);
-    rect(p, 24, 24, 616, 26, 0x66ccff, 256);
-    rect(p, 24, 454, 616, 456, 0x66ccff, 256);
-    rect(p, 24, 24, 26, 456, 0x66ccff, 256);
-    rect(p, 614, 24, 616, 456, 0x66ccff, 256);
-
-    if (s_view == V_DEBUG) { dbg_draw(p, rect); return; }
-    if (s_view == V_SETTINGS) {
-        text(p, 40, 36, "PORT SETTINGS (F1 / START)", 0xff66ddffu);
-        snprintf(lines[SET_BGM], 80, "BGM VOLUME  : <%3d%%>", s_bgm);
-        snprintf(lines[SET_SE], 80, "SE VOLUME   : <%3d%%>", s_se);
-        snprintf(lines[SET_AUTO], 80, "AUTO-READ   : <%s>", s_auto ? "ON" : "OFF");
-        snprintf(lines[SET_AUTO_MS], 80, "AUTO SPEED  : <%d.%d SEC>", s_auto_ms / 1000, s_auto_ms % 1000 / 100);
-        snprintf(lines[SET_SKIP], 80, "SKIP MODE   : <%s>", s_skip_all ? "ALL (UNREAD OK)" : "SEEN ONLY");
-        snprintf(lines[SET_SEEN], 80, "SEEN TEXT   : <%s>", s_seen_fast ? "FAST" : "NORMAL");
-        snprintf(lines[SET_SCALE], 80, "SCALE MODE  : <%s>", k_scale_names[s_scale]);
-#ifndef __SWITCH__
-        snprintf(lines[SET_FULL], 80, "FULLSCREEN  : <%s>", s_full ? "ON" : "OFF");
-#endif
-        snprintf(lines[SET_ORIG], 80, "GAME OPTIONS: [OPEN]");
-        snprintf(lines[SET_CTL], 80, "CONTROLS    : [CONFIGURE]");
-        items(p, lines, N_SET, 70, 30, 0x225588);
-        text(p, 40, 408, "UP/DOWN:SELECT LEFT/RIGHT:CHANGE ESC:CLOSE", 0xff88aabbu);
-    } else if (s_view == V_ORIG) {
-        text(p, 40, 36, "GAME OPTIONS (THE ORIGINAL'S OWN)", 0xff66ddffu);
-        for (int i = 0; i < N_ORIG; i++) snprintf(lines[i], 80, "%s: <%s>", k_orig[i].label, *k_orig[i].on ? "ON" : "OFF");
-        snprintf(lines[N_ORIG], 80, "BACK");
-        items(p, lines, N_ORIG + 1, 90, 30, 0x225588);
-    } else if (s_view == V_CONTROLS) {
-        text(p, 40, 36, "CONTROLS", 0xff66ddffu);
-        text(p, 40, 58, s_capture ? "PRESS A KEY OR BUTTON" : "ENTER: CHANGE THE SELECTED ONE", s_capture ? 0xffffdd66u : 0xffccccccu);
-        for (int i = 0; i < ACT_COUNT; i++) {
-            if (s_capture && i == s_cur) snprintf(lines[i], 80, "%-14s: [PRESS INPUT...]", k_act_names[i]);
-            else snprintf(lines[i], 80, "%-14s: [%-10s / PAD %-2s]", k_act_names[i], key_name(s_key[i]), pad_name(s_pad[i]));
-        }
-        snprintf(lines[ACT_COUNT], 80, "RESET DEFAULTS");
-        snprintf(lines[ACT_COUNT + 1], 80, "BACK");
-        items(p, lines, N_CTL, 86, 26, s_capture ? 0x663355 : 0x225588);
-        text(p, 40, 408, "ARROWS, F1, F9, ESC, START ARE FIXED", 0xff88aabbu);
+    if (s_view == V_DEBUG) {
+        rect(p, 24, 24, 616, 456, 0x101828, 228);
+        rect(p, 24, 24, 616, 26, 0x66ccff, 256);
+        rect(p, 24, 454, 616, 456, 0x66ccff, 256);
+        rect(p, 24, 24, 26, 456, 0x66ccff, 256);
+        rect(p, 614, 24, 616, 456, 0x66ccff, 256);
+        dbg_draw(p, rect);
+        return;
     }
-    if (s_status[0]) text(p, 40, 380, s_status, 0xffffcc44u);
+    char v[32];
+    rect(p, 0, 0, 640, 480, 0, DARK);
+    if (s_view == V_SETTINGS) {
+        say(p, -1, 20, "PORT SETTINGS", 0);
+        for (int i = 0; i < N_SET; i++) {
+            const char *name = "", *value = v;
+            switch (i) {
+            case SET_BGM: name = "BGM VOLUME"; snprintf(v, sizeof v, "%d%%", s_bgm); break;
+            case SET_SE: name = "SE VOLUME"; snprintf(v, sizeof v, "%d%%", s_se); break;
+            case SET_AUTO: name = "AUTO-READ"; value = s_auto ? "ON" : "OFF"; break;
+            case SET_AUTO_MS: name = "AUTO SPEED"; snprintf(v, sizeof v, "%d.%d SEC", s_auto_ms / 1000, s_auto_ms % 1000 / 100); break;
+            case SET_SKIP: name = "SKIP MODE"; value = s_skip_all ? "ALL" : "SEEN ONLY"; break;
+            case SET_SEEN: name = "SEEN TEXT"; value = s_seen_fast ? "FAST" : "NORMAL"; break;
+            case SET_SCALE: name = "SCALE MODE"; value = k_scale_names[s_scale]; break;
+#ifndef __SWITCH__
+            case SET_FULL: name = "FULLSCREEN"; value = s_full ? "ON" : "OFF"; break;
+#endif
+            case SET_ORIG: name = "GAME OPTIONS"; value = 0; break;
+            case SET_CTL: name = "CONTROLS"; value = 0; break;
+            }
+            line(p, i, 66 + i * 36, 64, name, 368, value);
+        }
+    } else if (s_view == V_ORIG) {
+        say(p, -1, 20, "GAME OPTIONS", 0);
+        for (int i = 0; i < N_ORIG; i++) line(p, i, 110 + i * 44, 64, k_orig[i].label, 472, *k_orig[i].on ? "ON" : "OFF");
+        line(p, N_ORIG, 110 + N_ORIG * 44, 64, "BACK", 0, 0);
+    } else if (s_view == V_CONTROLS) {
+        say(p, -1, 20, "CONTROLS", 0);
+        say(p, 288, 62, "KEYBOARD", 0);
+        say(p, 528, 62, "PAD", 0);
+        for (int i = 0; i < ACT_COUNT; i++) {
+            int y = 100 + i * 34;
+            if (s_capture && i == s_cur) { line(p, i, y, 40, k_act_names[i], 288, "PRESS A KEY OR BUTTON"); continue; }
+            line(p, i, y, 40, k_act_names[i], 288, key_name(s_key[i]));
+            say(p, 528, y, pad_name(s_pad[i]), i == s_cur);
+        }
+        line(p, ACT_COUNT, 100 + ACT_COUNT * 34, 40, "RESET", 0, 0);
+        line(p, ACT_COUNT + 1, 100 + (ACT_COUNT + 1) * 34, 40, "BACK", 0, 0);
+    }
+    if (s_status[0]) say(p, -1, 446, s_status, 0);
 }
-
