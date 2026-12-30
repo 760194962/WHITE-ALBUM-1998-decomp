@@ -17,6 +17,40 @@ keys on the same clock, both draw the same pictures. Windows and Linux only.
 
 `port/` holds the pieces they share: CD audio, sound and the font.
 
+## What was compared, and what was not
+
+The checks were run by hand with scripts that are not in this repository; what is
+here are the seven routes they followed (`tools/re/route_*.txt`: Yuki, Rina, Haruka,
+Misaki, Mana, Yayoi and the bad ending).
+
+`white-album-recomp` against the original `WhiteAlb.exe`, both on the same virtual
+clock and given the same input, every picture drawn (the whole 640x480) and every
+sound call compared:
+
+- 9 whole playthroughs, among them all 7 endings with the staff roll, snow, rain and
+  the transitions: no picture and no sound call differed.
+- each of the 1243 scenes of `WAEVE.pak` that are not empty, started directly and
+  run for up to 400 seconds of the virtual clock, one path through its choices:
+  about 1.75 million pictures, none different. The other paths through the choices
+  of a scene were not run this way.
+
+`white-album` against `white-album-recomp`, the same way (the keys and mouse
+messages of one replayed in the other, every picture and every sound call
+compared): whole routes, single scenes and random input. The faults this found were
+fixed; how many runs there were, and which routes, was not written down.
+
+Not covered by any of this:
+
+- sound as it is heard: the calls are compared, not the samples that come out, and
+  nobody compared loudness or timing by ear. The 24 music tracks were only checked
+  to decode as ffmpeg decodes them.
+- saves: the files written were not compared byte for byte with the original's.
+- the port's own additions (settings, message log, debug menu, the pad): they do
+  not exist in the original, and were tried by hand on a PC.
+- the Switch: all of the above ran on a PC. On the console the port was only played
+  by hand.
+- the music room, which the original has no way into.
+
 ## Legal and asset policy
 
 The repository contains **no** game data. At run time the programs read the user's
@@ -74,7 +108,7 @@ Drawn over the game; while one is open the game hears no keys.
   language of the settings, Japanese (the default) or English; the two pages of their own, the
   game's options and the controls; and the way back.
   A key or button that another action already has changes places with the one it replaces.
-  Saved in `<save>/recomp.cfg`.
+  Saved in `<save>/port.cfg` (the settings of an older `recomp.cfg` are taken over where there is none yet).
 - **B / pad X: message log** (`src/port/history.c`) — the messages read so far, with who said
   them, in the game's own letters over the darkened picture. Up and down go by a message, left
   and right by a screen, cancel leaves. It opens on the text, a choice or the conversation

@@ -52,7 +52,7 @@ static const int k_pad_default[ACT_COUNT] = { SDL_CONTROLLER_BUTTON_A, -1, SDL_C
                                               SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER };
 #define CFG_VER 5   /* bindings saved before 3 are dropped; 3 had another action in the message log's place, 4 had the log as number 8 */
 
-/* ---- settings (saved in <save>/recomp.cfg) ---- */
+/* ---- settings (saved in <save>/port.cfg) ---- */
 static int s_bgm = 100, s_se = 100;      /* percent */
 #define AUTO_MS_MAX 5000                   /* the wait of auto-read: half a second to five (as lvns3) */
 static int s_auto = 0, s_auto_ms = 2000;   /* s_auto is not saved: each start is by hand */
@@ -118,8 +118,13 @@ void ov_init(const char *save_dir) {
     binds_reset();
     for (int i = 0; i < SDL_NumJoysticks() && !s_ctl; i++)   /* a pad already plugged in (the Switch's) */
         if (SDL_IsGameController(i)) s_ctl = SDL_GameControllerOpen(i);
-    snprintf(s_cfg, sizeof s_cfg, "%s/recomp.cfg", save_dir);
+    snprintf(s_cfg, sizeof s_cfg, "%s/port.cfg", save_dir);
     FILE *f = fopen(s_cfg, "r");
+    if (!f) {                               /* the name it had before: read once, and left where it is */
+        char old[1100];
+        snprintf(old, sizeof old, "%s/recomp.cfg", save_dir);
+        f = fopen(old, "r");
+    }
     if (f) {
         char line[128];
         int ver = 0, kk[ACT_COUNT], pp[ACT_COUNT];

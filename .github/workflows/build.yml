@@ -8,7 +8,7 @@ on:
 jobs:
   switch:
     runs-on: ubuntu-latest
-    container: devkitpro/devkita64:latest
+    container: devkitpro/devkita64:20260219
     steps:
       - uses: actions/checkout@v4
       - name: Check switch-sdl2
