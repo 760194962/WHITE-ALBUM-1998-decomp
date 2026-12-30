@@ -62,17 +62,19 @@ static char s_cfg[1100];
 static int s_lang;                       /* of the settings: 0 Japanese, 1 English */
 #define T(en, jp) (s_lang ? (en) : (jp))
 
-/* The game's own five options (its menu bar, which the port does not show). */
+/* The game's own five options (its menu bar, which the port does not show). They are kept as the
+ * game keeps them: its menu commands write each to the registry (window_command in decomp/win.c),
+ * and settings_load reads them at the start. The port's registry is a file among the saves. */
 #define N_ORIG 5
-static const struct { const char *cfg, *label, *jp; int *on, *dirty; } k_orig[N_ORIG] = {   /* jp: as the game's menu bar has them */
-    { "no_weather",  "NO RAIN OR SNOW", "雨と雪の効果なし", &g_no_weather, &g_frame_dirty },
-    { "fast_pal",    "FAST PALETTE", "パレットの変更を速く", &g_fast_palette, 0 },
-    { "fast_bg",     "FAST BACKGROUND", "背景の表示を速く", &g_fast_back, 0 },
-    { "fast_chara",  "FAST CHARACTER", "キャラクタの表示を速く", &g_fast_chara, 0 },
-    { "fast_message","FAST MESSAGE", "メッセージの表示を速く", &g_fast_message, 0 },
+#define ORIG_KEY "SoftWare\\Leaf\\WhiteAlbum"   /* REG_KEY of decomp/win.c */
+extern int reg_set_int(char *key, char *name, DWORD value);
+static const struct { const char *reg, *label, *jp; int *on, *dirty; } k_orig[N_ORIG] = {   /* jp: as the game's menu bar has them */
+    { "weather", "NO RAIN OR SNOW", "雨と雪の効果なし", &g_no_weather, &g_frame_dirty },
+    { "palette", "FAST PALETTE", "パレットの変更を速く", &g_fast_palette, 0 },
+    { "bg",      "FAST BACKGROUND", "背景の表示を速く", &g_fast_back, 0 },
+    { "chara",   "FAST CHARACTER", "キャラクタの表示を速く", &g_fast_chara, 0 },
+    { "message", "FAST MESSAGE", "メッセージの表示を速く", &g_fast_message, 0 },
 };
-static int s_orig[N_ORIG], s_orig_set[N_ORIG];   /* set: chosen here, else the game's value stays */
-static int s_orig_was[N_ORIG];                   /* the game's own value, as it starts with */
 static int s_skip_all, s_seen_fast;
 
 /* The values of the first page as they are with no file, and after its line that puts them back.
@@ -89,10 +91,10 @@ static void set_defaults(void) {
 #endif
 }
 
-static void orig_apply(int i) {
-    if (!s_orig_set[i]) return;
-    *k_orig[i].on = s_orig[i];
-    if (s_orig[i] && k_orig[i].dirty) *k_orig[i].dirty = 1;
+static void orig_set(int i, int v) {         /* what the game's menu command does, less the tick in the menu */
+    reg_set_int((char *)ORIG_KEY, (char *)k_orig[i].reg, (DWORD)v);
+    *k_orig[i].on = v;
+    if (v && k_orig[i].dirty) *k_orig[i].dirty = 1;
 }
 
 /* ---- menu state ---- */
@@ -115,7 +117,6 @@ static void cfg_save(void) {
     if (!f) return;
     fprintf(f, "bgm=%d\nse=%d\nauto_ms=%d\nscale=%d\nfullscreen=%d\n", s_bgm, s_se, s_auto_ms, s_scale, s_full);
     fprintf(f, "skip_all=%d\nseen_fast=%d\nlang=%d\nver=%d\n", s_skip_all, s_seen_fast, s_lang, CFG_VER);
-    for (int i = 0; i < N_ORIG; i++) if (s_orig_set[i]) fprintf(f, "%s=%d\n", k_orig[i].cfg, s_orig[i]);
     for (int i = 0; i < ACT_COUNT; i++) fprintf(f, "key%d=%d\npad%d=%d\n", i, s_key[i], i, s_pad[i]);
     rc_save_close(f, s_cfg);
 }
@@ -126,7 +127,6 @@ static void binds_reset(void) {
 }
 
 void ov_init(const char *save_dir) {
-    for (int i = 0; i < N_ORIG; i++) s_orig_was[i] = *k_orig[i].on;
     set_defaults();
     binds_reset();
     for (int i = 0; i < SDL_NumJoysticks() && !s_ctl; i++)   /* a pad already plugged in (the Switch's) */
@@ -150,7 +150,6 @@ void ov_init(const char *save_dir) {
             }
             if (sscanf(line, "%31[^=]=%d", k, &v) != 2) continue;
             if (!strcmp(k, "ver")) { ver = v; continue; }
-            for (i = 0; i < N_ORIG; i++) if (!strcmp(k, k_orig[i].cfg)) { s_orig[i] = v != 0; s_orig_set[i] = 1; }
             if (!strcmp(k, "bgm")) s_bgm = clampi(v, 0, 100);
             else if (!strcmp(k, "se")) s_se = clampi(v, 0, 100);
             else if (!strcmp(k, "auto_ms")) s_auto_ms = clampi(v, 500, AUTO_MS_MAX);
@@ -246,9 +245,7 @@ static void adjust(int step) {   /* left/right on the current item */
         cfg_save();
     } else if (s_view == V_ORIG) {
         if (s_cur >= N_ORIG) return;
-        s_orig[s_cur] = !*k_orig[s_cur].on; s_orig_set[s_cur] = 1;
-        orig_apply(s_cur);
-        cfg_save();
+        orig_set(s_cur, !*k_orig[s_cur].on);
     }
 }
 
@@ -267,9 +264,8 @@ static void activate(void) {
         else if (s_cur == SET_AUTO_MS && s_auto_ms >= AUTO_MS_MAX) { s_auto_ms = 500; cfg_save(); }
         else adjust(1);
     } else if (s_view == V_ORIG) {
-        if (s_cur == N_ORIG) {              /* nothing chosen here any more: the game's own values again */
-            for (int i = 0; i < N_ORIG; i++) { s_orig_set[i] = 0; *k_orig[i].on = s_orig_was[i]; }
-            cfg_save();
+        if (s_cur == N_ORIG) {              /* all off, as the game starts with nothing in the registry */
+            for (int i = 0; i < N_ORIG; i++) orig_set(i, 0);
             snprintf(s_status, sizeof s_status, "%s", T("OPTIONS RESET", "初期設定に戻しました"));
         }
         else if (s_cur == N_ORIG + 1) { s_view = V_SETTINGS; s_cur = SET_ORIG; s_status[0] = 0; }
@@ -615,8 +611,6 @@ void ov_poll(uint8_t keys[256]) {
     static int auto_press;
     if (busy) return;
     busy = 1;
-    static int applied;
-    if (!applied) { applied = 1; for (int i = 0; i < N_ORIG; i++) orig_apply(i); }
     static int trace = -1;
     if (trace < 0) trace = getenv("RC_STATE") != NULL;
     if (trace) {   /* one line per change of where the game is: tests read this, not pictures */
