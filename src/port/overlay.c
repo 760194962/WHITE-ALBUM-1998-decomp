@@ -780,7 +780,7 @@ void ov_draw(uint32_t *p) {
     const char *on = T("ON", "する"), *off = T("OFF", "しない");
     rect(p, 0, 0, 640, 480, 0, DARK);
     if (s_view == V_SETTINGS) {
-        say(p, -1, 20, T("PORT SETTINGS", "移植版の設定"), 0);
+        say(p, -1, 20, T("SETTINGS", "設定"), 0);
         for (int i = 0; i < N_SET; i++) {
             const char *name = "", *value = v;
             switch (i) {
