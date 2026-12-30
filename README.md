@@ -108,6 +108,8 @@ Drawn over the game; while one is open the game hears no keys.
   language of the settings, Japanese (the default) or English; the two pages of their own, the
   game's options and the controls; and a line that puts the values of the first group back as
   they were at first (not the language, the controls or the game's options), above the way back.
+  The page of the game's options has such a line for its five, which go back to what the game
+  starts with, and the controls have one for theirs.
   A key or button that another action already has changes places with the one it replaces.
   Saved in `<save>/port.cfg` (the settings of an older `recomp.cfg` are taken over where there is none yet).
 - **B / pad X: message log** (`src/port/history.c`) — the messages read so far, with who said

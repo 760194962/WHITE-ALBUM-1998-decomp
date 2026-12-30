@@ -72,6 +72,7 @@ static const struct { const char *cfg, *label, *jp; int *on, *dirty; } k_orig[N_
     { "fast_message","FAST MESSAGE", "メッセージの表示を速く", &g_fast_message, 0 },
 };
 static int s_orig[N_ORIG], s_orig_set[N_ORIG];   /* set: chosen here, else the game's value stays */
+static int s_orig_was[N_ORIG];                   /* the game's own value, as it starts with */
 static int s_skip_all, s_seen_fast;
 
 /* The values of the first page as they are with no file, and after its line that puts them back.
@@ -125,6 +126,7 @@ static void binds_reset(void) {
 }
 
 void ov_init(const char *save_dir) {
+    for (int i = 0; i < N_ORIG; i++) s_orig_was[i] = *k_orig[i].on;
     set_defaults();
     binds_reset();
     for (int i = 0; i < SDL_NumJoysticks() && !s_ctl; i++)   /* a pad already plugged in (the Switch's) */
@@ -222,7 +224,7 @@ static void open_view(int v) {
 
 /* ---- menu input: 0 up 1 down 2 left 3 right 4 ok 5 cancel 6 page- 7 page+ ---- */
 #define N_CTL (ACT_COUNT + 2)
-static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_ORIG + 1; }
+static int item_count(void) { return s_view == V_SETTINGS ? N_SET : s_view == V_CONTROLS ? N_CTL : N_ORIG + 2; }
 static const char *const k_scale_names[2][3] = { { "なめらか", "くっきり", "整数倍" }, { "SMOOTH", "SHARP", "INTEGER" } };
 
 static void adjust(int step) {   /* left/right on the current item */
@@ -265,7 +267,12 @@ static void activate(void) {
         else if (s_cur == SET_AUTO_MS && s_auto_ms >= AUTO_MS_MAX) { s_auto_ms = 500; cfg_save(); }
         else adjust(1);
     } else if (s_view == V_ORIG) {
-        if (s_cur == N_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; }
+        if (s_cur == N_ORIG) {              /* nothing chosen here any more: the game's own values again */
+            for (int i = 0; i < N_ORIG; i++) { s_orig_set[i] = 0; *k_orig[i].on = s_orig_was[i]; }
+            cfg_save();
+            snprintf(s_status, sizeof s_status, "%s", T("OPTIONS RESET", "初期設定に戻しました"));
+        }
+        else if (s_cur == N_ORIG + 1) { s_view = V_SETTINGS; s_cur = SET_ORIG; s_status[0] = 0; }
         else adjust(1);
     } else if (s_view == V_CONTROLS) {
         if (s_cur < ACT_COUNT) { s_capture = 1; s_status[0] = 0; }
@@ -293,7 +300,7 @@ static void menu_input(int a) {
     case 4: activate(); break;
     case 5:
         if (s_view == V_CONTROLS) { s_view = V_SETTINGS; s_cur = SET_CTL; s_status[0] = 0; }
-        else if (s_view == V_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; }
+        else if (s_view == V_ORIG) { s_view = V_SETTINGS; s_cur = SET_ORIG; s_status[0] = 0; }
         else { leave_view(); s_view = V_CLOSED; }
         break;
     }
@@ -835,7 +842,8 @@ void ov_draw(uint32_t *p) {
     } else if (s_view == V_ORIG) {
         say(p, -1, 20, T("GAME OPTIONS", "ゲームの設定"), 0);
         for (int i = 0; i < N_ORIG; i++) line(p, i, ROW0 + i * ROW, 64, T(k_orig[i].label, k_orig[i].jp), 368, *k_orig[i].on ? on : off);
-        line(p, N_ORIG, ROW0 + N_ORIG * ROW, 64, T("BACK", "戻る"), 0, 0);
+        line(p, N_ORIG, ROW0 + N_ORIG * ROW, 64, T("RESET", "初期設定に戻す"), 0, 0);
+        line(p, N_ORIG + 1, ROW0 + (N_ORIG + 1) * ROW, 64, T("BACK", "戻る"), 0, 0);
     } else if (s_view == V_CONTROLS) {
         say(p, -1, 20, T("CONTROLS", "ボタンの設定"), 0);
         say(p, 288, 62, T("KEYBOARD", "キーボード"), 0);
