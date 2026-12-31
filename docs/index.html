@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WHITE ALBUM (1998) — Nintendo Switch 打包工具</title>
+<script>
+/* The language of the page: the one picked before, else the browser's (Chinese, or English for all others).
+ * Set before the page is drawn; the style below hides the texts of the other language. */
+const LANG_KEY = 'packager-lang';
+let lang = null;
+try { lang = localStorage.getItem(LANG_KEY); } catch (e) { /* no storage: ask the browser */ }
+if (lang !== 'zh' && lang !== 'en') lang = /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+</script>
 <style>
   :root { --bg: #0c1424; --card: #13213a; --border: #2c4a7c; --accent: #6cb8ff; --gold: #ffe088; --ok: #7dffb3; --text: #e6f0ff; --muted: #8ea8cc; }
   * { box-sizing: border-box; }
@@ -38,38 +47,47 @@
   code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; color: #fff; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
+  html[lang="en"] [lang="zh-CN"], html[lang="zh-CN"] [lang="en"] { display: none; }
+  .langs { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 10px; }
+  .langs button { background: transparent; border-color: #3d5d92; color: var(--muted); font-weight: 500; padding: 5px 12px; font-size: 0.85rem; }
+  .langs button[aria-pressed="true"] { background: #1e4b8a; border-color: var(--accent); color: #fff; }
+  @media (min-width: 700px) { .langs { float: right; margin: 2px 0 0 16px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>WHITE ALBUM (1998) — Switch 在线打包工具</h1>
-  <p class="sub">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，可选一键套用官方 <b>Ver.2.01</b> 补丁（<code>wa_201dt.exe</code> + <code>wa_201pg.exe</code>），自动提取原版图标并注入 <code>whitealbum-nx.nro</code>，直接生成 <code>whitealbum-nx.zip</code>。</p>
+  <div class="langs">
+    <button type="button" id="btnZh">中文</button>
+    <button type="button" id="btnEn">English</button>
+  </div>
+  <h1><span lang="zh-CN">WHITE ALBUM (1998) — Switch 在线打包工具</span><span lang="en">WHITE ALBUM (1998) — Switch Packager</span></h1>
+  <p class="sub"><span lang="zh-CN">100% 浏览器本地处理，零文件上传。读取你的正版 Redump 镜像（BIN+CUE）或本地游戏目录，可选一键套用官方 <b>Ver.2.01</b> 补丁（<code>wa_201dt.exe</code> + <code>wa_201pg.exe</code>），自动提取原版图标并注入 <code>whitealbum-nx.nro</code>，直接生成 <code>whitealbum-nx.zip</code>。</span><span lang="en">Runs entirely in your browser; nothing is uploaded. It reads your own Redump image (BIN+CUE) or the folder of the installed game, can apply the official <b>Ver.2.01</b> patches (<code>wa_201dt.exe</code> + <code>wa_201pg.exe</code>), puts the original icon into <code>whitealbum-nx.nro</code> and makes <code>whitealbum-nx.zip</code>.</span></p>
 
   <div class="card">
     <div id="dropZone" class="drop">
-      <div style="font-size:1.05rem;font-weight:600;">① 拖入 Redump 镜像文件（.cue + Track 1..25 .bin）或整个游戏目录</div>
-      <div class="hint" style="margin-top:6px;">支持：Redump 多轨 BIN+CUE / 单 BIN+CUE / 已安装目录（含 WhiteAlb.exe + 20 个 .pak + music/）；也可顺手把 <code>wa_201dt.exe</code>、<code>wa_201pg.exe</code> 一起拖入</div>
+      <div style="font-size:1.05rem;font-weight:600;"><span lang="zh-CN">① 拖入 Redump 镜像文件（.cue + Track 1..25 .bin）或整个游戏目录</span><span lang="en">① Drop the Redump image (.cue + Track 1..25 .bin) or the whole game folder here</span></div>
+      <div class="hint" style="margin-top:6px;"><span lang="zh-CN">支持：Redump 多轨 BIN+CUE / 单 BIN+CUE / 已安装目录（含 WhiteAlb.exe + 20 个 .pak + music/）；也可顺手把 <code>wa_201dt.exe</code>、<code>wa_201pg.exe</code> 一起拖入</span><span lang="en">Accepted: Redump multi-track BIN+CUE / single BIN+CUE / installed folder (with WhiteAlb.exe, the 20 .pak files and music/). <code>wa_201dt.exe</code> and <code>wa_201pg.exe</code> can be dropped together with them.</span></div>
       <div class="btns">
-        <button type="button" id="btnPickFiles">选择镜像文件 (.cue + .bin)</button>
-        <button type="button" id="btnPickDir">选择游戏文件夹</button>
+        <button type="button" id="btnPickFiles"><span lang="zh-CN">选择镜像文件 (.cue + .bin)</span><span lang="en">Choose image files (.cue + .bin)</span></button>
+        <button type="button" id="btnPickDir"><span lang="zh-CN">选择游戏文件夹</span><span lang="en">Choose the game folder</span></button>
       </div>
       <input type="file" id="fileInput" multiple hidden>
       <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
     </div>
 
     <div id="patchZone" class="drop patch">
-      <div style="font-size:0.96rem;font-weight:600;">② 官方 Ver.2.01 补丁（Ver.1.00 原盘必须，两个都要）</div>
+      <div style="font-size:0.96rem;font-weight:600;"><span lang="zh-CN">② 官方 Ver.2.01 补丁（Ver.1.00 原盘必须，两个都要）</span><span lang="en">② Official Ver.2.01 patches (a Ver.1.00 disc needs both)</span></div>
       <div class="hint" style="margin-top:4px;">
-        拖入或选择 Leaf 官方自解压补丁 <code>wa_201dt.exe</code>（数据差分）与 <code>wa_201pg.exe</code>（程序），浏览器本地纯 JS 解压 LHA 并执行 WSP 1.50 差分升级；也支持直接拖入已打好补丁的 <code>WhiteAlb.exe</code> / <code>WA*.pak</code>。<br>
-        官方归档参考：<a href="https://leaf.aquaplus.jp/support/files/95/wa_201dt.exe" target="_blank" rel="noopener">wa_201dt.exe</a> · <a href="https://leaf.aquaplus.jp/support/files/95/wa_201pg.exe" target="_blank" rel="noopener">wa_201pg.exe</a>
+        <span lang="zh-CN">拖入或选择 Leaf 官方自解压补丁 <code>wa_201dt.exe</code>（数据差分）与 <code>wa_201pg.exe</code>（程序），浏览器本地纯 JS 解压 LHA 并执行 WSP 1.50 差分升级；也支持直接拖入已打好补丁的 <code>WhiteAlb.exe</code> / <code>WA*.pak</code>。</span><span lang="en">Drop or choose Leaf's official self-extracting patches <code>wa_201dt.exe</code> (data) and <code>wa_201pg.exe</code> (program). They are unpacked and applied in your browser. An already patched <code>WhiteAlb.exe</code> / <code>WA*.pak</code> can be dropped here too.</span><br>
+        <span lang="zh-CN">官方归档参考：</span><span lang="en">From the official site: </span><a href="https://leaf.aquaplus.jp/support/files/95/wa_201dt.exe" target="_blank" rel="noopener">wa_201dt.exe</a> · <a href="https://leaf.aquaplus.jp/support/files/95/wa_201pg.exe" target="_blank" rel="noopener">wa_201pg.exe</a>
       </div>
       <div class="btns">
-        <button type="button" id="btnPickPatch">选择补丁文件 (wa_201dt.exe / wa_201pg.exe)</button>
-        <button type="button" id="btnClearPatch" class="subtle" disabled>清除补丁</button>
+        <button type="button" id="btnPickPatch"><span lang="zh-CN">选择补丁文件 (wa_201dt.exe / wa_201pg.exe)</span><span lang="en">Choose patch files (wa_201dt.exe / wa_201pg.exe)</span></button>
+        <button type="button" id="btnClearPatch" class="subtle" disabled><span lang="zh-CN">清除补丁</span><span lang="en">Clear patches</span></button>
       </div>
       <div class="chips">
-        <span id="chipPg" class="chip">程序补丁 wa_201pg.exe：未选择</span>
-        <span id="chipDt" class="chip">数据补丁 wa_201dt.exe：未选择</span>
+        <span id="chipPg" class="chip"></span>
+        <span id="chipDt" class="chip"></span>
       </div>
       <input type="file" id="patchInput" multiple hidden>
     </div>
@@ -78,25 +96,25 @@
       <canvas id="iconPreview" width="256" height="256"></canvas>
       <div style="flex:1;">
         <div style="font-weight:600;margin-bottom:6px;">
-          <span id="statusText">等待选择正版游戏资源…</span>
+          <span id="statusText"></span>
           <span id="verBadge" class="badge" style="display:none;"></span>
         </div>
         <div class="hint">
-          • 自动从 <code>WhiteAlb.exe</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（下载的 NRO 本身不带图标）。<br>
-          • 解压生成的 <code>whitealbum-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/whitealbum-nx/</code>）。
+          • <span lang="zh-CN">自动从 <code>WhiteAlb.exe</code> 的 <code>.rsrc</code> 提取 32×32 雪花图标，生成 256×256 JPEG 并写入 NRO <code>ASET</code> 段（下载的 NRO 本身不带图标）。</span><span lang="en">The 32×32 snowflake icon is taken from the <code>.rsrc</code> of <code>WhiteAlb.exe</code>, made into a 256×256 JPEG and written to the <code>ASET</code> section of the NRO (the NRO as downloaded has no icon).</span><br>
+          • <span lang="zh-CN">解压生成的 <code>whitealbum-nx.zip</code> 到 Switch SD 卡根目录即可（路径自动落到 <code>sdmc:/switch/whitealbum-nx/</code>）。</span><span lang="en">Unpack <code>whitealbum-nx.zip</code> to the root of the Switch's SD card (the files go to <code>sdmc:/switch/whitealbum-nx/</code>).</span>
         </div>
         <div class="hint" style="margin-top:10px;">
-          • 字体（可选）：原版默认用 MS Pゴシック。可选择你电脑上的 <code>C:\Windows\Fonts\msgothic.ttc</code>，本地写入 zip（不上传、不随仓库分发）；不选则 Switch 用系统共享字体。
+          • <span lang="zh-CN">字体（可选）：原版默认用 MS Pゴシック。可选择你电脑上的 <code>C:\Windows\Fonts\msgothic.ttc</code>，本地写入 zip（不上传、不随仓库分发）；不选则 Switch 用系统共享字体。</span><span lang="en">Font (optional): the original uses MS PGothic. You can choose <code>C:\Windows\Fonts\msgothic.ttc</code> of your own PC; it is written to the zip in your browser (not uploaded, not part of the repository). Without it the Switch uses its shared system font.</span>
         </div>
         <div class="btns" style="justify-content:flex-start;margin-top:6px;">
-          <button type="button" id="btnPickFont">选择 msgothic.ttc</button>
-          <span id="fontChip" class="hint">未选择</span>
+          <button type="button" id="btnPickFont"><span lang="zh-CN">选择 msgothic.ttc</span><span lang="en">Choose msgothic.ttc</span></button>
+          <span id="fontChip" class="hint"></span>
           <input type="file" id="fontInput" accept=".ttc,.ttf" style="display:none">
         </div>
         <div class="btns" style="justify-content:flex-start;margin-top:10px;">
-          <button type="button" id="btnBuild" class="primary" disabled>生成 whitealbum-nx.zip</button>
+          <button type="button" id="btnBuild" class="primary" disabled><span lang="zh-CN">生成 whitealbum-nx.zip</span><span lang="en">Make whitealbum-nx.zip</span></button>
           <label class="hint" style="display:flex;align-items:center;gap:6px;">
-            <input type="checkbox" id="chkIncludeAudio" checked> 打包音频（.cue+.bin 或 music/*.mp3）
+            <input type="checkbox" id="chkIncludeAudio" checked> <span lang="zh-CN">打包音频（.cue+.bin 或 music/*.mp3）</span><span lang="en">Include the music (.cue+.bin or music/*.mp3)</span>
           </label>
         </div>
       </div>
@@ -104,13 +122,19 @@
   </div>
 
   <div class="card">
-    <div style="font-weight:600;margin-bottom:8px;">处理日志</div>
-    <div id="logBox" class="log">就绪。所有运算均在本地浏览器完成，不上传任何数据。\n</div>
+    <div style="font-weight:600;margin-bottom:8px;"><span lang="zh-CN">处理日志</span><span lang="en">Log</span></div>
+    <div id="logBox" class="log"></div>
   </div>
 
   <div class="card hint">
-    <b>Switch 按键说明：</b>
-    <code>A</code> 确认/下一句 · <code>B</code> 隐藏/显示对话框（纯背景）/ 返回 · <code>X</code> 履历（↑↓ 逐句，←→ 翻页，<code>B</code> 返回） · <code>Y</code> 菜单（存取档/回标题） · <code>L</code> 自动阅读 · <code>R</code> 跳过模式开/关 · 按住 <code>ZR</code> 快进 · <code>+</code> 设置 · <code>ZL+ZR+加号</code> Debug 菜单
+    <div lang="zh-CN">
+      <b>Switch 按键说明：</b>
+      <code>A</code> 确认/下一句 · <code>B</code> 隐藏/显示对话框（纯背景）/ 返回 · <code>X</code> 履历（↑↓ 逐句，←→ 翻页，<code>B</code> 返回） · <code>Y</code> 菜单（存取档/回标题） · <code>L</code> 自动阅读 · <code>R</code> 跳过模式开/关 · 按住 <code>ZR</code> 快进 · <code>+</code> 设置
+    </div>
+    <div lang="en">
+      <b>Controls on the Switch:</b>
+      <code>A</code> OK / next text · <code>B</code> hide or show the text / back · <code>X</code> メッセージ履歴 (TEXT LOG; ↑↓ by line, ←→ by page, <code>B</code> to leave) · <code>Y</code> ゲームメニュー (GAME MENU; save, load, title) · <code>L</code> 自動送り (AUTO-READ) · <code>R</code> スキップ切り替え (SKIP MODE) on/off · hold <code>ZR</code> 押している間早送り (HOLD SKIP) · <code>+</code> 設定 (SETTINGS)
+    </div>
   </div>
 </div>
 
@@ -129,11 +153,45 @@ const SHA1_V201_EXE = '4041676dc83a9ce40d57c11a57126617e6540b38';
 const SHA1_V100 = '1690172b327b7a60644fb5fcb6f51147f6294020';
 const SHA1_V100_INMM = 'cf6f6493c4d6cff56e55a4139aae39d686bb9888';
 
-function log(msg, cls = '') {
+/* A text in both languages. What a script writes is kept with its element, so that a change of
+ * language can write it again without touching the state of the page. */
+const M = (zh, en) => ({ zh, en });
+const PAGE_TITLE = M('WHITE ALBUM (1998) — Nintendo Switch 打包工具', 'WHITE ALBUM (1998) — Nintendo Switch Packager');
+const NOT_CHOSEN = M('未选择', 'not chosen');
+
+function setText(el, m) {
+  el._m = typeof m === 'string' ? M(m, m) : m;
+  el.textContent = el._m[lang];
+}
+
+/* an Error with a text in both languages; errText gives that of any Error */
+function fail(zh, en) {
+  const e = new Error(zh);
+  e.m = M(zh, en);
+  return e;
+}
+const errText = err => err.m || M(err.message, err.message);
+
+function showLang() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = PAGE_TITLE[lang];
+  document.getElementById('btnZh').setAttribute('aria-pressed', String(lang === 'zh'));
+  document.getElementById('btnEn').setAttribute('aria-pressed', String(lang === 'en'));
+  for (const el of document.querySelectorAll('span')) if (el._m) el.textContent = el._m[lang];
+}
+
+function pickLang(l) {
+  lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* no storage: for this visit only */ }
+  showLang();
+}
+
+function log(m, cls = '') {
   if (!logBox) return;
   const span = document.createElement('span');
   if (cls) span.className = cls;
-  span.textContent = msg + '\n';
+  if (typeof m === 'string') m = M(m, m);
+  setText(span, M(m.zh + '\n', m.en + '\n'));
   logBox.appendChild(span);
   logBox.scrollTop = logBox.scrollHeight;
 }
@@ -222,7 +280,8 @@ function decodeLh5(src, origSize) {
     const count = new Int32Array(17), weight = new Int32Array(17), start = new Int32Array(18);
     for (let i = 0; i < nchar; i++) count[bitlen[i]]++;
     for (let i = 1; i <= 16; i++) start[i + 1] = start[i] + (count[i] << (16 - i));
-    if (start[17] !== 65536) throw new Error('LHA Huffman 表损坏');
+    if (start[17] !== 65536) throw fail('LHA Huffman 表损坏',
+        'Damaged LHA Huffman table');
     const jutbits = 16 - tableBits;
     for (let i = 1; i <= tableBits; i++) { start[i] >>>= jutbits; weight[i] = 1 << (tableBits - i); }
     for (let i = tableBits + 1; i <= 16; i++) weight[i] = 1 << (16 - i);
@@ -365,7 +424,8 @@ function applyWspPatch(oldBytes, wupBytes) {
   const commentWords = wupBytes[3];
   const expectedOldLo16 = dv.getUint16(4, true);
   if ((oldBytes.length & 0xFFFF) !== expectedOldLo16) {
-    throw new Error(`原文件大小不匹配（低16位 0x${(oldBytes.length & 0xFFFF).toString(16)} != 0x${expectedOldLo16.toString(16)}）`);
+    throw fail(`原文件大小不匹配（低16位 0x${(oldBytes.length & 0xFFFF).toString(16)} != 0x${expectedOldLo16.toString(16)}）`,
+        `The original file has another size (low 16 bits 0x${(oldBytes.length & 0xFFFF).toString(16)} != 0x${expectedOldLo16.toString(16)})`);
   }
   let p = 0x28 + commentWords * 2;
   const outChunks = [];
@@ -490,7 +550,8 @@ function applyWspPatch(oldBytes, wupBytes) {
       outTotal += copyLen;
     }
   }
-  if (p !== wupBytes.length) throw new Error(`WUP 补丁未完整消费 (${p}/${wupBytes.length})`);
+  if (p !== wupBytes.length) throw fail(`WUP 补丁未完整消费 (${p}/${wupBytes.length})`,
+        `The WUP patch was not used up (${p}/${wupBytes.length})`);
   const out = new Uint8Array(outTotal);
   let o = 0;
   for (const c of outChunks) { out.set(c, o); o += c.length; }
@@ -501,7 +562,8 @@ function validateWaPakHeader(buf, name) {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const count = dv.getUint32(0, true);
   if (count === 0 || count > 65536 || 4 + count * 28 > buf.length) {
-    throw new Error(`${name} 头校验失败 (count=${count})`);
+    throw fail(`${name} 头校验失败 (count=${count})`,
+        `${name}: bad header (count=${count})`);
   }
   for (let i = 0; i < count; i++) {
     const b = 4 + i * 28;
@@ -510,10 +572,12 @@ function validateWaPakHeader(buf, name) {
     const off = dv.getUint32(b + 24, true);
     if (sz === 0) continue;
     if (off < 4 + count * 28 || off + sz > buf.length) {
-      throw new Error(`${name} 条目 #${i} 越界`);
+      throw fail(`${name} 条目 #${i} 越界`,
+        `${name}: entry #${i} lies outside the file`);
     }
     if (comp === 1 && dv.getUint32(off, true) !== sz) {
-      throw new Error(`${name} 条目 #${i} LZSS 头不匹配`);
+      throw fail(`${name} 条目 #${i} LZSS 头不匹配`,
+        `${name}: entry #${i} has a wrong LZSS header`);
     }
   }
   return count;
@@ -533,13 +597,15 @@ async function extractIsoFiles(track1File) {
     secSize = 2048; skip = 0;
     pvd = await readSector(track1File, 16, 2048, 0);
     if (String.fromCharCode(...pvd.slice(1, 6)) !== 'CD001') {
-      throw new Error('Track 1 不是有效的 ISO9660 数据轨（未找到 CD001）');
+      throw fail('Track 1 不是有效的 ISO9660 数据轨（未找到 CD001）',
+        'Track 1 is not an ISO9660 data track (no CD001 found)');
     }
   }
   const dv = new DataView(pvd.buffer);
   const rootLba = dv.getUint32(156 + 2, true);
   const rootLen = dv.getUint32(156 + 10, true);
-  log(`ISO9660 检测成功：扇区 ${secSize}B，根目录 LBA=${rootLba} (${rootLen}B)`, 'ok');
+  log(M(`ISO9660 检测成功：扇区 ${secSize}B，根目录 LBA=${rootLba} (${rootLen}B)`,
+        `ISO9660 found: ${secSize}B sectors, root directory at LBA ${rootLba} (${rootLen}B)`), 'ok');
 
   const files = new Map();
   async function walkDir(dirLba, dirLen) {
@@ -579,7 +645,8 @@ async function readIsoEntry(entry) {
     const raw = new Uint8Array(await entry.file.slice(from, from + n * entry.secSize).arrayBuffer());
     for (let i = 0; i < n; i++) {
       const at = (s + i) * 2048, src = i * entry.secSize + entry.skip, len = Math.min(2048, entry.len - at);
-      if (src + len > raw.length) throw new Error(`镜像不完整：读取 ${entry.name} 时到达文件末尾`);
+      if (src + len > raw.length) throw fail(`镜像不完整：读取 ${entry.name} 时到达文件末尾`,
+        `Incomplete image: the file ended while reading ${entry.name}`);
       out.set(raw.subarray(src, src + len), at);
     }
   }
@@ -613,10 +680,10 @@ const DCL = (() => {
 function explodeDcl(src, origSize, name) {
   const out = new Uint8Array(origSize);
   let ip = 0, op = 0, bitBuf = 0, bitCnt = 0;
-  const bad = (why) => new Error(`${name} 解压失败：${why}`);
+  const bad = (zh, en) => fail(`${name} 解压失败：${zh}`, `Could not unpack ${name}: ${en}`);
   const bits = (n) => {
     while (bitCnt < n) {
-      if (ip >= src.length) throw bad('数据不完整');
+      if (ip >= src.length) throw bad('数据不完整', 'incomplete data');
       bitBuf |= src[ip++] << bitCnt; bitCnt += 8;
     }
     const v = bitBuf & ((1 << n) - 1);
@@ -631,30 +698,31 @@ function explodeDcl(src, origSize, name) {
       if (code < first + c) return h.symbol[index + code - first];
       index += c; first = (first + c) << 1; code <<= 1;
     }
-    throw bad('编码无效');
+    throw bad('编码无效', 'invalid code');
   };
   const lit = bits(8), dict = bits(8);
-  if (lit > 1 || dict < 4 || dict > 6) throw bad('压缩头无效');
+  if (lit > 1 || dict < 4 || dict > 6) throw bad('压缩头无效', 'invalid header');
   for (;;) {
     if (bits(1)) {
       const s = decode(DCL.len), len = DCL.base[s] + bits(DCL.extra[s]);
       if (len === 519) break;             /* the end */
       const low = len === 2 ? 2 : dict;
       const hi = decode(DCL.dist) << low, dist = hi + bits(low) + 1;
-      if (dist > op || op + len > origSize) throw bad('数据越界');
+      if (dist > op || op + len > origSize) throw bad('数据越界', 'data out of bounds');
       for (let i = 0; i < len; i++, op++) out[op] = out[op - dist];
     } else {
-      if (op >= origSize) throw bad('数据越界');
+      if (op >= origSize) throw bad('数据越界', 'data out of bounds');
       out[op++] = lit ? decode(DCL.lit) : bits(8);
     }
   }
-  if (op !== origSize) throw bad(`大小不符 (${op} / ${origSize}B)`);
+  if (op !== origSize) throw bad(`大小不符 (${op} / ${origSize}B)`, `wrong size (${op} / ${origSize}B)`);
   return out;
 }
 
 function listInstallShield3(pkg) {
   const dv = new DataView(pkg.buffer, pkg.byteOffset, pkg.byteLength);
-  if (pkg.length < 255 || dv.getUint32(0, true) !== 0x8C655D13) throw new Error('_SETUP.1 不是 InstallShield 3 安装包');
+  if (pkg.length < 255 || dv.getUint32(0, true) !== 0x8C655D13) throw fail('_SETUP.1 不是 InstallShield 3 安装包',
+        '_SETUP.1 is not an InstallShield 3 package');
   const files = dv.getUint16(12, true), dirs = dv.getUint16(49, true);
   const list = [];
   let pos = dv.getUint32(41, true);
@@ -669,7 +737,8 @@ function listInstallShield3(pkg) {
       pos += dv.getUint16(pos + 23, true);
     }
   } catch (e) {
-    throw new Error('_SETUP.1 不完整或已损坏');
+    throw fail('_SETUP.1 不完整或已损坏',
+        '_SETUP.1 is incomplete or damaged');
   }
   return list;
 }
@@ -678,16 +747,19 @@ function listInstallShield3(pkg) {
 async function openSetupPackage(isoMap) {
   const setup = isoMap.get('_SETUP.1');
   if (!setup) return;
-  log(`正在拆开光盘的安装包 _SETUP.1 (${setup.len}B)…`);
+  log(M(`正在拆开光盘的安装包 _SETUP.1 (${setup.len}B)…`,
+        `Opening the disc's package _SETUP.1 (${setup.len}B)…`));
   const wanted = listInstallShield3(await readIsoEntry(setup)).filter(f => /^whitealb\.exe$|\.pak$/i.test(f.name));
   for (const f of wanted) {
-    statusText.textContent = `正在解压 ${f.name}…`;
+    setText(statusText, M(`正在解压 ${f.name}…`,
+      `Unpacking ${f.name}…`));
     await new Promise(r => setTimeout(r));  /* lets the page draw */
     const bytes = explodeDcl(f.data, f.len, f.name);
     if (/\.pak$/i.test(f.name)) validateWaPakHeader(bytes, f.name);
     isoMap.set(f.name.toUpperCase(), { name: f.name, len: f.len, bytes });
   }
-  log(`安装包解压完成：${wanted.length} 个文件`, 'ok');
+  log(M(`安装包解压完成：${wanted.length} 个文件`,
+        `Package unpacked: ${wanted.length} files`), 'ok');
 }
 
 /* ===== PE .rsrc RT_ICON -> 256x256 JPEG via <canvas> ===== */
@@ -901,16 +973,20 @@ function refreshVersionBadge() {
   const hasDt = patchState.wupMap.size > 0 || patchState.pakOverrides.size > 0;
   if (ver === '2.01' && (detectExeVersion(parsedInput.exeBytes) === '2.01' || hasDt)) {
     verBadge.className = 'badge v2';
-    verBadge.textContent = '目标版本：Ver.2.01 完整版';
+    setText(verBadge, M('目标版本：Ver.2.01 完整版',
+      'Result: complete Ver.2.01'));
   } else if (ver === '2.01') {
     verBadge.className = 'badge v1';
-    verBadge.textContent = '程序 Ver.2.01（建议同时选择 wa_201dt.exe）';
+    setText(verBadge, M('程序 Ver.2.01（建议同时选择 wa_201dt.exe）',
+      'Program Ver.2.01 (add wa_201dt.exe too)'));
   } else if (hasDt) {
     verBadge.className = 'badge v1';
-    verBadge.textContent = '数据 Ver.2.01（建议同时选择 wa_201pg.exe）';
+    setText(verBadge, M('数据 Ver.2.01（建议同时选择 wa_201pg.exe）',
+      'Data Ver.2.01 (add wa_201pg.exe too)'));
   } else {
     verBadge.className = 'badge v1';
-    verBadge.textContent = '当前版本：Ver.1.00 原盘（需要两个补丁）';
+    setText(verBadge, M('当前版本：Ver.1.00 原盘（需要两个补丁）',
+      'Now: Ver.1.00 disc (needs both patches)'));
   }
 }
 
@@ -920,21 +996,26 @@ function refreshPatchChips() {
 
   if (patchState.v201ExeBytes) {
     chipPg.className = 'chip ready';
-    chipPg.textContent = `程序补丁：已就绪（WhiteAlb.exe Ver.${detectExeVersion(patchState.v201ExeBytes)}）`;
+    setText(chipPg, M(`程序补丁：已就绪（WhiteAlb.exe Ver.${detectExeVersion(patchState.v201ExeBytes)}）`,
+      `Program patch: ready (WhiteAlb.exe Ver.${detectExeVersion(patchState.v201ExeBytes)})`));
   } else {
     chipPg.className = 'chip';
-    chipPg.textContent = '程序补丁 wa_201pg.exe：未选择';
+    setText(chipPg, M('程序补丁 wa_201pg.exe：未选择',
+      'Program patch wa_201pg.exe: not chosen'));
   }
 
   if (patchState.wupMap.size > 0) {
     chipDt.className = 'chip ready';
-    chipDt.textContent = `数据补丁 wa_201dt.exe：已解包 ${patchState.wupMap.size} 个 .WUP 差分`;
+    setText(chipDt, M(`数据补丁 wa_201dt.exe：已解包 ${patchState.wupMap.size} 个 .WUP 差分`,
+      `Data patch wa_201dt.exe: ${patchState.wupMap.size} .WUP files unpacked`));
   } else if (patchState.pakOverrides.size > 0) {
     chipDt.className = 'chip ready';
-    chipDt.textContent = `数据覆盖：已加载 ${patchState.pakOverrides.size} 个 .pak`;
+    setText(chipDt, M(`数据覆盖：已加载 ${patchState.pakOverrides.size} 个 .pak`,
+      `Replacement data: ${patchState.pakOverrides.size} .pak loaded`));
   } else {
     chipDt.className = 'chip';
-    chipDt.textContent = '数据补丁 wa_201dt.exe：未选择';
+    setText(chipDt, M('数据补丁 wa_201dt.exe：未选择',
+      'Data patch wa_201dt.exe: not chosen'));
   }
   refreshVersionBadge();
 }
@@ -947,14 +1028,16 @@ async function ingestPatchFiles(files, silentIfNone = false) {
     if (low.endsWith('.pak')) {
       validateWaPakHeader(bytes, f.name);
       patchState.pakOverrides.set(f.name.toUpperCase(), bytes);
-      log(`[补丁] 已加载直接覆盖包：${f.name} (${bytes.length}B)`, 'ok');
+      log(M(`[补丁] 已加载直接覆盖包：${f.name} (${bytes.length}B)`,
+        `[Patch] Replacement file loaded: ${f.name} (${bytes.length}B)`), 'ok');
       loaded++;
       continue;
     }
     if (/^whitealb\.exe$/i.test(f.name)) {
       const ver = detectExeVersion(bytes);
       patchState.v201ExeBytes = bytes;
-      log(`[补丁] 已加载 ${f.name} (Ver.${ver}, ${bytes.length}B)`, 'ok');
+      log(M(`[补丁] 已加载 ${f.name} (Ver.${ver}, ${bytes.length}B)`,
+        `[Patch] Loaded ${f.name} (Ver.${ver}, ${bytes.length}B)`), 'ok');
       loaded++;
       continue;
     }
@@ -966,9 +1049,11 @@ async function ingestPatchFiles(files, silentIfNone = false) {
       if (exeEntry) {
         const sha = sha1Hex(exeEntry.data);
         if (sha !== SHA1_V201_EXE) {
-          log(`[警告] ${f.name} 中的 WhiteAlb.exe SHA-1 (${sha.slice(0, 12)}…) 与官方 2.01 不一致，仍将使用`, 'warn');
+          log(M(`[警告] ${f.name} 中的 WhiteAlb.exe SHA-1 (${sha.slice(0, 12)}…) 与官方 2.01 不一致，仍将使用`,
+        `[Warning] The WhiteAlb.exe in ${f.name} has SHA-1 ${sha.slice(0, 12)}…, not that of the official 2.01; it is used all the same`), 'warn');
         } else {
-          log(`[补丁] 已解压 ${f.name} -> WhiteAlb.exe Ver.2.01 (${exeEntry.data.length}B, SHA-1 校验通过)`, 'ok');
+          log(M(`[补丁] 已解压 ${f.name} -> WhiteAlb.exe Ver.2.01 (${exeEntry.data.length}B, SHA-1 校验通过)`,
+        `[Patch] Unpacked ${f.name} -> WhiteAlb.exe Ver.2.01 (${exeEntry.data.length}B, SHA-1 correct)`), 'ok');
         }
         patchState.v201ExeBytes = exeEntry.data;
         loaded++;
@@ -979,11 +1064,13 @@ async function ingestPatchFiles(files, silentIfNone = false) {
           const pakKey = w.name.toUpperCase().replace(/\.WUP$/, '.PAK');
           patchState.wupMap.set(pakKey, w.data);
         }
-        log(`[补丁] 已解压 ${f.name} -> ${wups.length} 个 WSP 1.50 差分文件 (${Array.from(patchState.wupMap.keys()).join(', ')})`, 'ok');
+        log(M(`[补丁] 已解压 ${f.name} -> ${wups.length} 个 WSP 1.50 差分文件 (${Array.from(patchState.wupMap.keys()).join(', ')})`,
+        `[Patch] Unpacked ${f.name} -> ${wups.length} WSP 1.50 patch files (${Array.from(patchState.wupMap.keys()).join(', ')})`), 'ok');
         loaded++;
       }
     } else if (!silentIfNone) {
-      log(`[补丁] 无法识别文件：${f.name}（请拖入 wa_201pg.exe / wa_201dt.exe 或 .pak / WhiteAlb.exe）`, 'warn');
+      log(M(`[补丁] 无法识别文件：${f.name}（请拖入 wa_201pg.exe / wa_201dt.exe 或 .pak / WhiteAlb.exe）`,
+        `[Patch] Unknown file: ${f.name} (drop wa_201pg.exe / wa_201dt.exe, a .pak or WhiteAlb.exe)`), 'warn');
     }
   }
   if (loaded > 0 && patchState.v201ExeBytes) {
@@ -1011,7 +1098,8 @@ async function handleSelectedFiles(fileList) {
   iconJpg = null;
   parsedInput = { mode: null, isoMap: null, exeBytes: null, exeName: 'WhiteAlb.exe', looseFiles: [], cueFile: null, binFiles: [], mp3Files: [] };
 
-  log(`已选择 ${files.length} 个文件，正在分析…`);
+  log(M(`已选择 ${files.length} 个文件，正在分析…`,
+        `${files.length} files chosen, looking through them…`));
   const cue = otherFiles.find(f => f.name.toLowerCase().endsWith('.cue'));
   const bins = otherFiles.filter(f => f.name.toLowerCase().endsWith('.bin'));
   const paks = otherFiles.filter(f => f.name.toLowerCase().endsWith('.pak'));
@@ -1029,29 +1117,35 @@ async function handleSelectedFiles(fileList) {
         const hit = bins.find(b => b.name.toLowerCase() === m[1].toLowerCase());
         if (hit) track1 = hit;
       }
-      log(`检测到光盘镜像：${cue.name}，正在读取 Track 1 (${track1.name})…`);
+      log(M(`检测到光盘镜像：${cue.name}，正在读取 Track 1 (${track1.name})…`,
+        `Disc image found: ${cue.name}, reading Track 1 (${track1.name})…`));
       const isoMap = await extractIsoFiles(track1);
       parsedInput.isoMap = isoMap;
       if (!isoMap.has('WHITEALB.EXE')) await openSetupPackage(isoMap);
       const exeEntry = isoMap.get('WHITEALB.EXE');
-      if (!exeEntry) throw new Error('Track 1 中未找到 WhiteAlb.exe，也没有含它的安装包 _SETUP.1');
+      if (!exeEntry) throw fail('Track 1 中未找到 WhiteAlb.exe，也没有含它的安装包 _SETUP.1',
+        'Track 1 has neither WhiteAlb.exe nor the package _SETUP.1 that holds it');
       parsedInput.exeBytes = await readIsoEntry(exeEntry);
       parsedInput.exeName = 'WhiteAlb.exe';
       const pakCount = Array.from(isoMap.keys()).filter(k => k.endsWith('.PAK')).length;
       const ver = detectExeVersion(parsedInput.exeBytes);
-      log(`光盘中发现 WhiteAlb.exe (Ver.${ver}, ${parsedInput.exeBytes.length}B) 及 ${pakCount} 个 .pak 文件`, 'ok');
+      log(M(`光盘中发现 WhiteAlb.exe (Ver.${ver}, ${parsedInput.exeBytes.length}B) 及 ${pakCount} 个 .pak 文件`,
+        `The disc has WhiteAlb.exe (Ver.${ver}, ${parsedInput.exeBytes.length}B) and ${pakCount} .pak files`), 'ok');
     } else if (paks.length > 0) {
       parsedInput.mode = 'folder';
       parsedInput.looseFiles = paks;
       parsedInput.mp3Files = mp3s;
       const exeFile = otherFiles.find(f => /^whitealb\.exe$/i.test(f.name));
-      if (!exeFile) throw new Error('文件夹中未找到 WhiteAlb.exe');
+      if (!exeFile) throw fail('文件夹中未找到 WhiteAlb.exe',
+        'No WhiteAlb.exe in the folder');
       parsedInput.exeBytes = new Uint8Array(await exeFile.arrayBuffer());
       parsedInput.exeName = exeFile.name;
       const ver = detectExeVersion(parsedInput.exeBytes);
-      log(`检测到已安装目录：${exeFile.name} (Ver.${ver}) + ${paks.length} 个 .pak + ${mp3s.length} 个 .mp3`, 'ok');
+      log(M(`检测到已安装目录：${exeFile.name} (Ver.${ver}) + ${paks.length} 个 .pak + ${mp3s.length} 个 .mp3`,
+        `Installed folder found: ${exeFile.name} (Ver.${ver}) + ${paks.length} .pak + ${mp3s.length} .mp3`), 'ok');
     } else {
-      throw new Error('请拖入 Redump .cue+.bin 镜像，或包含 WhiteAlb.exe 和 WA*.pak 的游戏文件夹');
+      throw fail('请拖入 Redump .cue+.bin 镜像，或包含 WhiteAlb.exe 和 WA*.pak 的游戏文件夹',
+        'Drop a Redump .cue+.bin image, or the game folder with WhiteAlb.exe and the WA*.pak files');
     }
 
     if (patchLike.length > 0) {
@@ -1061,14 +1155,17 @@ async function handleSelectedFiles(fileList) {
     const exeForIcon = patchState.v201ExeBytes || parsedInput.exeBytes;
     iconJpg = await extractExeIconJpg(exeForIcon);
     if (iconJpg) {
-      log(`已从 ${parsedInput.exeName} 提取原版雪花图标 -> 256×256 JPEG (${iconJpg.length}B)`, 'ok');
+      log(M(`已从 ${parsedInput.exeName} 提取原版雪花图标 -> 256×256 JPEG (${iconJpg.length}B)`,
+        `Snowflake icon taken from ${parsedInput.exeName} -> 256×256 JPEG (${iconJpg.length}B)`), 'ok');
     }
-    statusText.textContent = '解析完成！可选择 Ver.2.01 补丁，或直接点击生成 Switch 安装包。';
+    setText(statusText, M('解析完成！可选择 Ver.2.01 补丁，或直接点击生成 Switch 安装包。',
+      'Ready. Add the Ver.2.01 patches if needed, or make the zip.'));
     btnBuild.disabled = false;
     refreshVersionBadge();
   } catch (err) {
-    log('错误：' + err.message, 'err');
-    statusText.textContent = '解析失败，请查看日志。';
+    log(M('错误：' + errText(err).zh, 'Error: ' + errText(err).en), 'err');
+    setText(statusText, M('解析失败，请查看日志。',
+      'That did not work; see the log.'));
     parsedInput = null;
     refreshVersionBadge();
   }
@@ -1078,7 +1175,8 @@ async function maybePatchPak(pakName, rawBytes) {
   const key = pakName.toUpperCase();
   if (patchState.pakOverrides.has(key)) {
     const ov = patchState.pakOverrides.get(key);
-    log(`  ↳ ${pakName}：使用直接覆盖文件 (${ov.length}B)`, 'ok');
+    log(M(`  ↳ ${pakName}：使用直接覆盖文件 (${ov.length}B)`,
+        `  ↳ ${pakName}: replaced by the file given (${ov.length}B)`), 'ok');
     return ov;
   }
   if (patchState.wupMap.has(key)) {
@@ -1086,12 +1184,14 @@ async function maybePatchPak(pakName, rawBytes) {
     const dv = new DataView(wup.buffer, wup.byteOffset, wup.byteLength);
     const expectedOldLo16 = dv.getUint16(4, true);
     if ((rawBytes.length & 0xFFFF) !== expectedOldLo16) {
-      log(`  ↳ ${pakName}：当前文件大小与 Ver.1.00 不符（可能已是 Ver.2.01），跳过差分`, 'warn');
+      log(M(`  ↳ ${pakName}：当前文件大小与 Ver.1.00 不符（可能已是 Ver.2.01），跳过差分`,
+        `  ↳ ${pakName}: not the size of Ver.1.00 (perhaps Ver.2.01 already), patch skipped`), 'warn');
       return rawBytes;
     }
     const patched = applyWspPatch(rawBytes, wup);
     const cnt = validateWaPakHeader(patched, pakName);
-    log(`  ↳ ${pakName}：WSP 差分升级成功 (${rawBytes.length} -> ${patched.length}B, ${cnt} 条目校验通过)`, 'ok');
+    log(M(`  ↳ ${pakName}：WSP 差分升级成功 (${rawBytes.length} -> ${patched.length}B, ${cnt} 条目校验通过)`,
+        `  ↳ ${pakName}: patched (${rawBytes.length} -> ${patched.length}B, ${cnt} entries checked)`), 'ok');
     return patched;
   }
   return rawBytes;
@@ -1106,21 +1206,26 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
     const hasDt = patchState.wupMap.size > 0 || patchState.pakOverrides.size > 0;
     if (baseVer === '1.00' && !(hasPg && hasDt)) {
       /* the port runs only Ver.2.01: the program and the data of Ver.1.00 differ */
-      throw new Error('Ver.1.00 原盘需要同时选择 wa_201pg.exe 与 wa_201dt.exe 升级到 Ver.2.01，移植版不支持 Ver.1.00');
+      throw fail('Ver.1.00 原盘需要同时选择 wa_201pg.exe 与 wa_201dt.exe 升级到 Ver.2.01，移植版不支持 Ver.1.00',
+        'A Ver.1.00 disc needs both wa_201pg.exe and wa_201dt.exe to become Ver.2.01; the port does not run Ver.1.00');
     }
 
-    log('正在获取最新 whitealbum-nx.nro…');
+    log(M('正在获取最新 whitealbum-nx.nro…',
+        'Getting the latest whitealbum-nx.nro…'));
     const resp = await fetch('./whitealbum-nx.nro');
-    if (!resp.ok) throw new Error('无法下载 whitealbum-nx.nro (HTTP ' + resp.status + ')');
+    if (!resp.ok) throw fail('无法下载 whitealbum-nx.nro (HTTP ' + resp.status + ')',
+        'Could not download whitealbum-nx.nro (HTTP ' + resp.status + ')');
     let nro = new Uint8Array(await resp.arrayBuffer());
     if (iconJpg) {
       nro = injectIconIntoNro(nro, iconJpg);
-      log(`已将原版雪花图标写入 whitealbum-nx.nro ASET 段 (${nro.length}B)`, 'ok');
+      log(M(`已将原版雪花图标写入 whitealbum-nx.nro ASET 段 (${nro.length}B)`,
+        `Snowflake icon written to the ASET section of whitealbum-nx.nro (${nro.length}B)`), 'ok');
     }
 
     const finalExeBytes = patchState.v201ExeBytes || parsedInput.exeBytes;
     const finalExeName = patchState.v201ExeBytes ? 'WhiteAlb.exe' : parsedInput.exeName;
-    log(`写入可执行文件：${finalExeName} (Ver.${detectExeVersion(finalExeBytes)}, ${finalExeBytes.length}B)`);
+    log(M(`写入可执行文件：${finalExeName} (Ver.${detectExeVersion(finalExeBytes)}, ${finalExeBytes.length}B)`,
+        `Adding the program: ${finalExeName} (Ver.${detectExeVersion(finalExeBytes)}, ${finalExeBytes.length}B)`));
 
     const base = 'switch/whitealbum-nx/';
     const entries = [
@@ -1131,14 +1236,16 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
     if (fontFile) {
       const fl = fontFile.name.toLowerCase();
       entries.push({ path: base + (fl.endsWith('.ttf') ? 'font.ttf' : 'msgothic.ttc'), file: fontFile });
-      log(`写入字体：${fontFile.name} (${fontFile.size}B)`);
+      log(M(`写入字体：${fontFile.name} (${fontFile.size}B)`,
+        `Adding the font: ${fontFile.name} (${fontFile.size}B)`));
     }
     const incAudio = document.getElementById('chkIncludeAudio').checked;
 
     if (parsedInput.mode === 'disc') {
       for (const [k, entry] of parsedInput.isoMap.entries()) {
         if (k.endsWith('.PAK')) {
-          log(`提取 ${entry.name} (${entry.len}B)…`);
+          log(M(`提取 ${entry.name} (${entry.len}B)…`,
+        `Reading ${entry.name} (${entry.len}B)…`));
           let data = await readIsoEntry(entry);
           data = await maybePatchPak(entry.name, data);
           entries.push({ path: base + entry.name, data });
@@ -1154,7 +1261,8 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
       for (const p of parsedInput.looseFiles) {
         const key = p.name.toUpperCase();
         if (patchState.wupMap.has(key) || patchState.pakOverrides.has(key)) {
-          log(`处理 ${p.name}…`);
+          log(M(`处理 ${p.name}…`,
+        `Working on ${p.name}…`));
           const raw = new Uint8Array(await p.arrayBuffer());
           const patched = await maybePatchPak(p.name, raw);
           entries.push({ path: base + p.name, data: patched });
@@ -1167,15 +1275,17 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
       }
     }
 
-    log(`正在打包 ${entries.length} 个文件为 whitealbum-nx.zip…`);
+    log(M(`正在打包 ${entries.length} 个文件为 whitealbum-nx.zip…`,
+        `Packing ${entries.length} files into whitealbum-nx.zip…`));
     const blob = await buildZipBlob(entries);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'whitealbum-nx.zip';
     a.click();
-    log(`打包完成！大小 ${(blob.size / (1024 * 1024)).toFixed(1)} MB，解压到 Switch SD 卡根目录即可运行。`, 'ok');
+    log(M(`打包完成！大小 ${(blob.size / (1024 * 1024)).toFixed(1)} MB，解压到 Switch SD 卡根目录即可运行。`,
+        `Done: ${(blob.size / (1024 * 1024)).toFixed(1)} MB. Unpack it to the root of the Switch's SD card.`), 'ok');
   } catch (err) {
-    log('打包失败：' + err.message, 'err');
+    log(M('打包失败：' + errText(err).zh, 'Packing failed: ' + errText(err).en), 'err');
   } finally {
     btnBuild.disabled = false;
   }
@@ -1184,12 +1294,20 @@ if (btnBuild) btnBuild.addEventListener('click', async () => {
 if (typeof document !== 'undefined') {
   const dz = document.getElementById('dropZone');
   const pz = document.getElementById('patchZone');
+  setText(statusText, M('等待选择正版游戏资源…', 'Waiting for the files of your own copy of the game…'));
+  setText(document.getElementById('fontChip'), NOT_CHOSEN);
+  refreshPatchChips();
+  log(M('就绪。所有运算均在本地浏览器完成，不上传任何数据。', 'Ready. Everything is done in your browser; nothing is uploaded.'));
+  document.getElementById('btnZh').onclick = () => pickLang('zh');
+  document.getElementById('btnEn').onclick = () => pickLang('en');
+  showLang();
   document.getElementById('btnPickFiles').onclick = () => document.getElementById('fileInput').click();
   document.getElementById('btnPickDir').onclick = () => document.getElementById('dirInput').click();
   document.getElementById('btnPickFont').onclick = () => document.getElementById('fontInput').click();
   document.getElementById('fontInput').onchange = (e) => {
     const f = e.target.files[0];
-    document.getElementById('fontChip').textContent = f ? `已选择：${f.name} (${(f.size/1048576).toFixed(1)} MB)` : '未选择';
+    setText(document.getElementById('fontChip'), f ? M(`已选择：${f.name} (${(f.size/1048576).toFixed(1)} MB)`,
+      `Chosen: ${f.name} (${(f.size/1048576).toFixed(1)} MB)`) : NOT_CHOSEN);
   };
   document.getElementById('btnPickPatch').onclick = () => document.getElementById('patchInput').click();
   btnClearPatch.onclick = async () => {
@@ -1198,7 +1316,8 @@ if (typeof document !== 'undefined') {
     patchState.pakOverrides.clear();
     if (parsedInput) iconJpg = await extractExeIconJpg(parsedInput.exeBytes);
     refreshPatchChips();
-    log('[补丁] 已清除全部 Ver.2.01 补丁。');
+    log(M('[补丁] 已清除全部 Ver.2.01 补丁。',
+        '[Patch] All Ver.2.01 patches cleared.'));
   };
   document.getElementById('fileInput').onchange = e => { handleSelectedFiles(e.target.files); e.target.value = ''; };
   document.getElementById('dirInput').onchange = e => { handleSelectedFiles(e.target.files); e.target.value = ''; };
