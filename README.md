@@ -53,7 +53,13 @@ Not covered by any of this:
 
 ## Legal and asset policy
 
-The repository contains **no** game data. At run time the programs read the user's
+The repository contains none of the game's files: no `.pak` archives (pictures, script,
+sound), no CD audio, no saves and no `WhiteAlb.exe`. It does contain what was worked out
+from the exe: its code as C (`decomp/`, and instruction by instruction in
+`src/recomp/wa_exe.c`), and in `decomp/` also its tables, texts, menus and icon. The route
+notes in `tools/re/` quote the texts of the choices. All of that remains Leaf's.
+
+At run time the programs read the user's
 own `WA*.pak` archives and CD audio (disc image as BIN+CUE, or a `music/` folder)
 from the game directory. `white-album-recomp` also needs `WhiteAlb.exe` Ver.2.01
 (SHA-1 `4041676dc83a9ce40d57c11a57126617e6540b38`, or the `_inmm` variant with `.data`

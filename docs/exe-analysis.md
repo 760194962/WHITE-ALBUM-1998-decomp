@@ -5,8 +5,9 @@ Ver.2.01 program (`wa_201pg.exe`, 1998-05-26). Ver.1.00 (the disc as sold,
 1998-04-21) has its code and data at other addresses and is refused with a note
 to apply the official patches `wa_201pg.exe` and `wa_201dt.exe` first.
 
-The repository holds no game data: both programs read the user's own exe and
-`WA*.pak` files at run time.
+The repository holds none of the game's files: both programs read the user's own
+`WA*.pak` files at run time, and `white-album-recomp` the exe too. The port does not
+need the exe, since its code, tables, texts and icon stand in `decomp/` as source.
 
 ## The executable
 
