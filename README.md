@@ -100,7 +100,7 @@ Drawn over the game; while one is open the game hears no keys.
   original's own five options (no rain or snow, fast palette, background,
   character and message),
   scaling (smooth, sharp, integer), fullscreen (not on the Switch), and the controls: OK,
-  hide the text (which is also the cancel of every menu), the game's menu, message log,
+  cancel / hide the text (cancel in every menu, on the story it hides the text), the game's menu, message log,
   auto-read, hold to skip and the skip mode, each on a key and a pad button
   (the Switch shows the buttons alone, laid out as the other pages). Cancel itself is Escape
   and has no line.
