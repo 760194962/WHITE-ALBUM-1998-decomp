@@ -40,8 +40,8 @@ static int running(void *fn) {              /* the function is on the way to her
 /* ---- actions and their bindings ---- */
 enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_LOG, ACT_SKIPTOG, ACT_COUNT };
 static const char *const k_act_names[2][ACT_COUNT] = {   /* by s_lang */
-    { "決定", "キャンセル", "ゲームメニュー", "押している間早送り", "自動送り", "キャンセル／文字を消す", "履歴／しおりの整理", "スキップ切り替え" },
-    { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "CANCEL / HIDE TEXT", "LOG / MANAGE SAVES", "SKIP MODE" },
+    { "決定", "キャンセル", "ゲームメニュー", "押している間早送り", "自動送り", "キャンセル／文字を消す", "履歴／しおり管理", "スキップ切り替え" },
+    { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "CANCEL / HIDE TEXT", "LOG / SAVE MANAGEMENT", "SKIP MODE" },
 };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
                                               SDL_SCANCODE_H, SDL_SCANCODE_B, SDL_SCANCODE_TAB };
