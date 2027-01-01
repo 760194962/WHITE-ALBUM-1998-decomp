@@ -155,6 +155,20 @@ int save_delete(int n)
     return 0;
 }
 
+#ifdef WA_PORT
+/* One file into another as it is, with the time it was saved at. */
+int save_copy(int from, int to)
+{
+    char name[20];
+    BYTE game[GAME_SIZE];
+
+    if (!save_load(from, game)) return 0;
+    str_format(name, (BYTE *)"WAsav%02d.sav", to);
+    file_save(name, game, GAME_SIZE, 0, 0, 0);
+    return 1;
+}
+#endif
+
 // FUNCTION 0x426060
 int save_write(int n, void *data)
 {

@@ -25,11 +25,11 @@ extern int g_text_seen;                     /* the message on the screen was rea
 extern int g_skip_read;                     /* the game's own skipping of read text, from its right-click menu */
 extern int g_no_weather, g_fast_palette, g_fast_back, g_fast_chara, g_fast_message, g_frame_dirty;
 extern int g_menu_at, g_order_at, g_album_at, g_ask_at, g_slots_at, g_sure_at, g_yesno_at, g_blood_at, g_sum_at, g_birth_at, g_tunes_at,
-           g_kana_at, g_choice_at, g_pick_at, g_sys_at, g_really_at, g_topic_at, g_week_at, g_answer_at, g_title_at;
+           g_more_at, g_kana_at, g_choice_at, g_pick_at, g_sys_at, g_really_at, g_topic_at, g_week_at, g_answer_at, g_title_at;
 extern int g_right_button_on;               /* the right-click menu may open */
 /* the loops that ask for input; only their addresses count here */
 extern void talk_text_log(), talk_item(), end_run(), logo(), cd_vol_fade_out(), volume_fade_out();
-extern void menu_wait(), order_wait(), album_wait(), ask_wait(), slots_wait(), sure_wait(), yesno_wait(), blood_wait(), sum_wait(), birth_wait(), tunes_wait(),
+extern void menu_wait(), order_wait(), album_wait(), ask_wait(), slots_wait(), more_wait(), sure_wait(), yesno_wait(), blood_wait(), sum_wait(), birth_wait(), tunes_wait(),
            kana_wait(), choice_wait_log(), pick_wait(), sys_wait(), really_wait(), topic_wait(), week_wait(), answer_wait(), title_choose(), wait_bare();
 
 static int running(void *fn) {              /* the function is on the way to here */
@@ -40,8 +40,8 @@ static int running(void *fn) {              /* the function is on the way to her
 /* ---- actions and their bindings ---- */
 enum { ACT_OK, ACT_CANCEL, ACT_RCLICK, ACT_SKIP, ACT_AUTO, ACT_HIDE, ACT_LOG, ACT_SKIPTOG, ACT_COUNT };
 static const char *const k_act_names[2][ACT_COUNT] = {   /* by s_lang */
-    { "決定", "キャンセル", "ゲームメニュー", "押している間早送り", "自動送り", "キャンセル／文字を消す", "メッセージ履歴", "スキップ切り替え" },
-    { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "CANCEL / HIDE TEXT", "TEXT LOG", "SKIP MODE" },
+    { "決定", "キャンセル", "ゲームメニュー", "押している間早送り", "自動送り", "キャンセル／文字を消す", "履歴／しおりの整理", "スキップ切り替え" },
+    { "OK", "CANCEL", "GAME MENU", "HOLD SKIP", "AUTO-READ", "CANCEL / HIDE TEXT", "LOG / MANAGE SAVES", "SKIP MODE" },
 };
 static const int k_key_default[ACT_COUNT] = { SDL_SCANCODE_RETURN, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_LCTRL, SDL_SCANCODE_A,
                                               SDL_SCANCODE_H, SDL_SCANCODE_B, SDL_SCANCODE_TAB };
@@ -342,6 +342,7 @@ static const struct { void *loop; uint32_t exe; int *sel; int kind, hides; } k_m
     { album_wait, 0x4045e0, &g_album_at, M_LIST, 0 },
     { ask_wait, 0x4031c0, &g_ask_at, M_YESNO, 0 },
     { slots_wait, 0x4122f0, &g_slots_at, M_LIST, 0 },   /* save and load */
+    { more_wait, 2, &g_more_at, M_LIST, 0 },   /* its copy and delete, not in the exe */
     { sure_wait, 0x412dd0, &g_sure_at, M_YESNO, 0 },
     { yesno_wait, 0x413590, &g_yesno_at, M_YESNO, 0 },
     { blood_wait, 0x414240, &g_blood_at, M_LIST, 0 },   /* adding to the album */
@@ -389,6 +390,7 @@ static int skip_stop(void) {             /* 1: text was running by in the skip m
  * release, which is what the game acts on, and taken back by the next press of anything, should no
  * menu have come. */
 int g_sys_log;
+int g_slots_more;                        /* the same button in the lists of saves: copy or delete (slots_wait in save.c) */
 static int log_ok(void) {
     if (!g_right_button_on || s_fading || !hist_any()) return 0;
     if (s_menu < 0) return running(talk_text_log);
@@ -407,9 +409,11 @@ static void action(int act, int down) {
     case ACT_CANCEL: rc_vk(0x1b, down); break;
     case ACT_RCLICK: rc_rclick(down); break;
     case ACT_LOG: {
-        static int on;                   /* 1 opens it, 2 closes it */
-        if (down) on = s_menu >= 0 && k_menus[s_menu].loop == (void *)hist_run ? 2 : log_ok();
+        static int on;                   /* 1 opens it, 2 closes it, 3: in the list of saves */
+        void *l = s_menu >= 0 ? k_menus[s_menu].loop : 0;
+        if (down) on = l == (void *)hist_run ? 2 : l == (void *)slots_wait ? 3 : log_ok();
         if (on == 2) rc_vk(0x1b, down);
+        else if (on == 3) g_slots_more = !down;
         else if (on) { rc_rclick(down); g_sys_log = !down; }
         break;
     }
@@ -447,7 +451,7 @@ static void stick(int which, int axis, int value) {
 }
 
 int ov_event(const SDL_Event *e) {
-    if (e->type == SDL_KEYDOWN || e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_MOUSEBUTTONDOWN) g_sys_log = 0;
+    if (e->type == SDL_KEYDOWN || e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_MOUSEBUTTONDOWN) g_sys_log = g_slots_more = 0;
     switch (e->type) {
     case SDL_CONTROLLERDEVICEADDED:
         if (!s_ctl) s_ctl = SDL_GameControllerOpen(e->cdevice.which);

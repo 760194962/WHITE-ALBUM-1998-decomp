@@ -85,6 +85,11 @@ static int g_reset_shown;
 extern int g_frame_whole;
 #ifdef WA_PORT
 extern int g_sure_loads;            /* src/port/overlay.c */
+extern int g_slots_more;            /* the same: the button for copying and deleting was pressed */
+static int g_slots_asked;           /* slots_wait ended on that button */
+static int g_slots_from = -1;       /* the save to copy, while the place for it is chosen */
+int save_copy(int from, int to);
+void more_draw(void);
 #endif
 extern int g_slot_answer;
 extern int g_slot_chosen;
@@ -253,6 +258,9 @@ void slots_draw(void)
             box_draw(46, y + 2, 593, h - 2, c);
         }
     }
+#ifdef WA_PORT
+    more_draw();
+#endif
     sure_draw();
 }
 
@@ -344,6 +352,9 @@ int slots_wait(int back)
     x = g_mouse_x;
     y = g_mouse_y;
     input_reset(0);
+#ifdef WA_PORT
+    g_slots_more = g_slots_asked = 0;
+#endif
     frame_show(-1, 0, 0, 0, 1, 0);
     while (1) {
         input_take(&g_held, &g_down, &g_up);
@@ -352,6 +363,17 @@ int slots_wait(int back)
             y = g_mouse_y;
             now = slots_mouse();
         }
+#ifdef WA_PORT
+        if (g_slots_more) {     /* on a save, in the lists for saving and loading */
+            g_slots_more = 0;
+            if (now != -1 && g_slots[now].used && g_slots_kind != 3 && g_slots_from == -1) {
+                sound_play(0, 0);
+                g_slots_asked = 1;
+                break;
+            }
+        }
+        if (now != -1 && now == g_slots_from && (g_up & 32)) g_up &= ~32;     /* not onto itself */
+#endif
         if (g_up & 32) {
             if (now != -1) {
                 sound_play(0, 0);
@@ -370,6 +392,9 @@ int slots_wait(int back)
             now = slots_key(1, 1);
             sound_play(3, 0);
         }
+#ifdef WA_PORT
+        if (now != -1 && now == g_slots_from && (g_up & 5)) now = slots_key(!(g_up & 1), 1);
+#endif
         if (now != old) {
             old = now;
             g_frame_whole = 1;
@@ -382,6 +407,156 @@ int slots_wait(int back)
     }
     return now;
 }
+
+#ifdef WA_PORT
+/* Copying and deleting saves, which the original cannot do: a small menu beside the save that is lit. */
+#define MORE_X 464
+#define MORE_W 120
+#define MORE_H 110
+int g_more_at;                      /* the line that is lit */
+static int g_more_shown, g_more_y;
+static Layer g_more_plain[3], g_more_lit[3];
+static char *g_more_words[3] = {
+    "\203\122\203\163\201\133",  /* コピー */
+    "\215\355\217\234",  /* 削除 */
+    "\226\337\202\351",  /* 戻る */
+};
+
+static void more_light(void)
+{
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        g_more_lit[i].on = i == g_more_at;
+        g_more_plain[i].on = i != g_more_at;
+    }
+}
+
+void more_draw(void)
+{
+    int i;
+
+    if (!g_more_shown) return;
+    box_fill(MORE_X, g_more_y, MORE_X + MORE_W - 1, g_more_y + MORE_H - 1, 2);
+    for (i = 0; i < 3; i++)
+        box_draw(MORE_X + i, g_more_y + i, MORE_X + MORE_W - 1 - i, g_more_y + MORE_H - 1 - i, 3);
+    layer_show_n(&g_more_plain[0], 3);
+    layer_show_n(&g_more_lit[0], 3);
+}
+
+/* 0: copy, 1: delete, 2: back */
+int more_wait(void)
+{
+    int i, x, y, old;
+
+    x = g_mouse_x;
+    y = g_mouse_y;
+    old = -1;
+    input_reset(0);
+    while (1) {
+        win_idle();
+        input_take(&g_held, &g_down, &g_up);
+        if (g_mouse_x != x || g_mouse_y != y) {
+            x = g_mouse_x;
+            y = g_mouse_y;
+            g_more_at = -1;
+            for (i = 0; i < 3; i++)
+                if (x >= MORE_X && x < MORE_X + MORE_W && y >= g_more_lit[i].y - 2 && y <= g_more_lit[i].y + 26) g_more_at = i;
+        }
+        if (g_up & 32) {
+            if (g_more_at != -1) {
+                sound_play(g_more_at == 2, 0);
+                return g_more_at;
+            }
+        } else if (g_up & 16) {
+            sound_play(1, 0);
+            return 2;
+        } else if (g_up & 1) {
+            g_more_at = g_more_at <= 0 ? 2 : g_more_at - 1;
+            sound_play(3, 0);
+        } else if (g_up & 4) {
+            g_more_at = g_more_at == 2 ? 0 : g_more_at + 1;
+            sound_play(3, 0);
+        }
+        if (g_more_at != old) {
+            old = g_more_at;
+            more_light();
+            frame_show(-1, 0, 0, 0, 1, 0);
+        } else {
+            frame_show(-1, 0, 0, 0, 0, 0);
+        }
+    }
+}
+
+/* What the file holds now, after a change; slot_make then writes the list again */
+static void slot_again(int n)
+{
+    Game g;
+
+    layer_free(&g_slots_line_lit[n]);
+    layer_free(&g_slots_line_plain[n]);
+    g_slots[n].used = save_load(n, &g) && g.head[0];
+    if (g_slots[n].used) {
+        mem_copy(g_slots[n].date, &g.head[1], sizeof g_slots[n].date);
+        str_copy(g_slots[n].names[0], g.names[0]);
+        str_copy(g_slots[n].names[1], g.names[1]);
+    }
+}
+
+static void more_run(int n)
+{
+    int i, w, what, to;
+
+    g_more_y = n < 4 ? g_save_rows_y[n] + 69 : g_save_rows_y[n] - 4 - MORE_H;    /* leaves the save in sight */
+    for (i = 0; i < 3; i++) {
+        layer_init(&g_more_lit[i]);
+        layer_init(&g_more_plain[i]);
+        w = (str_size(g_more_words[i]) >> 1) * 24;
+        layer_alloc(w, 24, &g_more_lit[i]);
+        layer_alloc(w, 24, &g_more_plain[i]);
+        g_more_lit[i].x = g_more_plain[i].x = MORE_X + (MORE_W - w) / 2;
+        g_more_lit[i].y = g_more_plain[i].y = g_more_y + 11 + i * 32;
+        text_draw(g_more_words[i], 0, 0, 3, 2, 24, &g_more_lit[i], 1);
+        text_draw(g_more_words[i], 0, 0, 1, 2, 24, &g_more_plain[i], 1);
+    }
+    g_more_at = 0;
+    g_more_shown = 1;
+    what = more_wait();
+    g_more_shown = 0;
+    layer_free_n(&g_more_lit[0], 3);
+    layer_free_n(&g_more_plain[0], 3);
+
+    if (what == 1) {
+        g_slots_shown = 0;
+        if (sure_run(3, 0, &g_slots[n]) == 1) {
+            save_delete(n);
+            slot_again(n);
+        }
+    } else if (what == 0) {
+        slot_make(3);
+        g_slots_from = n;
+        for (i = 1; i < 5 && g_slots[(n + i) % 5].used; i++) ;
+        g_slots_at = (n + (i < 5 ? i : 1)) % 5;      /* an empty place, if there is one */
+        while (1) {
+            slots_light();
+            g_slots_shown = 1;
+            to = slots_wait(1);
+            if (to == -1) {
+                g_slots_at = n;
+                break;
+            }
+            g_slots_shown = 0;
+            if (!g_slots[to].used || sure_run(4, 0, &g_slots[to]) == 1) {
+                save_copy(n, to);
+                slot_again(to);
+                break;
+            }
+        }
+        g_slots_from = -1;
+    }
+    slot_make(g_slots_kind == 1);
+}
+#endif
 
 // FUNCTION 0x412430
 int slots_run(int kind)
@@ -407,6 +582,12 @@ int slots_run(int kind)
         g_slots_shown = 1;
         input_reset(0);
         n = slots_wait(1);
+#ifdef WA_PORT
+        if (g_slots_asked) {
+            more_run(n);
+            continue;
+        }
+#endif
         g_slots_shown = 0;
         if (n == -1) break;
         if (kind == 0) {

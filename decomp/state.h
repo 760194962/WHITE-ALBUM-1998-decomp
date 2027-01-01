@@ -12,6 +12,9 @@ void game_keep(void);
 void system_load(void);
 int  save_delete(int n);
 int  save_write(int n, void *data);
+#ifdef WA_PORT
+int  save_copy(int from, int to);
+#endif
 int  save_load(int n, void *data);
 
 #endif

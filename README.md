@@ -106,7 +106,8 @@ Drawn over the game; while one is open the game hears no keys.
   original's own five options (no rain or snow, fast palette, background,
   character and message),
   scaling (smooth, sharp, integer), fullscreen (not on the Switch), and the controls: OK,
-  cancel / hide the text (cancel in every menu, on the story it hides the text), the game's menu, message log,
+  cancel / hide the text (cancel in every menu, on the story it hides the text), the game's menu,
+  message log (in the lists of saves: copy and delete),
   auto-read, hold to skip and the skip mode, each on a key and a pad button
   (the Switch shows the buttons alone, laid out as the other pages). Cancel itself is Escape
   and has no line.
@@ -128,6 +129,11 @@ Drawn over the game; while one is open the game hears no keys.
   and right by a screen, cancel leaves. It opens on the text, a choice or the conversation
   panel, goes back over earlier scenes too (the original's own paging does not), and is
   emptied at the title and by loading. Nothing of it is kept in the saves.
+- **The same button in the lists for saving and loading: copy or delete a save** (`more_run` in
+  `decomp/save.c`) — a small menu beside the save that is lit; on an empty place nothing happens.
+  A copy is the same file, byte for byte, with the time it was saved at; a place that is taken is
+  asked about first, as when saving. Deleting asks too, and then writes zeros into that one file,
+  as the original does to all of them when it puts everything back (`save_delete`). The original reads both.
 - **F9 / pad ZL+ZR+Start (Plus): debug menu** (`src/port/debug.c`) — the makers left the
   names of their debug menu in the exe's resources (`MENU_DEBUG` in `decomp/game.rc`),
   but not the code behind it. This one has their pages, filled with what the game
