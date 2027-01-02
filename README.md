@@ -87,6 +87,18 @@ cmake --build build
 make -f Makefile.switch -j$(nproc)
 ```
 
+The finished folder, to be copied as it is into `switch/` on the SD card, is
+`dist/switch/whitealbum-nx` (not in git: it holds the game's files). It is made by the
+packager page (`docs/index.html`), opened by a script in a headless Edge or Chrome, so
+it has what the page's zip has:
+```bash
+node tools/pack.mjs --game "<game directory>" --exe "<WhiteAlb.exe Ver.2.01>" \
+  --font C:/Windows/Fonts/msgothic.ttc --nro whitealbum-nx.nro
+```
+`--exe` is for a game directory whose `WhiteAlb.exe` is not the official one, `--font` may
+be left out (the Switch's own font is used then), and without `--nro` the one already in
+the folder is packed again. Saves and settings are never packed. Needs Node 22 or later.
+
 ## Running
 
 ```bash
@@ -159,4 +171,5 @@ See [decomp/README.md](decomp/README.md).
 ## Documentation
 - [WhiteAlb.exe Ver.2.01: what the port works from](docs/exe-analysis.md)
 - `docs/index.html`: a browser page that packs the Switch build with the
-  user's own files (needs GitHub Pages, run by hand: `pages` workflow)
+  user's own files (on GitHub Pages, by the `pages` workflow); `tools/pack.mjs` runs
+  the same page on this machine
