@@ -84,8 +84,7 @@ static Pict g_reset_pict;
 static int g_reset_shown;
 extern int g_frame_whole;
 #ifdef WA_PORT
-extern int g_sure_loads;            /* src/port/overlay.c */
-extern int g_slots_more;            /* the same: the button for copying and deleting was pressed */
+extern int g_slots_more;            /* src/port/overlay.c: the button for copying and deleting was pressed */
 static int g_slots_asked;           /* slots_wait ended on that button */
 static int g_slots_from = -1;       /* the save to copy, while the place for it is chosen */
 int save_copy(int from, int to);
@@ -861,9 +860,6 @@ int sure_run(int a1, int a2, ADDR a3)
 {
     int n;
 
-#ifdef WA_PORT      /* loading loses nothing: there the yes is lit first */
-    g_sure_loads = a1 == 0;
-#endif
     sure_clear();
     sure_make(a1, a2, a3);
     g_sure_shown = 1;

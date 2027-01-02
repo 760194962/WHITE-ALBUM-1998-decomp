@@ -564,8 +564,8 @@ int ov_event(const SDL_Event *e) {
  * At each look of the game at its keys (input_take). In a menu that has nothing lit, unless
  * something is pointing (as lvns3), the game is told of a Down: its own code then lights the first
  * item that can be chosen, before the menu is drawn for the first time, and sound_play leaves out
- * the sound. In yes / no it is the No, so that OK twice confirms nothing, but the Yes for loading. */
-int g_menu_quiet, g_sure_loads, g_skip_unread;
+ * the sound. In yes / no it is the No, so that OK twice confirms nothing. */
+int g_menu_quiet, g_skip_unread;
 void menu_light_first(uint8_t *up) {
     static int menu = -1, tried;
     static uint32_t t;
@@ -574,7 +574,7 @@ void menu_light_first(uint8_t *up) {
     if (s_menu != menu) { menu = s_menu; tried = 0; }
     if (s_menu < 0 || k_menus[s_menu].kind == M_NONE || s_mouse_used || *k_menus[s_menu].sel != -1 || *up) return;
     if (k_menus[s_menu].kind == M_YESNO) {
-        *k_menus[s_menu].sel = !(k_menus[s_menu].loop == (void *)sure_wait && g_sure_loads);
+        *k_menus[s_menu].sel = 1;
         return;
     }
     uint32_t now = SDL_GetTicks();
